@@ -1,0 +1,45 @@
+<svg width="128" height="128" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <radialGradient id="vg-bg" cx="28" cy="20" r="38" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#292524" />
+      <stop offset="52%" stop-color="#0C0A09" />
+      <stop offset="100%" stop-color="#000000" />
+    </radialGradient>
+    <linearGradient id="vg-bezel" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="35%" stop-color="#FB923C" />
+      <stop offset="70%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#9A3412" />
+    </linearGradient>
+    <linearGradient id="vg-pin" x1="20" y1="12" x2="44" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FDBA74" />
+      <stop offset="45%" stop-color="#F97316" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+    <linearGradient id="vg-arc" x1="10" y1="45" x2="55" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EA580C" stop-opacity="0.15" />
+      <stop offset="50%" stop-color="#FB923C" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#FEF08A" />
+    </linearGradient>
+    <linearGradient id="vg-sheen" x1="12" y1="8" x2="36" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.28" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <circle cx="32" cy="32" r="29.2" fill="url(#vg-bg)" stroke="url(#vg-bezel)" stroke-width="2.6" />
+  <circle cx="32" cy="32" r="25.2" stroke="#FB923C" stroke-opacity="0.24" stroke-width="0.9" />
+  <path d="M12.5 22.5C15.8 14.8 23.2 9.5 32 9.5C36.8 9.5 41.2 11.1 44.8 13.8" stroke="url(#vg-sheen)" stroke-width="2.2" stroke-linecap="round" />
+  <path d="M32 5.2V9.2M32 54.8V58.8M5.2 32H9.2M54.8 32H58.8" stroke="#FDBA74" stroke-width="1.6" stroke-linecap="round" />
+  <path d="M13.5 13.5L16.2 16.2M47.8 47.8L50.5 50.5M50.5 13.5L47.8 16.2M16.2 47.8L13.5 50.5" stroke="#F97316" stroke-opacity="0.55" stroke-width="1.15" stroke-linecap="round" />
+  <ellipse cx="32" cy="32" rx="11.8" ry="24.6" stroke="#F97316" stroke-opacity="0.2" stroke-width="1" />
+  <path d="M9.5 24C16.5 27 47.5 27 54.5 24" stroke="#F97316" stroke-opacity="0.18" stroke-width="1" />
+  <path d="M9.5 40C16.5 37 47.5 37 54.5 40" stroke="#F97316" stroke-opacity="0.18" stroke-width="1" />
+  <path d="M10.5 41.5C18.5 48.5 42.5 38 51.8 16.5" stroke="url(#vg-arc)" stroke-width="1.9" stroke-linecap="round" />
+  <path d="M32 13C24 13 17.5 19.5 17.5 27.5C17.5 37.6 32 51 32 51C32 51 46.5 37.6 46.5 27.5C46.5 19.5 40 13 32 13Z" fill="url(#vg-pin)" />
+  <circle cx="32" cy="27" r="9.8" fill="#09090B" stroke="#FDE68A" stroke-opacity="0.32" stroke-width="0.8" />
+  <path d="M25.6 26.2L32 20.6L38.4 26.2" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M27.4 28.8L32 33.8L36.6 28.8" stroke="#FDBA74" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="32" cy="27" r="1.75" fill="#FEF08A" />
+  <path d="M53.6 13.6L47.6 16.6L50 18.2L49.1 21L53.6 13.6Z" fill="#FEF08A" />
+</svg>

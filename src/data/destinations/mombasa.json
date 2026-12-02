@@ -1,0 +1,106 @@
+{
+  "id": "mombasa",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Kenya",
+  "countryCode": "KE",
+  "region": "Kenya Coast",
+  "city": "Mombasa",
+  "timezone": "Africa/Nairobi",
+  "currencyCode": "KES",
+  "coordinates": {
+    "lat": -4.0435,
+    "lng": 39.6682
+  },
+  "airportIata": "MBA",
+  "airportName": "Moi International Airport",
+  "discoveryTags": [
+    "featured_home",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    1,
+    2,
+    3,
+    7,
+    8,
+    9,
+    12
+  ],
+  "bestSeason": "December – March & July – October",
+  "overview": "Historic Swahili island port blending 16th-century Fort Jesus architecture, spiced coastal cuisine, and Indian Ocean reefs.",
+  "knownFor": "UNESCO-listed Fort Jesus, Old Town carved wooden doors, and SGR Madaraka Express high-speed rail link to Nairobi.",
+  "highlights": [
+    "Fort Jesus Museum",
+    "Mombasa Old Town",
+    "Haller Park Coastal Sanctuary",
+    "Nyali Reef Promenade"
+  ],
+  "topPlaces": [
+    {
+      "id": "mombasa-poi-1",
+      "name": "Fort Jesus UNESCO Site",
+      "categoryLabel": "Heritage Site",
+      "description": "1593 coastal fortress overlooking Old Harbour dhow moorings.",
+      "hours": "08:00 - 18:00",
+      "phone": "+254 41 222 0058",
+      "coordinates": {
+        "lat": -4.0628,
+        "lng": 39.6797
+      },
+      "avgCostUsd": 12
+    },
+    {
+      "id": "mombasa-poi-2",
+      "name": "Mombasa Marine National Park",
+      "categoryLabel": "Marine Reserve",
+      "description": "Coral gardens for glass-bottom boat & reef snorkeling.",
+      "hours": "07:00 - 17:30",
+      "phone": "+254 41 548 5844",
+      "coordinates": {
+        "lat": -3.9985,
+        "lng": 39.7362
+      },
+      "avgCostUsd": 17
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Mombasa Old Town Spice Lanes",
+      "area": "Mvita",
+      "whyGo": "Scented Swahili coffee houses and carved Zanzibari balconies.",
+      "bestTime": "09:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Biryani ya Pwani & Mahamri",
+      "description": "Swahili saffron spiced rice paired with coconut doughnuts.",
+      "avgPriceUsd": 7
+    }
+  ],
+  "safetyNotes": "Use registered Likoni Ferry or SGR station transfers; stay hydrated in coastal humidity.",
+  "localEtiquette": "Dress modestly inside Old Town heritage alleys away from beaches.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 48,
+    "midHotelNight": 125,
+    "streetMeal": 4,
+    "airportTransfer": 18,
+    "dayPass": 15
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Swahili coast palms and turquoise lagoon",
+  "festivals": [
+    {
+      "id": "ev-mba-carnival",
+      "title": "Mombasa Cultural Carnival",
+      "monthLabel": "November",
+      "datesLabel": "Mid Nov",
+      "crowdLevel": "High",
+      "priceImpactPct": 16,
+      "summary": "Dhow races and coastal percussion parades along Mama Ngina Drive.",
+      "cityId": "mombasa",
+      "countryCode": "KE"
+    }
+  ]
+}

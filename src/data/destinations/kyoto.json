@@ -1,0 +1,90 @@
+{
+  "id": "kyoto",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Japan",
+  "countryCode": "JP",
+  "region": "Kansai",
+  "city": "Kyoto",
+  "timezone": "Asia/Tokyo",
+  "currencyCode": "JPY",
+  "coordinates": {
+    "lat": 35.0116,
+    "lng": 135.7681
+  },
+  "airportIata": "KIX",
+  "airportName": "Kansai International Airport (75 min Haruka Express)",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    3,
+    4,
+    10,
+    11
+  ],
+  "bestSeason": "March – April & November",
+  "overview": "Japan’s former imperial capital preserving over 1,600 Buddhist temples, bamboo groves, wooden machiya townhouses, and tea houses.",
+  "knownFor": "Fushimi Inari torii gates, Arashiyama bamboo grove, and Gion heritage alleys.",
+  "highlights": [
+    "Fushimi Inari Taisha",
+    "Arashiyama Bamboo & River",
+    "Kiyomizu-dera Terrace",
+    "Philosopher’s Path Canal"
+  ],
+  "topPlaces": [
+    {
+      "id": "kyoto-poi-1",
+      "name": "Fushimi Inari Taisha",
+      "categoryLabel": "Shinto Shrine",
+      "description": "Thousands of vermilion mountain torii gates open 24 hours.",
+      "hours": "24 Hours",
+      "phone": "+81 75 641 7331",
+      "coordinates": {
+        "lat": 34.9671,
+        "lng": 135.7727
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "kyoto-poi-2",
+      "name": "Kinkaku-ji Golden Pavilion",
+      "categoryLabel": "Zen Temple",
+      "description": "Gold-leaf Zen pavilion mirrored in Mirror Pond.",
+      "hours": "09:00 - 17:00",
+      "phone": "+81 75 461 0013",
+      "coordinates": {
+        "lat": 35.0394,
+        "lng": 135.7292
+      },
+      "avgCostUsd": 4
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Otagi Nenbutsu-ji Moss Statues",
+      "area": "Upper Sagano",
+      "whyGo": "1,200 expressive moss-covered stone sculptures in quiet hills.",
+      "bestTime": "08:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Yudofu & Nishiki Market Matcha",
+      "description": "Simmered Kyoto silk tofu and roasted hojicha parfaits.",
+      "avgPriceUsd": 12
+    }
+  ],
+  "safetyNotes": "Respect photo-ban signs in private Gion residential side lanes.",
+  "localEtiquette": "Visit Fushimi Inari and Arashiyama before 07:30 AM to walk peacefully.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 88,
+    "midHotelNight": 210,
+    "streetMeal": 9,
+    "airportTransfer": 28,
+    "dayPass": 10
+  },
+  "photoKey": "tokyo_loft",
+  "photoCaption": "Timber eaves and bamboo mist across Kyoto’s eastern hills"
+}

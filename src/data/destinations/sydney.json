@@ -1,0 +1,92 @@
+{
+  "id": "sydney",
+  "status": "live",
+  "continent": "Oceania",
+  "country": "Australia",
+  "countryCode": "AU",
+  "region": "New South Wales",
+  "city": "Sydney",
+  "timezone": "Australia/Sydney",
+  "currencyCode": "AUD",
+  "coordinates": {
+    "lat": -33.8688,
+    "lng": 151.2093
+  },
+  "airportIata": "SYD",
+  "airportName": "Sydney Kingsford Smith Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    9,
+    10,
+    11,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "September – November & February – April",
+  "overview": "Harbor metropolis anchored by the Sydney Opera House sails, Bondi-to-Coogee ocean cliffs, and Blue Mountains eucalyptus canyons.",
+  "knownFor": "Sydney Opera House, Manly commuter ferry, Bondi coastal walk, and third-wave flat whites.",
+  "highlights": [
+    "Sydney Opera House & Circular Quay",
+    "Bondi to Coogee Cliff Walk",
+    "Manly Ferry Across the Heads",
+    "The Rocks Historic Lanes"
+  ],
+  "topPlaces": [
+    {
+      "id": "sydney-poi-1",
+      "name": "Sydney Opera House",
+      "categoryLabel": "Architectural Icon",
+      "description": "Jørn Utzon harbor sails with daily concerts & backstage tours.",
+      "hours": "09:00 - 17:00",
+      "phone": "+61 2 9250 7111",
+      "coordinates": {
+        "lat": -33.8568,
+        "lng": 151.2153
+      },
+      "avgCostUsd": 30
+    },
+    {
+      "id": "sydney-poi-2",
+      "name": "Royal Botanic Garden & Mrs Macquarie’s",
+      "categoryLabel": "Parkland",
+      "description": "Harborfront eucalyptus promenades framing the Bridge.",
+      "hours": "07:00 - 19:30",
+      "phone": "+61 2 9231 8111",
+      "coordinates": {
+        "lat": -33.8642,
+        "lng": 151.2166
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Wendy’s Secret Garden",
+      "area": "Lavender Bay",
+      "whyGo": "Subtropical harbor oasis tucked right beneath North Sydney rails.",
+      "bestTime": "10:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Sydney Flat White & Barramundi",
+      "description": "Precision espresso with crisp grilled coastal fish.",
+      "avgPriceUsd": 16
+    }
+  ],
+  "safetyNotes": "Swim strictly between red-and-yellow patrolled flags; apply high-SPF sunscreen.",
+  "localEtiquette": "Tap Visa/Mastercard/Opal directly on ferries, trains, and light rail.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 115,
+    "midHotelNight": 245,
+    "streetMeal": 14,
+    "airportTransfer": 28,
+    "dayPass": 30
+  },
+  "photoKey": "hotel_suite",
+  "photoCaption": "Sunlit harbor ferries gliding past Sydney’s sails"
+}

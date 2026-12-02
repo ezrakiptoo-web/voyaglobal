@@ -1,0 +1,92 @@
+{
+  "id": "newyork",
+  "status": "live",
+  "continent": "North America",
+  "country": "United States",
+  "countryCode": "US",
+  "region": "New York",
+  "city": "New York",
+  "timezone": "America/New_York",
+  "currencyCode": "USD",
+  "coordinates": {
+    "lat": 40.7128,
+    "lng": -74.006
+  },
+  "airportIata": "JFK",
+  "airportName": "John F. Kennedy International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10,
+    12
+  ],
+  "bestSeason": "April – June & September – December",
+  "overview": "Vertical cultural crossroads across five boroughs, from Central Park meadows and Broadway marquees to Brooklyn waterfront.",
+  "knownFor": "Central Park, Metropolitan Museum of Art, High Line elevated park, and 24/7 subway lines.",
+  "highlights": [
+    "Central Park & Met Museum",
+    "The High Line & Chelsea",
+    "Brooklyn Bridge Promenade",
+    "Top of the Rock / Summit"
+  ],
+  "topPlaces": [
+    {
+      "id": "newyork-poi-1",
+      "name": "Metropolitan Museum of Art",
+      "categoryLabel": "Museum",
+      "description": "Encyclopedic 5,000-year world collection on Fifth Avenue.",
+      "hours": "10:00 - 17:00",
+      "phone": "+1 212 535 7710",
+      "coordinates": {
+        "lat": 40.7794,
+        "lng": -73.9632
+      },
+      "avgCostUsd": 30
+    },
+    {
+      "id": "newyork-poi-2",
+      "name": "The High Line",
+      "categoryLabel": "Urban Park",
+      "description": "1.45-mile elevated freight rail garden overlooking Hudson River.",
+      "hours": "07:00 - 22:00",
+      "phone": "+1 212 500 6035",
+      "coordinates": {
+        "lat": 40.748,
+        "lng": -74.0048
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Roosevelt Island Aerial Tram & Four Freedoms",
+      "area": "East River",
+      "whyGo": "Swiping OMNY transit fare buys skyline river cable-car views.",
+      "bestTime": "17:15"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Sourdough Bagel & Wood-Fired Slice",
+      "description": "Hand-rolled boiled bagel with lox or classic crisp slice.",
+      "avgPriceUsd": 12
+    }
+  ],
+  "safetyNotes": "Check OMNY contactless subway fare caps; verify yellow/verified airport flat rates.",
+  "localEtiquette": "Keep moving smoothly on sidewalks and tip 18–20% at sit-down dining.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 175,
+    "midHotelNight": 340,
+    "streetMeal": 14,
+    "airportTransfer": 65,
+    "dayPass": 30
+  },
+  "photoKey": "hero_penthouse",
+  "photoCaption": "Manhattan art-deco towers gleaming at twilight"
+}

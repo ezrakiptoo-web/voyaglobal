@@ -1,0 +1,93 @@
+{
+  "id": "banff",
+  "status": "live",
+  "continent": "North America",
+  "country": "Canada",
+  "countryCode": "CA",
+  "region": "Alberta Rockies",
+  "city": "Banff",
+  "timezone": "America/Edmonton",
+  "currencyCode": "CAD",
+  "coordinates": {
+    "lat": 51.1784,
+    "lng": -115.5708
+  },
+  "airportIata": "YYC",
+  "airportName": "Calgary International Airport (90 min transfer)",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9,
+    1,
+    2,
+    3
+  ],
+  "bestSeason": "June – September (Lakes) & Jan – March (Ski)",
+  "overview": "Canada’s flagship Rocky Mountain national park cradling turquoise glacial lakes, limestone peaks, and natural hot springs.",
+  "knownFor": "Lake Louise & Moraine Lake, Icefields Parkway glaciers, and Roam electric mountain transit.",
+  "highlights": [
+    "Lake Louise Shoreline",
+    "Moraine Lake (Roam Shuttle)",
+    "Banff Gondola Sulphur Mountain",
+    "Johnston Canyon Catwalks"
+  ],
+  "topPlaces": [
+    {
+      "id": "banff-poi-1",
+      "name": "Lake Louise & Plain of Six Glaciers",
+      "categoryLabel": "Glacial Lake",
+      "description": "Emerald rock-flour waters framed by Victoria Glacier.",
+      "hours": "24 Hours",
+      "phone": "+1 403 762 1550",
+      "coordinates": {
+        "lat": 51.4254,
+        "lng": -116.1773
+      },
+      "avgCostUsd": 12
+    },
+    {
+      "id": "banff-poi-2",
+      "name": "Banff Upper Hot Springs",
+      "categoryLabel": "Thermal Pool",
+      "description": "Steaming mineral pools overlooking Mount Rundle.",
+      "hours": "10:00 - 22:00",
+      "phone": "+1 403 762 1515",
+      "coordinates": {
+        "lat": 51.1502,
+        "lng": -115.56
+      },
+      "avgCostUsd": 14
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Peyto Lake Bow Summit",
+      "area": "Icefields Parkway",
+      "whyGo": "Electric-blue wolf-shaped glacial lake 40 mins north of Lake Louise.",
+      "bestTime": "08:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Alberta Bison Burger & Maple Tart",
+      "description": "Wood-fired lodge fare after alpine climbs.",
+      "avgPriceUsd": 18
+    }
+  ],
+  "safetyNotes": "Reserve Parks Canada shuttles ahead for Moraine Lake; private cars are restricted.",
+  "localEtiquette": "Maintain 100m buffer from bears and 30m from elk; never feed wildlife.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 140,
+    "midHotelNight": 310,
+    "streetMeal": 15,
+    "airportTransfer": 45,
+    "dayPass": 14
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Turquoise glacial lakes surrounded by snowy Rockies"
+}

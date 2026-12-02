@@ -1,0 +1,91 @@
+{
+  "id": "istanbul",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Turkey",
+  "countryCode": "TR",
+  "region": "Marmara",
+  "city": "Istanbul",
+  "timezone": "Europe/Istanbul",
+  "currencyCode": "TRY",
+  "coordinates": {
+    "lat": 41.0082,
+    "lng": 28.9784
+  },
+  "airportIata": "IST",
+  "airportName": "Istanbul Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10
+  ],
+  "bestSeason": "April – June & September – October",
+  "overview": "Transcontinental metropolis straddling Europe and Asia across the Bosphorus Strait, rich in imperial domes, ferries, and bazaars.",
+  "knownFor": "Hagia Sophia, Topkapi Palace, Grand Bazaar, and public commuter ferries between continents.",
+  "highlights": [
+    "Hagia Sophia & Blue Mosque",
+    "Topkapi Palace",
+    "Bosphorus Ferry to Kadıköy",
+    "Grand & Spice Bazaars"
+  ],
+  "topPlaces": [
+    {
+      "id": "istanbul-poi-1",
+      "name": "Topkapi Palace Museum",
+      "categoryLabel": "Imperial Palace",
+      "description": "Ottoman courtyards overlooking Golden Horn & Marmara Sea.",
+      "hours": "09:00 - 18:00",
+      "phone": "+90 212 512 0480",
+      "coordinates": {
+        "lat": 41.0115,
+        "lng": 28.9834
+      },
+      "avgCostUsd": 48
+    },
+    {
+      "id": "istanbul-poi-2",
+      "name": "Basilica Cistern",
+      "categoryLabel": "Ancient Monument",
+      "description": "Subterranean 6th-century Byzantine marble columns.",
+      "hours": "09:00 - 22:00",
+      "phone": "+90 212 512 1570",
+      "coordinates": {
+        "lat": 41.0084,
+        "lng": 28.9779
+      },
+      "avgCostUsd": 28
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Kuzguncuk Asian Shore Walk",
+      "area": "Üsküdar",
+      "whyGo": "Pastel Ottoman wooden townhouses and quiet neighborhood tea gardens.",
+      "bestTime": "10:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Balık Ekmek & Turkish Kahvaltı",
+      "description": "Grilled Bosphorus mackerel sandwich and generous morning breakfast.",
+      "avgPriceUsd": 8
+    }
+  ],
+  "safetyNotes": "Load an Istanbulkart for trams, metro, and Bosphorus ferries.",
+  "localEtiquette": "Remove shoes and cover hair/shoulders when entering active mosques.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 68,
+    "midHotelNight": 165,
+    "streetMeal": 6,
+    "airportTransfer": 26,
+    "dayPass": 30
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Minarets and passenger ferries crossing the Bosphorus"
+}

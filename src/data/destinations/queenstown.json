@@ -1,0 +1,93 @@
+{
+  "id": "queenstown",
+  "status": "live",
+  "continent": "Oceania",
+  "country": "New Zealand",
+  "countryCode": "NZ",
+  "region": "Otago",
+  "city": "Queenstown",
+  "timezone": "Pacific/Auckland",
+  "currencyCode": "NZD",
+  "coordinates": {
+    "lat": -45.0312,
+    "lng": 168.6626
+  },
+  "airportIata": "ZQN",
+  "airportName": "Queenstown Airport",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    12,
+    1,
+    2,
+    3,
+    6,
+    7,
+    8
+  ],
+  "bestSeason": "December – March (Hiking) & June – August (Ski)",
+  "overview": "Alpine adventure capital beside glacial Lake Whakatipu beneath jagged Remarkables peaks and Milford Sound fjords.",
+  "knownFor": "Milford Sound cruises, Skyline Gondola, alpine tramping trails, and Central Otago Pinot Noir.",
+  "highlights": [
+    "Skyline Gondola & Luge",
+    "Glenorchy Paradise Valley Drive",
+    "TSS Earnslaw Steamship",
+    "Milford Sound Fjord Day Trip"
+  ],
+  "topPlaces": [
+    {
+      "id": "queenstown-poi-1",
+      "name": "Skyline Queenstown Peak",
+      "categoryLabel": "Mountain Overlook",
+      "description": "Cableway ascending Bob’s Peak above Lake Whakatipu.",
+      "hours": "09:30 - 21:00",
+      "phone": "+64 3 441 0101",
+      "coordinates": {
+        "lat": -45.0258,
+        "lng": 168.6502
+      },
+      "avgCostUsd": 36
+    },
+    {
+      "id": "queenstown-poi-2",
+      "name": "Queenstown Hill Time Walk",
+      "categoryLabel": "Alpine Trail",
+      "description": "3-hour forest climb to panoramic Summit Basket sculpture.",
+      "hours": "24 Hours",
+      "phone": "+64 3 441 0499",
+      "coordinates": {
+        "lat": -45.0221,
+        "lng": 168.6789
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Bob’s Cove Emerald Jetty",
+      "area": "Glenorchy Road",
+      "whyGo": "Glass-clear turquoise bay reached in 15 mins along a quiet track.",
+      "bestTime": "09:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Southland Lamb & Gibbston Valley Cheese",
+      "description": "Slow-braised alpine lamb with local pinot pairing.",
+      "avgPriceUsd": 19
+    }
+  ],
+  "safetyNotes": "Layer waterproof shells even in summer; mountain weather shifts rapidly.",
+  "localEtiquette": "Practice Tiaki Promise: carry out all trail litter and respect fragile alpine flora.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 115,
+    "midHotelNight": 260,
+    "streetMeal": 14,
+    "airportTransfer": 22,
+    "dayPass": 36
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Snow-dusted Remarkables reflected in Lake Whakatipu"
+}

@@ -1,0 +1,92 @@
+{
+  "id": "jaipur",
+  "status": "live",
+  "continent": "Asia",
+  "country": "India",
+  "countryCode": "IN",
+  "region": "Rajasthan",
+  "city": "Jaipur",
+  "timezone": "Asia/Kolkata",
+  "currencyCode": "INR",
+  "coordinates": {
+    "lat": 26.9124,
+    "lng": 75.7873
+  },
+  "airportIata": "JAI",
+  "airportName": "Jaipur International Airport",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "bestSeason": "October – March",
+  "overview": "Rajasthan’s Pink City radiating sandstone palaces, astronomical observatories, block-printed textiles, and hilltop forts.",
+  "knownFor": "Hawa Mahal Palace of Winds, Amber Fort ramparts, and Jantar Mantar sundials.",
+  "highlights": [
+    "Amber (Amer) Fort",
+    "Hawa Mahal Facade",
+    "City Palace Courtyards",
+    "Johari Bazaar Craft Lanes"
+  ],
+  "topPlaces": [
+    {
+      "id": "jaipur-poi-1",
+      "name": "Amber Fort",
+      "categoryLabel": "UNESCO Hilltop Fort",
+      "description": "Sheesh Mahal mirror halls rising above Maota Lake.",
+      "hours": "08:00 - 17:30",
+      "phone": "+91 141 253 0293",
+      "coordinates": {
+        "lat": 26.9855,
+        "lng": 75.8513
+      },
+      "avgCostUsd": 7
+    },
+    {
+      "id": "jaipur-poi-2",
+      "name": "Hawa Mahal",
+      "categoryLabel": "Historic Palace",
+      "description": "953 sandstone lattice jharokhas built for cool desert breezes.",
+      "hours": "09:00 - 17:00",
+      "phone": "+91 141 261 8862",
+      "coordinates": {
+        "lat": 26.9239,
+        "lng": 75.8267
+      },
+      "avgCostUsd": 4
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Panna Meena ka Kund Stepwell",
+      "area": "Amer Village",
+      "whyGo": "Symmetrical 16th-century crisscross staircase geometry.",
+      "bestTime": "07:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Dal Baati Churma & Lassiwala",
+      "description": "Wood-baked wheat dumplings with spiced lentil curry.",
+      "avgPriceUsd": 4
+    }
+  ],
+  "safetyNotes": "Pre-book official Rajasthan composite monument ticket to skip multiple queues.",
+  "localEtiquette": "Agree tuk-tuk fare or book metered app cabs before departing.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 36,
+    "midHotelNight": 115,
+    "streetMeal": 3,
+    "airportTransfer": 11,
+    "dayPass": 12
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Terracotta sandstone latticework illuminated at sunrise"
+}

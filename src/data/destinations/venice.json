@@ -1,0 +1,90 @@
+{
+  "id": "venice",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Italy",
+  "countryCode": "IT",
+  "region": "Veneto",
+  "city": "Venice",
+  "timezone": "Europe/Rome",
+  "currencyCode": "EUR",
+  "coordinates": {
+    "lat": 45.4408,
+    "lng": 12.3155
+  },
+  "airportIata": "VCE",
+  "airportName": "Venice Marco Polo Airport",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    9,
+    10
+  ],
+  "bestSeason": "April – May & September – October",
+  "overview": "Car-free lagoon archipelago connected by 400+ bridges, vaporetto waterbuses, and historic glassblowing islands.",
+  "knownFor": "St. Mark’s Basilica, Grand Canal, Murano glass, and cicchetti wine bars.",
+  "highlights": [
+    "St. Mark’s Square & Doge’s Palace",
+    "Grand Canal Vaporetto",
+    "Burano Colourful Cottages",
+    "Dorsoduro Art District"
+  ],
+  "topPlaces": [
+    {
+      "id": "venice-poi-1",
+      "name": "Doge’s Palace",
+      "categoryLabel": "Gothic Palace",
+      "description": "Bridge of Sighs and Venetian Republic Senate halls.",
+      "hours": "09:00 - 18:00",
+      "phone": "+39 041 271 5911",
+      "coordinates": {
+        "lat": 45.4337,
+        "lng": 12.3404
+      },
+      "avgCostUsd": 33
+    },
+    {
+      "id": "venice-poi-2",
+      "name": "Peggy Guggenheim Collection",
+      "categoryLabel": "Museum",
+      "description": "Modernist masters right on the Grand Canal terrace.",
+      "hours": "10:00 - 18:00",
+      "phone": "+39 041 240 5411",
+      "coordinates": {
+        "lat": 45.4307,
+        "lng": 12.3315
+      },
+      "avgCostUsd": 18
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Cannaregio Fondamenta della Misericordia",
+      "area": "Cannaregio",
+      "whyGo": "Evening lagoon canal dining favored by locals.",
+      "bestTime": "19:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Cicchetti & Sarde in Saor",
+      "description": "Venetian tapas bites served alongside spritzes.",
+      "avgPriceUsd": 14
+    }
+  ],
+  "safetyNotes": "Check Venice Contribution Fee dates if visiting for a single day without overnight stay.",
+  "localEtiquette": "Keep right on narrow calle alleys and never picnic on monument steps.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 135,
+    "midHotelNight": 275,
+    "streetMeal": 13,
+    "airportTransfer": 38,
+    "dayPass": 28
+  },
+  "photoKey": "hotel_suite",
+  "photoCaption": "Sunlit lagoon canals and Venetian Gothic palazzos"
+}

@@ -1,0 +1,91 @@
+{
+  "id": "mexico-city",
+  "status": "live",
+  "continent": "North America",
+  "country": "Mexico",
+  "countryCode": "MX",
+  "region": "Central Highlands",
+  "city": "Mexico City",
+  "timezone": "America/Mexico_City",
+  "currencyCode": "MXN",
+  "coordinates": {
+    "lat": 19.4326,
+    "lng": -99.1332
+  },
+  "airportIata": "MEX",
+  "airportName": "Mexico City International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    3,
+    4,
+    5,
+    10,
+    11
+  ],
+  "bestSeason": "March – May (Jacaranda) & October – November",
+  "overview": "High-altitude cultural powerhouse linking Aztec Templo Mayor ruins, leafy Roma-Condesa cafés, and Frida Kahlo studios.",
+  "knownFor": "Museo Nacional de Antropología, Chapultepec Castle, Coyoacán Blue House, and street tacos.",
+  "highlights": [
+    "Chapultepec Park & Anthropology Museum",
+    "Roma Norte & Condesa Cafés",
+    "Frida Kahlo Museum (Coyoacán)",
+    "Palacio de Bellas Artes"
+  ],
+  "topPlaces": [
+    {
+      "id": "mexico-city-poi-1",
+      "name": "Museo Nacional de Antropología",
+      "categoryLabel": "Museum",
+      "description": "Aztec Sun Stone and Maya treasures in modernist halls.",
+      "hours": "09:00 - 18:00",
+      "phone": "+52 55 4040 5300",
+      "coordinates": {
+        "lat": 19.426,
+        "lng": -99.1863
+      },
+      "avgCostUsd": 6
+    },
+    {
+      "id": "mexico-city-poi-2",
+      "name": "Museo Frida Kahlo (Casa Azul)",
+      "categoryLabel": "Cultural Museum",
+      "description": "Cobalt courtyard home in leafy Coyoacán.",
+      "hours": "10:00 - 18:00",
+      "phone": "+52 55 5554 5999",
+      "coordinates": {
+        "lat": 19.3551,
+        "lng": -99.1625
+      },
+      "avgCostUsd": 16
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Biblioteca Vasconcelos Hanging Stacks",
+      "area": "Buenavista",
+      "whyGo": "Architecturally astonishing suspended glass-and-steel library atrium.",
+      "bestTime": "11:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Tacos al Pastor & Churros El Moro",
+      "description": "Achiote-spiced spit pork with roasted pineapple.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Hydrate steadily at 2,240m elevation; use verified app cabs or authorized taxi desks.",
+  "localEtiquette": "A polite Buen provecho when passing diners is warmly customary.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 62,
+    "midHotelNight": 165,
+    "streetMeal": 4,
+    "airportTransfer": 18,
+    "dayPass": 16
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Jacaranda blossoms lining leafy Condesa promenades"
+}

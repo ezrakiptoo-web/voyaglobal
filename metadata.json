@@ -1,0 +1,6 @@
+{
+  "name": "VoyaGlobal",
+  "description": "Global stays, penthouses, mobility, aviation charters, Google Maps navigation, passive savings yield, AI travel concierge, rescue SOS, and M-Pesa admin earnings platform.",
+  "requestFramePermissions": ["geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

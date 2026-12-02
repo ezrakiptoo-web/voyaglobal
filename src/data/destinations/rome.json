@@ -1,0 +1,91 @@
+{
+  "id": "rome",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Italy",
+  "countryCode": "IT",
+  "region": "Lazio",
+  "city": "Rome",
+  "timezone": "Europe/Rome",
+  "currencyCode": "EUR",
+  "coordinates": {
+    "lat": 41.9028,
+    "lng": 12.4964
+  },
+  "airportIata": "FCO",
+  "airportName": "Leonardo da Vinci–Fiumicino Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10
+  ],
+  "bestSeason": "April – June & September – October",
+  "overview": "Open-air chronicle of ancient amphitheatres, Renaissance piazzas, nasoni drinking fountains, and Trastevere trattorias.",
+  "knownFor": "Colosseum, Pantheon, Vatican Museums, and Roman cacio e pepe cuisine.",
+  "highlights": [
+    "Colosseum & Roman Forum",
+    "Pantheon & Piazza Navona",
+    "Vatican Sistine Chapel",
+    "Trastevere Evening Walks"
+  ],
+  "topPlaces": [
+    {
+      "id": "rome-poi-1",
+      "name": "Colosseum & Forum",
+      "categoryLabel": "Ancient Monument",
+      "description": "Flavian amphitheatre and classical civic ruins.",
+      "hours": "08:30 - 19:00",
+      "phone": "+39 06 3996 7700",
+      "coordinates": {
+        "lat": 41.8902,
+        "lng": 12.4922
+      },
+      "avgCostUsd": 20
+    },
+    {
+      "id": "rome-poi-2",
+      "name": "Galleria Borghese",
+      "categoryLabel": "Art Gallery",
+      "description": "Bernini sculptures inside Villa Borghese gardens.",
+      "hours": "09:00 - 19:00",
+      "phone": "+39 06 841 3979",
+      "coordinates": {
+        "lat": 41.9142,
+        "lng": 12.4921
+      },
+      "avgCostUsd": 17
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Aventine Keyhole & Orange Garden",
+      "area": "Aventine Hill",
+      "whyGo": "Breathtaking pine-framed silhouette of St. Peter’s Dome at sunset.",
+      "bestTime": "18:00"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Cacio e Pepe & Supplì",
+      "description": "Pecorino Romano pepper pasta and crispy saffron rice balls.",
+      "avgPriceUsd": 15
+    }
+  ],
+  "safetyNotes": "Refill bottles freely at cast-iron nasoni street fountains; book Colosseum direct.",
+  "localEtiquette": "Cover shoulders and knees inside St. Peter’s Basilica and churches.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 110,
+    "midHotelNight": 235,
+    "streetMeal": 12,
+    "airportTransfer": 35,
+    "dayPass": 20
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Warm terracotta piazzas and cypress skylines in Rome"
+}

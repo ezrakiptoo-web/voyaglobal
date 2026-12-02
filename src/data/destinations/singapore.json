@@ -1,0 +1,92 @@
+{
+  "id": "singapore",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Singapore",
+  "countryCode": "SG",
+  "region": "Southeast Asia",
+  "city": "Singapore",
+  "timezone": "Asia/Singapore",
+  "currencyCode": "SGD",
+  "coordinates": {
+    "lat": 1.3521,
+    "lng": 103.8198
+  },
+  "airportIata": "SIN",
+  "airportName": "Singapore Changi Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    8
+  ],
+  "bestSeason": "Year-Round Tropical Garden City",
+  "overview": "Biophilic island city-state uniting Jewel Changi indoor waterfalls, UNESCO hawker centers, and Marina Bay architectural icons.",
+  "knownFor": "Gardens by the Bay, Jewel Changi Rain Vortex, Maxwell Hawker dishes, and spotless MRT rail.",
+  "highlights": [
+    "Gardens by the Bay Supertrees",
+    "Jewel Changi Rain Vortex",
+    "Kampong Glam & Little India",
+    "Botanic Gardens UNESCO Trail"
+  ],
+  "topPlaces": [
+    {
+      "id": "singapore-poi-1",
+      "name": "Gardens by the Bay",
+      "categoryLabel": "Botanical Park",
+      "description": "Cloud Forest mist mountain and solar-lit Supertree Grove.",
+      "hours": "05:00 - 02:00",
+      "phone": "+65 6420 6848",
+      "coordinates": {
+        "lat": 1.2816,
+        "lng": 103.8636
+      },
+      "avgCostUsd": 24
+    },
+    {
+      "id": "singapore-poi-2",
+      "name": "National Gallery Singapore",
+      "categoryLabel": "Museum",
+      "description": "Southeast Asian modern art inside neoclassical City Hall.",
+      "hours": "10:00 - 19:00",
+      "phone": "+65 6271 7000",
+      "coordinates": {
+        "lat": 1.2903,
+        "lng": 103.8515
+      },
+      "avgCostUsd": 15
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "MacRitchie Treetop Suspension Walk",
+      "area": "Central Catchment",
+      "whyGo": "Rainforest canopy bridge with wild hornbills and macaques.",
+      "bestTime": "08:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Hainanese Chicken Rice & Kaya Toast",
+      "description": "UNESCO hawker-center classic served with soft-boiled eggs.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Zero-tolerance drug & chewing-gum/vaping import laws; submit SG Arrival Card online.",
+  "localEtiquette": "Return meal trays at hawker centers and observe priority MRT seating.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 115,
+    "midHotelNight": 255,
+    "streetMeal": 5,
+    "airportTransfer": 24,
+    "dayPass": 24
+  },
+  "photoKey": "hero_penthouse",
+  "photoCaption": "Biophilic sky terraces illuminating Marina Bay"
+}

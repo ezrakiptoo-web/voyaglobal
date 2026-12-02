@@ -1,0 +1,382 @@
+{
+  "customDestinations": [],
+  "draftDestinations": [],
+  "countryOverrides": {},
+  "replays": [
+    {
+      "id": "rpl-kenya-mara-coast",
+      "creatorUid": "seed-creator-1",
+      "creatorName": "Amina Wanjiku",
+      "cityId": "maasai-mara",
+      "city": "Maasai Mara",
+      "country": "Kenya",
+      "countryCode": "KE",
+      "title": "Nairobi Wildlife Dawn to Maasai Mara & Diani Reef",
+      "summary": "6-day Kenya wildlife and Indian Ocean reef loop combining Nairobi parks, Mara river camps, and south coast dhow sailing.",
+      "seasonLabel": "August",
+      "durationDays": 6,
+      "travelerType": "couple",
+      "plannedBudgetUsd": 1650,
+      "actualSpentUsd": 1580,
+      "realityScorePct": 96,
+      "copyCount": 414,
+      "honestTips": "Book Nairobi National Park 6:15 AM gate entry online. Fly Wilson (WIL) to Keekorok Airstrip to save 6h driving.",
+      "biggestRegret": "Booked beachfront dinner too late on Day 5; sunset deck tables fill by 4 PM.",
+      "stops": [
+        {
+          "id": "s1",
+          "order": 1,
+          "placeName": "Nairobi National Park & Sheldrick Trust",
+          "category": "attraction",
+          "cityId": "nairobi",
+          "city": "Nairobi",
+          "durationMinutes": 270,
+          "actualPaidUsd": 115,
+          "receiptVerified": true,
+          "tipOrRegret": "Confirmed rhino sighting near Mokoyiet Valley before 9 AM.",
+          "partnerId": "Nairobi Safari Guides Co-op"
+        },
+        {
+          "id": "s2",
+          "order": 2,
+          "placeName": "Mara River Migration Camp (2 Nights)",
+          "category": "stay",
+          "cityId": "maasai-mara",
+          "city": "Maasai Mara",
+          "durationMinutes": 510,
+          "actualPaidUsd": 680,
+          "receiptVerified": true,
+          "tipOrRegret": "Paid securely via M-Pesa escrow with Voya Verified camp guide.",
+          "partnerId": "Talek River Sanctuary Camp"
+        },
+        {
+          "id": "s3",
+          "order": 3,
+          "placeName": "Diani Chale Island Snorkel Dhow",
+          "category": "activity",
+          "cityId": "diani",
+          "city": "Diani",
+          "durationMinutes": 240,
+          "actualPaidUsd": 210,
+          "receiptVerified": true,
+          "tipOrRegret": "Low tide exposes the sandbar cleanly around 14:15.",
+          "partnerId": "South Coast Dhow Collective"
+        }
+      ],
+      "photos": [
+        "/src/assets/images/stay_safari_villa_1794553360443.jpg",
+        "/src/assets/images/hotel_luxury_lobby_1794558266265.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": false,
+        "hideExactDates": true,
+        "faceBlurNotice": true
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1787097600000
+    },
+    {
+      "id": "rpl-japan-tokyo-kyoto",
+      "creatorUid": "seed-creator-2",
+      "creatorName": "Kenji Takahashi",
+      "cityId": "kyoto",
+      "city": "Kyoto",
+      "country": "Japan",
+      "countryCode": "JP",
+      "title": "Tokyo Neon Markets + Kyoto Dawn Shrines Rail Loop",
+      "summary": "5-day high-speed rail loop pairing Tsukiji morning tastings with serene Higashiyama temple walks.",
+      "seasonLabel": "November",
+      "durationDays": 5,
+      "travelerType": "solo",
+      "plannedBudgetUsd": 1450,
+      "actualSpentUsd": 1495,
+      "realityScorePct": 97,
+      "copyCount": 689,
+      "honestTips": "Arrive at Fushimi Inari before 06:40 AM for empty torii gates. Reserve Shinkansen oversized bag seats.",
+      "biggestRegret": "Missed Nishiki Market matcha stalls because most close promptly by 17:00.",
+      "stops": [
+        {
+          "id": "jp1",
+          "order": 1,
+          "placeName": "Tsukiji Outer Market & Ginza Tea Atelier",
+          "category": "food",
+          "cityId": "tokyo",
+          "city": "Tokyo",
+          "durationMinutes": 210,
+          "actualPaidUsd": 78,
+          "receiptVerified": true,
+          "tipOrRegret": "Bring cash JPY notes for small counter stalls.",
+          "partnerId": "Ginza Hinoki Atelier Hotel"
+        },
+        {
+          "id": "jp2",
+          "order": 2,
+          "placeName": "Shinkansen Tokyo -> Kyoto Station",
+          "category": "transport",
+          "cityId": "kyoto",
+          "city": "Kyoto",
+          "durationMinutes": 145,
+          "actualPaidUsd": 98,
+          "receiptVerified": true,
+          "tipOrRegret": "Book Seat E on the right side for Mount Fuji window views."
+        },
+        {
+          "id": "jp3",
+          "order": 3,
+          "placeName": "Fushimi Inari Summit & Kiyomizu-dera Walk",
+          "category": "attraction",
+          "cityId": "kyoto",
+          "city": "Kyoto",
+          "durationMinutes": 260,
+          "actualPaidUsd": 42,
+          "receiptVerified": true,
+          "tipOrRegret": "Quiet pine forest paths begin halfway up Mt. Inari."
+        }
+      ],
+      "photos": [
+        "/src/assets/images/hotel_luxury_lobby_1794558266265.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": false,
+        "hideExactDates": true,
+        "faceBlurNotice": true
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1791763200000
+    },
+    {
+      "id": "rpl-peru-cusco-machu",
+      "creatorUid": "seed-creator-3",
+      "creatorName": "Lucia Morales",
+      "cityId": "cusco",
+      "city": "Cusco",
+      "country": "Peru",
+      "countryCode": "PE",
+      "title": "Cusco Altitude Acclimatization to Machu Picchu Sunrise",
+      "summary": "4-day accessible Sacred Valley & Machu Picchu circuit paced gently for easy altitude adjustment.",
+      "seasonLabel": "May",
+      "durationDays": 4,
+      "travelerType": "accessibility",
+      "plannedBudgetUsd": 1120,
+      "actualSpentUsd": 1090,
+      "realityScorePct": 97,
+      "copyCount": 248,
+      "honestTips": "Spend first 36h in lower Sacred Valley before climbing Cusco hills. Book Circuit 1/2 tickets 45 days ahead.",
+      "biggestRegret": "Forgot waterproof fleece on afternoon Citadel descent when Andean mist rolled in.",
+      "stops": [
+        {
+          "id": "pe1",
+          "order": 1,
+          "placeName": "Ollantaytambo Terraces & Valley Stay",
+          "category": "stay",
+          "cityId": "cusco",
+          "city": "Cusco",
+          "durationMinutes": 300,
+          "actualPaidUsd": 240,
+          "receiptVerified": true,
+          "tipOrRegret": "Warm coca tea at breakfast eased altitude acclimatization."
+        },
+        {
+          "id": "pe2",
+          "order": 2,
+          "placeName": "Machu Picchu Citadel Circuit 1/2 Accessible Path",
+          "category": "attraction",
+          "cityId": "cusco",
+          "city": "Cusco",
+          "durationMinutes": 360,
+          "actualPaidUsd": 310,
+          "receiptVerified": true,
+          "tipOrRegret": "First bus up from Aguas Calientes leaves at 05:30 AM."
+        }
+      ],
+      "photos": [
+        "/src/assets/images/stay_safari_villa_1794553360443.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": false,
+        "hideExactDates": false,
+        "faceBlurNotice": true
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1788480000000
+    },
+    {
+      "id": "rpl-france-paris-family",
+      "creatorUid": "seed-creator-4",
+      "creatorName": "Claire Dubois",
+      "cityId": "paris",
+      "city": "Paris",
+      "country": "France",
+      "countryCode": "FR",
+      "title": "Paris Slow Family Week: Seine Boats, Louvre & Patisseries",
+      "summary": "4-day stroller-friendly Paris itinerary prioritizing timed museum elevators, Seine cruises, and bakery gardens.",
+      "seasonLabel": "April",
+      "durationDays": 4,
+      "travelerType": "family",
+      "plannedBudgetUsd": 1950,
+      "actualSpentUsd": 2040,
+      "realityScorePct": 95,
+      "copyCount": 319,
+      "honestTips": "Reserve 09:00 Louvre Richelieu wing timed entry for quiet elevator access. Load Navigo Easy contactless cards.",
+      "biggestRegret": "Took taxi during Friday evening Trocadero rush instead of Metro Line 6.",
+      "stops": [
+        {
+          "id": "fr1",
+          "order": 1,
+          "placeName": "Louvre Museum Timed Entry & Tuileries Carousel",
+          "category": "attraction",
+          "cityId": "paris",
+          "city": "Paris",
+          "durationMinutes": 270,
+          "actualPaidUsd": 145,
+          "receiptVerified": true,
+          "tipOrRegret": "Richelieu entrance queue was under 8 minutes."
+        },
+        {
+          "id": "fr2",
+          "order": 2,
+          "placeName": "Vedettes de Paris Golden Hour Seine Cruise",
+          "category": "activity",
+          "cityId": "paris",
+          "city": "Paris",
+          "durationMinutes": 120,
+          "actualPaidUsd": 88,
+          "receiptVerified": true,
+          "tipOrRegret": "Sit on upper starboard bench for Notre-Dame views."
+        }
+      ],
+      "photos": [
+        "/src/assets/images/hotel_luxury_lobby_1794558266265.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": true,
+        "hideExactDates": true,
+        "faceBlurNotice": true
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1784678400000
+    },
+    {
+      "id": "rpl-egypt-cairo-luxor",
+      "creatorUid": "seed-creator-5",
+      "creatorName": "Omar Hassan",
+      "cityId": "luxor",
+      "city": "Luxor",
+      "country": "Egypt",
+      "countryCode": "EG",
+      "title": "Giza Sphinx Sunrise + Luxor Valley of Kings Group Run",
+      "summary": "5-day Nile & antiquity route connecting Giza Pyramids with Luxor West Bank tombs via early domestic flight.",
+      "seasonLabel": "February",
+      "durationDays": 5,
+      "travelerType": "group",
+      "plannedBudgetUsd": 1200,
+      "actualSpentUsd": 1140,
+      "realityScorePct": 95,
+      "copyCount": 274,
+      "honestTips": "Fly 06:00 CAI -> LXR and book a Voya Verified Egyptologist guide. Keep small EGP notes ready.",
+      "biggestRegret": "Walked Karnak at midday heat; Karnak lighting after 16:00 is dramatically cooler.",
+      "stops": [
+        {
+          "id": "eg1",
+          "order": 1,
+          "placeName": "Giza Plateau & Grand Egyptian Museum Gallery",
+          "category": "attraction",
+          "cityId": "cairo",
+          "city": "Cairo",
+          "durationMinutes": 270,
+          "actualPaidUsd": 130,
+          "receiptVerified": true,
+          "tipOrRegret": "Panoramic Dunes checkpoint gives best unobstructed pyramid horizon."
+        },
+        {
+          "id": "eg2",
+          "order": 2,
+          "placeName": "Valley of the Kings & Nile Felucca Sunset",
+          "category": "activity",
+          "cityId": "luxor",
+          "city": "Luxor",
+          "durationMinutes": 300,
+          "actualPaidUsd": 190,
+          "receiptVerified": true,
+          "tipOrRegret": "Book Tomb of Seti I add-on ticket at West Bank kiosk."
+        }
+      ],
+      "photos": [
+        "/src/assets/images/stay_safari_villa_1794553360443.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": false,
+        "hideExactDates": true,
+        "faceBlurNotice": false
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1782777600000
+    },
+    {
+      "id": "rpl-indonesia-bali-wellness",
+      "creatorUid": "seed-creator-6",
+      "creatorName": "Maya Chen",
+      "cityId": "bali",
+      "city": "Bali",
+      "country": "Indonesia",
+      "countryCode": "ID",
+      "title": "Bali Jungle Terraces, Uluwatu Cliff Temple & Nusa Snorkel",
+      "summary": "7-day solo wellness & surf circuit splitting serene Ubud bamboo villas with southern Bukit cliffs.",
+      "seasonLabel": "September",
+      "durationDays": 7,
+      "travelerType": "solo",
+      "plannedBudgetUsd": 1350,
+      "actualSpentUsd": 1285,
+      "realityScorePct": 95,
+      "copyCount": 518,
+      "honestTips": "Split 3 nights Ubud + 4 nights Uluwatu to dodge Canggu traffic. Pack a light sarong for temples.",
+      "biggestRegret": "Scheduled Nusa Penida fast boat with tight airport margin; buffer 1 mainland night before flying.",
+      "stops": [
+        {
+          "id": "id1",
+          "order": 1,
+          "placeName": "Tegalalang Rice Terraces & Tirta Empul Purification",
+          "category": "attraction",
+          "cityId": "bali",
+          "city": "Bali",
+          "durationMinutes": 300,
+          "actualPaidUsd": 95,
+          "receiptVerified": true,
+          "tipOrRegret": "Arrive at 07:00 AM before tour buses reach Ubud northern ridge."
+        },
+        {
+          "id": "id2",
+          "order": 2,
+          "placeName": "Uluwatu Cliff Kecak Fire Dance",
+          "category": "activity",
+          "cityId": "bali",
+          "city": "Bali",
+          "durationMinutes": 150,
+          "actualPaidUsd": 62,
+          "receiptVerified": true,
+          "tipOrRegret": "Secure sunglasses and hats in backpack around cliff macaques."
+        }
+      ],
+      "photos": [
+        "/src/assets/images/stay_safari_villa_1794553360443.jpg"
+      ],
+      "privacy": {
+        "hideExactHotelLocation": false,
+        "hideExactDates": true,
+        "faceBlurNotice": true
+      },
+      "moderationStatus": "approved",
+      "createdAtMs": 1789689600000
+    }
+  ],
+  "replaySettings": {
+    "creatorCommissionPct": 5,
+    "bonusPointsPerPublish": 250
+  },
+  "layoverSettings": {
+    "freeBasicEnabled": true,
+    "plusGuaranteeCapUsd": 350,
+    "vipGuaranteeCapUsd": 1200
+  },
+  "flightPriceAlerts": []
+}

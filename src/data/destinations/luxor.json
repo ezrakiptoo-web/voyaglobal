@@ -1,0 +1,92 @@
+{
+  "id": "luxor",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Egypt",
+  "countryCode": "EG",
+  "region": "Upper Egypt",
+  "city": "Luxor",
+  "timezone": "Africa/Cairo",
+  "currencyCode": "EGP",
+  "coordinates": {
+    "lat": 25.6872,
+    "lng": 32.6396
+  },
+  "airportIata": "LXR",
+  "airportName": "Luxor International Airport",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "bestSeason": "November – March",
+  "overview": "The world’s greatest open-air museum spanning the Nile’s East Bank temples and West Bank royal tombs.",
+  "knownFor": "Karnak Hypostyle Hall, Valley of the Kings, and sunrise hot air balloons above Hatshepsut.",
+  "highlights": [
+    "Karnak Temple Complex",
+    "Valley of the Kings",
+    "Temple of Hatshepsut",
+    "Luxor Temple Illuminated Night"
+  ],
+  "topPlaces": [
+    {
+      "id": "luxor-poi-1",
+      "name": "Karnak Temple Complex",
+      "categoryLabel": "Archaeological Site",
+      "description": "134 colossal sandstone columns spanning two millennia.",
+      "hours": "06:00 - 17:30",
+      "phone": "+20 95 237 2541",
+      "coordinates": {
+        "lat": 25.7188,
+        "lng": 32.6573
+      },
+      "avgCostUsd": 12
+    },
+    {
+      "id": "luxor-poi-2",
+      "name": "Valley of the Kings",
+      "categoryLabel": "Royal Necropolis",
+      "description": "Subterranean painted tombs of New Kingdom pharaohs.",
+      "hours": "06:00 - 17:00",
+      "phone": "+20 95 231 0299",
+      "coordinates": {
+        "lat": 25.7402,
+        "lng": 32.6014
+      },
+      "avgCostUsd": 15
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Medinet Habu Mortuary Temple",
+      "area": "West Bank",
+      "whyGo": "Deeply carved polychrome reliefs with minimal crowds.",
+      "bestTime": "07:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Fattah & Hibiscus Karkadeh",
+      "description": "Slow-roasted lamb with crisp bread and chilled hibiscus.",
+      "avgPriceUsd": 8
+    }
+  ],
+  "safetyNotes": "Tour temples at 06:30 opening to avoid midday heat.",
+  "localEtiquette": "Confirm felucca boat fare clearly per hour before boarding.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 38,
+    "midHotelNight": 115,
+    "streetMeal": 4,
+    "airportTransfer": 12,
+    "dayPass": 15
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Sandstone columns bathed in Upper Egypt dawn light"
+}

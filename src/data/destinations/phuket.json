@@ -1,0 +1,91 @@
+{
+  "id": "phuket",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Thailand",
+  "countryCode": "TH",
+  "region": "Andaman Coast",
+  "city": "Phuket",
+  "timezone": "Asia/Bangkok",
+  "currencyCode": "THB",
+  "coordinates": {
+    "lat": 7.8804,
+    "lng": 98.3923
+  },
+  "airportIata": "HKT",
+  "airportName": "Phuket International Airport",
+  "discoveryTags": [
+    "best_this_month"
+  ],
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "December – April",
+  "overview": "Andaman Sea island hub combining Sino-Portuguese Old Town shophouses, limestone bay boat charters, and rainforest ridges.",
+  "knownFor": "Phang Nga Bay limestone karsts, Old Phuket Town Sunday Market, and Kata surf coves.",
+  "highlights": [
+    "Phang Nga Bay Longtail Charter",
+    "Old Phuket Town Thalang Road",
+    "Kata Noi & Nai Harn Coves",
+    "Big Buddha Hill Ridge"
+  ],
+  "topPlaces": [
+    {
+      "id": "phuket-poi-1",
+      "name": "Old Phuket Town (Thalang Rd)",
+      "categoryLabel": "Heritage District",
+      "description": "Pastel Sino-Portuguese arcades and artisan kopitiam cafés.",
+      "hours": "08:00 - 22:00",
+      "phone": "+66 76 211 036",
+      "coordinates": {
+        "lat": 7.8847,
+        "lng": 98.3892
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "phuket-poi-2",
+      "name": "Phang Nga Emerald Lagoons",
+      "categoryLabel": "Marine Park",
+      "description": "Sea-cave kayaking among towering limestone spires.",
+      "hours": "07:30 - 16:30",
+      "phone": "+66 76 481 188",
+      "coordinates": {
+        "lat": 8.2745,
+        "lng": 98.5012
+      },
+      "avgCostUsd": 48
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Ao Yon Waterfall & Quiet Cove",
+      "area": "Cape Panwa",
+      "whyGo": "Sheltered east-coast beach swimmable even during monsoon months.",
+      "bestTime": "10:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Mee Hokkien & Tom Yum Goong",
+      "description": "Thick wok-tossed island noodles and lemongrass prawn broth.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Red beach flags in May–October indicate strong rip currents.",
+  "localEtiquette": "Respect monks and remove shoes at small family boutiques.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 48,
+    "midHotelNight": 155,
+    "streetMeal": 4,
+    "airportTransfer": 22,
+    "dayPass": 40
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Andaman emerald lagoon framed by limestone cliffs"
+}

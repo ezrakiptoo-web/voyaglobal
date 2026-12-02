@@ -1,0 +1,93 @@
+{
+  "id": "serengeti",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Tanzania",
+  "countryCode": "TZ",
+  "region": "Northern Circuit",
+  "city": "Serengeti",
+  "timezone": "Africa/Dar_es_Salaam",
+  "currencyCode": "TZS",
+  "coordinates": {
+    "lat": -2.3333,
+    "lng": 34.8333
+  },
+  "airportIata": "SEU",
+  "airportName": "Seronera Airstrip (via Kilimanjaro JRO)",
+  "discoveryTags": [
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    1,
+    2,
+    3,
+    6,
+    7,
+    8,
+    9
+  ],
+  "bestSeason": "January – March (Calving) & June – October",
+  "overview": "Vast UNESCO savannah ecosystem supporting the world’s largest terrestrial mammal migration and kopje lion prides.",
+  "knownFor": "Seronera predator valleys, Ndutu wildebeest calving plains, and solar-powered tented camps.",
+  "highlights": [
+    "Seronera Valley Game Drives",
+    "Grumeti River Corridor",
+    "Moru Kopjes Granite Outcrops",
+    "Dawn Balloon Flight"
+  ],
+  "topPlaces": [
+    {
+      "id": "serengeti-poi-1",
+      "name": "Seronera Central Plains",
+      "categoryLabel": "National Park",
+      "description": "Year-round leopard and cheetah sightings along riverbeds.",
+      "hours": "06:00 - 18:00",
+      "phone": "+255 28 262 1515",
+      "coordinates": {
+        "lat": -2.4321,
+        "lng": 34.8224
+      },
+      "avgCostUsd": 83
+    },
+    {
+      "id": "serengeti-poi-2",
+      "name": "Moru Kopjes",
+      "categoryLabel": "Scenic Landmark",
+      "description": "Ancient granite outcrops with Maasai rock paintings and black rhino.",
+      "hours": "06:30 - 17:30",
+      "phone": "+255 28 262 1516",
+      "coordinates": {
+        "lat": -2.6712,
+        "lng": 34.7885
+      },
+      "avgCostUsd": 83
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Retima Hippo Pool",
+      "area": "Northern Seronera",
+      "whyGo": "Calm confluence packed with hippos away from main lodge loops.",
+      "bestTime": "10:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Campfire Nyama & Tanzanian Peaberry",
+      "description": "Slow-braised stew and Kilimanjaro roast coffee.",
+      "avgPriceUsd": 16
+    }
+  ],
+  "safetyNotes": "Always escort with ranger/guide after dusk at unfenced bush camps.",
+  "localEtiquette": "Carry neutral khaki clothing; avoid bright blue/black tsetse-attracting hues.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 145,
+    "midHotelNight": 390,
+    "streetMeal": 15,
+    "airportTransfer": 55,
+    "dayPass": 83
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Endless granite kopjes across the Serengeti plains"
+}

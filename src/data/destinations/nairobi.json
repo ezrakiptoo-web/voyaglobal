@@ -1,0 +1,141 @@
+{
+  "id": "nairobi",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Kenya",
+  "countryCode": "KE",
+  "region": "East Africa",
+  "city": "Nairobi",
+  "timezone": "Africa/Nairobi",
+  "currencyCode": "KES",
+  "coordinates": {
+    "lat": -1.2921,
+    "lng": 36.8219
+  },
+  "airportIata": "NBO",
+  "airportName": "Jomo Kenyatta International Airport",
+  "discoveryTags": [
+    "featured_home",
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    1,
+    2,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "bestSeason": "June – October & January – February",
+  "overview": "Kenya’s dynamic capital pairs urban rooftop energy and Silicon Savannah innovation with lions and rhinos roaming minutes from skyscrapers.",
+  "knownFor": "Safari Capital of the World — the only metropolis with a major wildlife national park inside city limits and seamless M-Pesa mobile commerce.",
+  "highlights": [
+    "Nairobi National Park",
+    "Giraffe Centre & Karen Blixen",
+    "Westlands & Kilimani Penthouses",
+    "Karura Urban Forest"
+  ],
+  "topPlaces": [
+    {
+      "id": "nairobi-poi-1",
+      "name": "Nairobi National Park",
+      "categoryLabel": "Wildlife Sanctuary",
+      "description": "Savannah game drives overlooking city skyscrapers.",
+      "hours": "06:00 - 18:30",
+      "phone": "+254 20 237 9407",
+      "coordinates": {
+        "lat": -1.3733,
+        "lng": 36.8588
+      },
+      "avgCostUsd": 43
+    },
+    {
+      "id": "nairobi-poi-2",
+      "name": "David Sheldrick Wildlife Trust",
+      "categoryLabel": "Conservation",
+      "description": "Orphaned elephant sanctuary visits at 11:00 AM.",
+      "hours": "11:00 - 12:00",
+      "phone": "+254 20 230 1396",
+      "coordinates": {
+        "lat": -1.3752,
+        "lng": 36.7745
+      },
+      "avgCostUsd": 20
+    },
+    {
+      "id": "nairobi-poi-3",
+      "name": "Karura Forest Reserve",
+      "categoryLabel": "Nature Reserve",
+      "description": "1,000-hectare urban forest trails & waterfalls.",
+      "hours": "06:00 - 18:00",
+      "phone": "+254 720 822 440",
+      "coordinates": {
+        "lat": -1.2422,
+        "lng": 36.8295
+      },
+      "avgCostUsd": 6
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Oloolua Nature Trail",
+      "area": "Karen",
+      "whyGo": "Bamboo forest boardwalk leading to a quiet waterfall & cave.",
+      "bestTime": "07:30 AM"
+    },
+    {
+      "name": "Nairobi Gallery & Old PC Building",
+      "area": "CBD",
+      "whyGo": "Historic 1913 stone landmark curating Kenyan heritage textiles.",
+      "bestTime": "10:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Nyama Choma & Ugali",
+      "description": "Slow charcoal-grilled beef with kachumbari salsa.",
+      "avgPriceUsd": 11
+    },
+    {
+      "dish": "Mandazi & Kenyan AA Coffee",
+      "description": "Cardamom spiced pastry with single-origin Peaberry pour-over.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Use Voya Verified drivers after dark; avoid displaying valuables at busy downtown junctions.",
+  "localEtiquette": "Greet warmly with Jambo or Habari; M-Pesa mobile pay works at nearly every vendor.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 55,
+    "midHotelNight": 145,
+    "streetMeal": 5,
+    "airportTransfer": 24,
+    "dayPass": 43
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Nairobi skyline overlooking green acacia savannah",
+  "festivals": [
+    {
+      "id": "ev-nbo-marathon",
+      "title": "Nairobi City Marathon & Cultural Expo",
+      "monthLabel": "July",
+      "datesLabel": "Mid July",
+      "crowdLevel": "High",
+      "priceImpactPct": 14,
+      "summary": "Expressway closes Sunday morning; book Westlands stays early.",
+      "cityId": "nairobi",
+      "countryCode": "KE"
+    }
+  ],
+  "dangerZoneNote": {
+    "title": "CBD Late Evening Junctions",
+    "areaName": "River Road & Downtown Bus Stages",
+    "severity": "caution",
+    "sourceName": "Kenya Tourism Police Advisory",
+    "updatedDate": "2026-10-18",
+    "description": "Congested pedestrian corridors experience pickpocketing after sunset.",
+    "saferAlternative": "Use app-dispatched verified pickups at hotel forecourts.",
+    "timeRule": "after_dark"
+  }
+}

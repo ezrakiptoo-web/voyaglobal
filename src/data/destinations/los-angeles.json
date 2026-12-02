@@ -1,0 +1,92 @@
+{
+  "id": "los-angeles",
+  "status": "live",
+  "continent": "North America",
+  "country": "United States",
+  "countryCode": "US",
+  "region": "California",
+  "city": "Los Angeles",
+  "timezone": "America/Los_Angeles",
+  "currencyCode": "USD",
+  "coordinates": {
+    "lat": 34.0522,
+    "lng": -118.2437
+  },
+  "airportIata": "LAX",
+  "airportName": "Los Angeles International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+  ],
+  "bestSeason": "March – May & September – November",
+  "overview": "Sun-drenched Pacific basin stretching from Griffith Observatory canyons and Getty hilltop travertine to Venice boardwalks.",
+  "knownFor": "Griffith Observatory, Getty Center, Santa Monica Pier, and regional Mexican-Californian dining.",
+  "highlights": [
+    "Griffith Observatory Trails",
+    "The Getty Center",
+    "Santa Monica & Venice Canals",
+    "Grand Central Market DTLA"
+  ],
+  "topPlaces": [
+    {
+      "id": "los-angeles-poi-1",
+      "name": "Griffith Observatory",
+      "categoryLabel": "Observatory & Park",
+      "description": "Free astronomy exhibits & sweeping Hollywood Sign vistas.",
+      "hours": "12:00 - 22:00",
+      "phone": "+1 213 473 0800",
+      "coordinates": {
+        "lat": 34.1184,
+        "lng": -118.3004
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "los-angeles-poi-2",
+      "name": "The Getty Center",
+      "categoryLabel": "Art Museum",
+      "description": "Travertine hilltop galleries overlooking Pacific coastlines (parking fee).",
+      "hours": "10:00 - 17:30",
+      "phone": "+1 310 440 7300",
+      "coordinates": {
+        "lat": 34.078,
+        "lng": -118.4741
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Point Dume Cliff Preserve",
+      "area": "Malibu",
+      "whyGo": "Coastal wildflower headlands spotting migrating gray whales.",
+      "bestTime": "16:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Baja Fish Tacos & Matcha Latte",
+      "description": "Grand Central Market tostadas and oceanfront juice bars.",
+      "avgPriceUsd": 13
+    }
+  ],
+  "safetyNotes": "Factor 45–75 min freeway transit windows across neighborhoods.",
+  "localEtiquette": "Standard 18–20% US restaurant and driver gratuity applies.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 145,
+    "midHotelNight": 295,
+    "streetMeal": 14,
+    "airportTransfer": 48,
+    "dayPass": 25
+  },
+  "photoKey": "hotel_suite",
+  "photoCaption": "Pacific palm silhouettes glowing beneath canyon skies"
+}

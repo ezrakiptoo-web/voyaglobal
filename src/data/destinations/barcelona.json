@@ -1,0 +1,90 @@
+{
+  "id": "barcelona",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Spain",
+  "countryCode": "ES",
+  "region": "Catalonia",
+  "city": "Barcelona",
+  "timezone": "Europe/Madrid",
+  "currencyCode": "EUR",
+  "coordinates": {
+    "lat": 41.3874,
+    "lng": 2.1686
+  },
+  "airportIata": "BCN",
+  "airportName": "Josep Tarradellas Barcelona–El Prat Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    5,
+    6,
+    9,
+    10
+  ],
+  "bestSeason": "May – June & September – October",
+  "overview": "Mediterranean capital uniting Antoni Gaudí’s modernist architecture with Gothic Quarter alleys and golden urban beaches.",
+  "knownFor": "Sagrada Família, Park Güell, Barceloneta seaside promenade, and Catalan tapas.",
+  "highlights": [
+    "Basílica de la Sagrada Família",
+    "Gothic Quarter (Barri Gòtic)",
+    "Park Güell",
+    "Sant Antoni Market"
+  ],
+  "topPlaces": [
+    {
+      "id": "barcelona-poi-1",
+      "name": "Sagrada Família",
+      "categoryLabel": "Architectural Landmark",
+      "description": "Gaudí’s soaring stained-glass forest basilica.",
+      "hours": "09:00 - 20:00",
+      "phone": "+34 93 208 0414",
+      "coordinates": {
+        "lat": 41.4036,
+        "lng": 2.1744
+      },
+      "avgCostUsd": 29
+    },
+    {
+      "id": "barcelona-poi-2",
+      "name": "Park Güell",
+      "categoryLabel": "Public Park",
+      "description": "Mosaic terrace overlooking Barcelona to the sea.",
+      "hours": "09:30 - 19:30",
+      "phone": "+34 93 409 1831",
+      "coordinates": {
+        "lat": 41.4145,
+        "lng": 2.1527
+      },
+      "avgCostUsd": 12
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Bunkers del Carmel (Turó de la Rovira)",
+      "area": "El Carmel",
+      "whyGo": "360-degree sunrise panorama across the entire city grid.",
+      "bestTime": "07:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Pa amb Tomàquet & Patatas Bravas",
+      "description": "Toasted rustic bread rubbed with vine tomato and garlic.",
+      "avgPriceUsd": 12
+    }
+  ],
+  "safetyNotes": "Watch belongings tightly along Las Ramblas and Barceloneta Metro.",
+  "localEtiquette": "Dinner starts later in Catalonia — 20:30 to 22:00.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 115,
+    "midHotelNight": 235,
+    "streetMeal": 11,
+    "airportTransfer": 32,
+    "dayPass": 25
+  },
+  "photoKey": "hero_penthouse",
+  "photoCaption": "Mediterranean coastline and modernist Barcelona terraces"
+}

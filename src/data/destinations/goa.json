@@ -1,0 +1,90 @@
+{
+  "id": "goa",
+  "status": "live",
+  "continent": "Asia",
+  "country": "India",
+  "countryCode": "IN",
+  "region": "Konkan Coast",
+  "city": "Goa",
+  "timezone": "Asia/Kolkata",
+  "currencyCode": "INR",
+  "coordinates": {
+    "lat": 15.2993,
+    "lng": 74.124
+  },
+  "airportIata": "GOI",
+  "airportName": "Goa International & Manohar (Mopa) Airports",
+  "discoveryTags": [
+    "best_this_month"
+  ],
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "bestSeason": "November – March",
+  "overview": "Lush coastal enclave blending Konkani spice plantations, UNESCO baroque churches, and palm-fringed Arabian Sea coves.",
+  "knownFor": "Fontainhas Latin Quarter, Palolem crescent cove, and spicy Goan fish curry.",
+  "highlights": [
+    "Fontainhas Heritage Quarter",
+    "Old Goa Basilica of Bom Jesus",
+    "Palolem & Agonda Beaches",
+    "Dudhsagar Jungle Falls"
+  ],
+  "topPlaces": [
+    {
+      "id": "goa-poi-1",
+      "name": "Fontainhas Latin Quarter",
+      "categoryLabel": "Heritage Neighborhood",
+      "description": "Ochre and indigo Portuguese-era villas in Panaji.",
+      "hours": "08:00 - 20:00",
+      "phone": "+91 832 243 8750",
+      "coordinates": {
+        "lat": 15.4979,
+        "lng": 73.8304
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "goa-poi-2",
+      "name": "Basilica of Bom Jesus",
+      "categoryLabel": "UNESCO Site",
+      "description": "1605 laterite-stone baroque basilica in Old Goa.",
+      "hours": "09:00 - 18:30",
+      "phone": "+91 832 228 5790",
+      "coordinates": {
+        "lat": 15.5009,
+        "lng": 73.9116
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Divar Island Ferry Crossing",
+      "area": "Mandovi River",
+      "whyGo": "Car-free rice paddies and sleepy riverside bakeries 10 mins from Panaji.",
+      "bestTime": "08:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Goan Prawn Balchão & Bebinca",
+      "description": "Tangy chili-tamarind curry and layered coconut pudding.",
+      "avgPriceUsd": 7
+    }
+  ],
+  "safetyNotes": "Hire only white/yellow-plate verified rentals; carry an International Driving Permit.",
+  "localEtiquette": "Follow lifeguard flags; coastal currents strengthen outside Nov–Mar.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 42,
+    "midHotelNight": 130,
+    "streetMeal": 4,
+    "airportTransfer": 16,
+    "dayPass": 10
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Coconut palms swaying above calm Konkan lagoons"
+}

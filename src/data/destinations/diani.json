@@ -1,0 +1,95 @@
+{
+  "id": "diani",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Kenya",
+  "countryCode": "KE",
+  "region": "South Coast",
+  "city": "Diani",
+  "timezone": "Africa/Nairobi",
+  "currencyCode": "KES",
+  "coordinates": {
+    "lat": -4.2981,
+    "lng": 39.5782
+  },
+  "airportIata": "UKA",
+  "airportName": "Ukunda Airstrip",
+  "discoveryTags": [
+    "featured_home",
+    "trending",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    1,
+    2,
+    3,
+    7,
+    8,
+    9,
+    10,
+    12
+  ],
+  "bestSeason": "December – March & July – October",
+  "overview": "Award-winning powder-white Indian Ocean shoreline framed by colobus monkey forests and world-class kitesurfing lagoons.",
+  "knownFor": "Velvet coral sand beaches, Kisite-Mpunguti marine dolphin cruises, and eco-chic cliffside villas.",
+  "highlights": [
+    "Diani Reef Sandbars",
+    "Colobus Conservation Sanctuary",
+    "Kongo River Sunset Canoe",
+    "Shimoni Coral Caves"
+  ],
+  "topPlaces": [
+    {
+      "id": "diani-poi-1",
+      "name": "Chale & Robinson Sandbar",
+      "categoryLabel": "Beach & Marine",
+      "description": "Tidal turquoise sand island reached via traditional dhow.",
+      "hours": "08:00 - 16:30",
+      "phone": "+254 720 441 900",
+      "coordinates": {
+        "lat": -4.4445,
+        "lng": 39.5321
+      },
+      "avgCostUsd": 35
+    },
+    {
+      "id": "diani-poi-2",
+      "name": "Colobus Conservation Centre",
+      "categoryLabel": "Eco Sanctuary",
+      "description": "Guided forest walk protecting endangered Angolan colobus monkeys.",
+      "hours": "08:30 - 17:00",
+      "phone": "+254 714 489 199",
+      "coordinates": {
+        "lat": -4.3422,
+        "lng": 39.5665
+      },
+      "avgCostUsd": 10
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Kongo River Estuary",
+      "area": "North Diani",
+      "whyGo": "Wooden dugout sunset glide where fresh river meets sea.",
+      "bestTime": "17:00"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Grilled Red Snapper & Tamarind Glaze",
+      "description": "Morning catch cooked over coconut husks by the shore.",
+      "avgPriceUsd": 14
+    }
+  ],
+  "safetyNotes": "Check tide tables before walking onto outer reefs; wear reef shoes.",
+  "localEtiquette": "Support local beach boat cooperatives holding Kenya Wildlife Service badges.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 65,
+    "midHotelNight": 185,
+    "streetMeal": 6,
+    "airportTransfer": 14,
+    "dayPass": 25
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Powdery white coral beach along Diani shoreline"
+}

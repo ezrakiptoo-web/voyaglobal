@@ -1,0 +1,94 @@
+{
+  "id": "bali",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Indonesia",
+  "countryCode": "ID",
+  "region": "Lesser Sunda Islands",
+  "city": "Bali",
+  "timezone": "Asia/Makassar",
+  "currencyCode": "IDR",
+  "coordinates": {
+    "lat": -8.5069,
+    "lng": 115.2625
+  },
+  "airportIata": "DPS",
+  "airportName": "Ngurah Rai International Airport",
+  "discoveryTags": [
+    "featured_home",
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "bestSeason": "April – October (Dry Season)",
+  "overview": "Island sanctuary blending Emerald Ubud rice terraces, surf breaks along Uluwatu limestone cliffs, and serene wellness retreats.",
+  "knownFor": "Tegallalang rice terraces, Uluwatu cliff temples, Ubud holistic retreats, and Nusa Penida reefs.",
+  "highlights": [
+    "Ubud Campuhan Ridge Walk",
+    "Uluwatu Cliff Temple",
+    "Tegallalang Emerald Terraces",
+    "Sidemen Valley Highlands"
+  ],
+  "topPlaces": [
+    {
+      "id": "bali-poi-1",
+      "name": "Uluwatu Cliff Temple",
+      "categoryLabel": "Sea Temple",
+      "description": "Dramatic 70m limestone cliff overlooking Indian Ocean surf.",
+      "hours": "07:00 - 19:00",
+      "phone": "+62 361 703 437",
+      "coordinates": {
+        "lat": -8.8291,
+        "lng": 115.0849
+      },
+      "avgCostUsd": 4
+    },
+    {
+      "id": "bali-poi-2",
+      "name": "Sacred Monkey Forest & Campuhan",
+      "categoryLabel": "Nature Sanctuary",
+      "description": "Ubud ravine trail & banyan temple groves.",
+      "hours": "09:00 - 18:00",
+      "phone": "+62 361 971 304",
+      "coordinates": {
+        "lat": -8.5194,
+        "lng": 115.2606
+      },
+      "avgCostUsd": 7
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Sidemen Valley Morning Walk",
+      "area": "East Bali",
+      "whyGo": "Lush terraced slopes beneath Mount Agung free of traffic.",
+      "bestTime": "07:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Nasi Campur & Balinese Satay",
+      "description": "Aromatic lemongrass skewers with spiced sambal.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Always wear certified helmets on scooters; drink only bottled water.",
+  "localEtiquette": "Wrap a temple sarong and sash before entering any Hindu sanctuary.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 48,
+    "midHotelNight": 155,
+    "streetMeal": 4,
+    "airportTransfer": 18,
+    "dayPass": 10
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Infinity jungle pool above misty Ubud river terraces"
+}

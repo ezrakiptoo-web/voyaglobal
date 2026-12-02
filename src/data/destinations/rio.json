@@ -1,0 +1,92 @@
+{
+  "id": "rio",
+  "status": "live",
+  "continent": "South America",
+  "country": "Brazil",
+  "countryCode": "BR",
+  "region": "Southeast Brazil",
+  "city": "Rio de Janeiro",
+  "timezone": "America/Sao_Paulo",
+  "currencyCode": "BRL",
+  "coordinates": {
+    "lat": -22.9068,
+    "lng": -43.1729
+  },
+  "airportIata": "GIG",
+  "airportName": "RIOgaleão International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    8,
+    9,
+    10
+  ],
+  "bestSeason": "April – October (Mild Dry) & Feb (Carnival)",
+  "overview": "Marvelous City sculpting dramatic granite peaks and Atlantic beaches right around Tijuca urban rainforest.",
+  "knownFor": "Christ the Redeemer, Sugarloaf Mountain cable car, Ipanema sunset, and samba culture.",
+  "highlights": [
+    "Christ the Redeemer (Corcovado)",
+    "Sugarloaf Cable Car (Pão de Açúcar)",
+    "Ipanema & Copacabana Beaches",
+    "Tijuca Rainforest Waterfalls"
+  ],
+  "topPlaces": [
+    {
+      "id": "rio-poi-1",
+      "name": "Corcovado Rack Train & Summit",
+      "categoryLabel": "Monument",
+      "description": "Scenic forest cog railway climbing 710m above Guanabara Bay.",
+      "hours": "08:00 - 19:00",
+      "phone": "+55 21 2558 1329",
+      "coordinates": {
+        "lat": -22.9519,
+        "lng": -43.2105
+      },
+      "avgCostUsd": 22
+    },
+    {
+      "id": "rio-poi-2",
+      "name": "Bondinho Pão de Açúcar",
+      "categoryLabel": "Aerial Cableway",
+      "description": "Twin granite monoliths glowing golden over Botafogo.",
+      "hours": "08:30 - 20:00",
+      "phone": "+55 21 2546 8400",
+      "coordinates": {
+        "lat": -22.9493,
+        "lng": -43.1546
+      },
+      "avgCostUsd": 32
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Jardim Botânico Imperial Palms",
+      "area": "Lagoa",
+      "whyGo": "200-year-old avenue of towering royal palms beneath Corcovado.",
+      "bestTime": "08:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Pão de Queijo & Açaí na Tigela",
+      "description": "Warm cassava cheese bread and chilled Amazonian berry bowls.",
+      "avgPriceUsd": 6
+    }
+  ],
+  "safetyNotes": "Leave watches and excess cash in room safes when visiting beaches.",
+  "localEtiquette": "Bring only what fits cleanly in a beach pouch; applause at Arpoador sunset is tradition.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 62,
+    "midHotelNight": 180,
+    "streetMeal": 6,
+    "airportTransfer": 25,
+    "dayPass": 28
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Granite domes towering above curving Atlantic bays"
+}

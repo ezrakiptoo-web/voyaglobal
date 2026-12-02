@@ -1,0 +1,91 @@
+{
+  "id": "tokyo",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Japan",
+  "countryCode": "JP",
+  "region": "Kanto",
+  "city": "Tokyo",
+  "timezone": "Asia/Tokyo",
+  "currencyCode": "JPY",
+  "coordinates": {
+    "lat": 35.6762,
+    "lng": 139.6503
+  },
+  "airportIata": "HND",
+  "airportName": "Tokyo Haneda Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    3,
+    4,
+    5,
+    10,
+    11
+  ],
+  "bestSeason": "March – May & October – November",
+  "overview": "Precision metropolis balancing quiet Shinto cedar forests with neon Shibuya intersections, sushi counters, and Shinkansen access.",
+  "knownFor": "Shibuya Sky, Senso-ji Asakusa, Yanaka heritage lanes, and seamless rail transit.",
+  "highlights": [
+    "Senso-ji Temple Asakusa",
+    "Meiji Jingu Forest Shrine",
+    "Shibuya Sky Observatory",
+    "Tsukiji Outer Food Market"
+  ],
+  "topPlaces": [
+    {
+      "id": "tokyo-poi-1",
+      "name": "Meiji Jingu Shrine",
+      "categoryLabel": "Cultural Sanctuary",
+      "description": "Tranquil 170-acre evergreen forest in central Shibuya.",
+      "hours": "05:00 - 18:00",
+      "phone": "+81 3 3379 5511",
+      "coordinates": {
+        "lat": 35.6764,
+        "lng": 139.6993
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "tokyo-poi-2",
+      "name": "Senso-ji Temple",
+      "categoryLabel": "Historic Temple",
+      "description": "Tokyo’s oldest Buddhist temple reached via Nakamise craft lane.",
+      "hours": "06:00 - 17:00",
+      "phone": "+81 3 3842 0181",
+      "coordinates": {
+        "lat": 35.7148,
+        "lng": 139.7967
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Yanaka Ginza Old Edo Alley",
+      "area": "Taito",
+      "whyGo": "Pre-war wooden snack shops and serene neighborhood shrines.",
+      "bestTime": "15:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Tonkotsu Ramen & Matcha",
+      "description": "Rich slow-simmered broth and ceremonial Uji green tea.",
+      "avgPriceUsd": 10
+    }
+  ],
+  "safetyNotes": "Add Suica/PASMO directly to Apple/Google Wallet for effortless train rides.",
+  "localEtiquette": "Keep voices low on trains; tipping is not practiced.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 95,
+    "midHotelNight": 225,
+    "streetMeal": 9,
+    "airportTransfer": 22,
+    "dayPass": 18
+  },
+  "photoKey": "tokyo_loft",
+  "photoCaption": "Sleek Tokyo architectural skyline at twilight"
+}

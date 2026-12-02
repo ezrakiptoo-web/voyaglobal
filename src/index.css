@@ -1,0 +1,53 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Outfit', system-ui, sans-serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --vg-navy: #0b1d3a;
+    --vg-navy-mid: #102a52;
+    --vg-turquoise: #0d9488;
+    --vg-turquoise-bright: #14b8a6;
+    --vg-orange: #ea580c;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #f4f8fb;
+    background-image:
+      radial-gradient(ellipse 80% 45% at 88% 0%, rgba(13, 148, 136, 0.12), transparent 62%),
+      radial-gradient(ellipse 70% 45% at 8% 100%, rgba(11, 29, 58, 0.08), transparent 62%),
+      radial-gradient(ellipse 50% 35% at 50% 0%, rgba(234, 88, 12, 0.05), transparent 55%);
+    background-attachment: fixed;
+    color: #0b1d3a;
+    transition: background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+      color 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  html.dark body {
+    background-color: #061021;
+    background-image:
+      radial-gradient(ellipse 85% 55% at 85% 0%, rgba(20, 184, 166, 0.16), transparent 60%),
+      radial-gradient(ellipse 75% 50% at 10% 100%, rgba(15, 41, 74, 0.55), transparent 65%),
+      radial-gradient(ellipse 45% 35% at 55% 0%, rgba(234, 88, 12, 0.10), transparent 55%);
+    background-attachment: fixed;
+    color: #f1f5f9;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

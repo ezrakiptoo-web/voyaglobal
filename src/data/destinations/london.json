@@ -1,0 +1,91 @@
+{
+  "id": "london",
+  "status": "live",
+  "continent": "Europe",
+  "country": "United Kingdom",
+  "countryCode": "GB",
+  "region": "Greater London",
+  "city": "London",
+  "timezone": "Europe/London",
+  "currencyCode": "GBP",
+  "coordinates": {
+    "lat": 51.5074,
+    "lng": -0.1278
+  },
+  "airportIata": "LHR",
+  "airportName": "London Heathrow Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "bestSeason": "May – September",
+  "overview": "Global crossroads of theatre, free national museums, Thames riverside walks, and historic neighborhoods from Soho to Greenwich.",
+  "knownFor": "West End shows, British Museum, contactless Tube transit, and Borough Market food stalls.",
+  "highlights": [
+    "Tower of London & Tower Bridge",
+    "British Museum & Tate Modern",
+    "Hyde Park & Kensington",
+    "Borough Market"
+  ],
+  "topPlaces": [
+    {
+      "id": "london-poi-1",
+      "name": "British Museum",
+      "categoryLabel": "Museum",
+      "description": "Rosetta Stone, Parthenon galleries, and Great Court glass roof.",
+      "hours": "10:00 - 17:00",
+      "phone": "+44 20 7323 8299",
+      "coordinates": {
+        "lat": 51.5194,
+        "lng": -0.127
+      },
+      "avgCostUsd": 0
+    },
+    {
+      "id": "london-poi-2",
+      "name": "Tower of London",
+      "categoryLabel": "Historic Fortress",
+      "description": "Crown Jewels and 1,000 years of royal Thames history.",
+      "hours": "09:00 - 17:30",
+      "phone": "+44 333 320 6000",
+      "coordinates": {
+        "lat": 51.5081,
+        "lng": -0.0759
+      },
+      "avgCostUsd": 42
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Little Venice Canal Towpath",
+      "area": "Paddington to Camden",
+      "whyGo": "Peaceful houseboat narrowboats and waterside espresso barges.",
+      "bestTime": "10:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Sunday Roast & Borough Market Salt Beef",
+      "description": "Traditional Yorkshire pudding roast or artisan market pastries.",
+      "avgPriceUsd": 18
+    }
+  ],
+  "safetyNotes": "Check UK ETA eligibility prior to travel; keep phones pocketed near busy street corners.",
+  "localEtiquette": "Stand on the right on Tube escalators; tap contactless cards directly at gates.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 125,
+    "midHotelNight": 270,
+    "streetMeal": 14,
+    "airportTransfer": 36,
+    "dayPass": 20
+  },
+  "photoKey": "hero_penthouse",
+  "photoCaption": "London skyline overlooking historic Thames bridges"
+}

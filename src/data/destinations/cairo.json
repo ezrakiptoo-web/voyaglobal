@@ -1,0 +1,93 @@
+{
+  "id": "cairo",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Egypt",
+  "countryCode": "EG",
+  "region": "Nile Delta",
+  "city": "Cairo",
+  "timezone": "Africa/Cairo",
+  "currencyCode": "EGP",
+  "coordinates": {
+    "lat": 30.0444,
+    "lng": 31.2357
+  },
+  "airportIata": "CAI",
+  "airportName": "Cairo International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    10,
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "October – April",
+  "overview": "Five millennia of pharaonic and Islamic heritage pulsing alongside the Nile, topped by the Grand Egyptian Museum and Giza plateau.",
+  "knownFor": "Great Pyramids of Giza, Grand Egyptian Museum (GEM), and Khan el-Khalili lanterns.",
+  "highlights": [
+    "Pyramids of Giza & Sphinx",
+    "Grand Egyptian Museum",
+    "Khan el-Khalili Bazaar",
+    "Nile Felucca Sunset Sail"
+  ],
+  "topPlaces": [
+    {
+      "id": "cairo-poi-1",
+      "name": "Giza Pyramid Complex",
+      "categoryLabel": "Ancient Wonder",
+      "description": "Last surviving Wonder of the Ancient World on Giza Plateau.",
+      "hours": "07:00 - 17:00",
+      "phone": "+20 2 3377 8899",
+      "coordinates": {
+        "lat": 29.9792,
+        "lng": 31.1342
+      },
+      "avgCostUsd": 16
+    },
+    {
+      "id": "cairo-poi-2",
+      "name": "Grand Egyptian Museum (GEM)",
+      "categoryLabel": "Museum",
+      "description": "Complete Tutankhamun gallery overlooking the pyramids.",
+      "hours": "09:00 - 18:00",
+      "phone": "+20 2 3531 7344",
+      "coordinates": {
+        "lat": 29.9949,
+        "lng": 31.1194
+      },
+      "avgCostUsd": 24
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Al-Muizz Street at Dusk",
+      "area": "Islamic Cairo",
+      "whyGo": "1,000-year-old Mamluk mosques glowing along car-free stone lanes.",
+      "bestTime": "17:45"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Koshari & Mint Tea",
+      "description": "Layered lentils, rice, crispy onions, and spiced tomato sauce.",
+      "avgPriceUsd": 3
+    }
+  ],
+  "safetyNotes": "Use official ticket booths at Giza; ignore unsolicited camel/guide offers outside gates.",
+  "localEtiquette": "Small crisp EGP notes make tipping easy and appreciated.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 42,
+    "midHotelNight": 130,
+    "streetMeal": 3,
+    "airportTransfer": 16,
+    "dayPass": 24
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Golden hour silhouette of the Nile and desert skyline"
+}

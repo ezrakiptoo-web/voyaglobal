@@ -1,0 +1,264 @@
+FEATURE OVERVIEW: WHAT MAKES VOYA GLOBAL DIFFERENT
+(Read this overview first, then build the detailed additions that follow.)
+
+- AI travel concierge: Learns your style and builds a full trip from a single sentence.
+- Live re-planning: If a flight is late or a road closes, your day rebuilds itself.
+- Voya Verified: Every guide, driver, and host is ID-checked, rated, and trusted.
+- Safe payments: Money is released to the provider only after the experience.
+- Real stories: Photo-verified reviews from travelers who actually went.
+- Local hosts: Share a meal, learn a craft, or join a family for an evening.
+- Private group trips: Invite friends, vote on activities, and pay individually.
+- Smart price tips: Know whether to book now or wait.
+- Voya Points: Earn on every booking and spend them across the network.
+- Trip recap video: Turn photos into a shareable highlight reel.
+- Safety check-ins: We make sure you're okay, and alert your contacts if you're not.
+- Travel with impact: See how each trip supports local people and nature.
+- Live tracker, compass, and a home and local time bar that updates automatically.
+- Danger zone alerts that warn you in or near unsafe areas.
+- A chatbot that answers like Google AI, with sources.
+- In-app voice and video calls between users.
+- Family accounts with shared savings and one person in charge of the family funds.
+
+Update my existing app "Voya Global" (the React + Tailwind PWA travel companion and booking platform). Do not remove or rewrite existing features. Add the following standout features as new, modular parts of the app, reusing the current design, navigation, wallet, booking, commission, subscription, and Owner Bar code. Use the Gemini API for all AI features and mock data for anything that needs a real partner or payment provider. Keep the code well-commented, and build in the phases listed at the end.
+
+=====================================================
+1. AI TRAVEL CONCIERGE
+=====================================================
+- Trip-in-a-sentence: a single text box where the user types something like "5 days, family of four, safari and beach, mid budget". Gemini returns a full day-by-day plan with bookable options (tours, transport, stays) pulled from the app's partner listings, with prices in the user's currency and one-tap booking.
+- Concierge memory: save the user's preferences (food, pace, budget, interests, past trips) in their profile and use them to personalize suggestions. Add a "What Voya knows about my taste" screen where the user can view, edit, and delete this data.
+- Live re-planning: if the user marks a flight as delayed, a road as closed, or the weather turns bad, rebuild the rest of the day, suggest alternatives, and offer to rebook pickups and tours.
+- Photo-to-destination search: the user uploads a photo and Gemini describes it and suggests matching places in the app's listings.
+- Smart price tips: show a simple "Book now" or "Wait" hint on listings based on season and demand (use mock demand data, clearly labelled as an estimate).
+- AI trip recap video: one tap turns selected journal photos and clips into a short highlight reel with captions and music from a royalty-free list; save or share it to the community feed.
+
+=====================================================
+2. VOYA VERIFIED AND TRUST SYSTEM
+=====================================================
+- Voya Verified badge shown on partner profiles and listings. Criteria checked in the partner dashboard: ID verified, business details provided, insurance uploaded (where relevant), rating above a set threshold, and admin approval. Show a short "Why Voya Verified" popup that lists these checks.
+- Escrow-style payments: when a traveler pays, the money is marked "held". It is released to the partner only after the traveler confirms the service, or automatically after [48] hours if no complaint is raised. The commission is calculated at release. Show the status (Held, Released, Refunded, Disputed) on bookings for travelers, partners, and the owner.
+- Booking protection (configurable by the owner): if a verified partner does not show up, the traveler can tap "Provider didn't show", which opens a dispute, refunds or rebooks, and flags the partner. Make the rules, time limits, and refund amounts editable in Owner Settings. Keep this mock until a real payment provider is connected.
+- Safety check-ins: after late-night rides or risky routes the app sends "Are you okay?" If there is no reply within [10] minutes, it alerts the user's emergency contacts with the last known location.
+- Live trip share link: generate a secure, expiring link that family can open in a browser without installing the app, showing the traveler's itinerary and last check-in (location precision adjustable by the traveler).
+- Photo-verified reviews: reviews require a completed booking, and show the visit date and an optional photo.
+
+=====================================================
+3. EXPERIENCES THAT PEOPLE TALK ABOUT
+=====================================================
+- Local host experiences: a new listing category for vetted home dinners, cultural evenings, and family visits, with host profile, menu or program, dietary notes, group size, and house rules.
+- Skill experiences: cooking, weaving, drumming, surfing, and craft lessons with local experts, with level, duration, and what to bring.
+- Sunrise and sunset club: curated best-view spots with timing, suggested guides, and optional picnic or photographer add-ons.
+- Bucket list tracker: a shareable "100 things to do in [DESTINATION]" list with stamps for completed items, linked to bookings and check-ins, and rewards for milestones (25, 50, 100).
+- Secret deals drop: limited-time experiences shown only to logged-in users, with a countdown and a push notification.
+- Private group trips: a user creates a trip, invites friends by link, the group votes on activities, and each person pays their own share; the trip confirms when the minimum is reached.
+- Group chat per trip with automatic translation so mixed-language groups can talk.
+- Meet-a-local: users can request a coffee meetup with an approved, verified local host; requests are moderated and a public place is suggested.
+
+=====================================================
+4. COMMUNITY AND CREATORS
+=====================================================
+- Guides leaderboard: top-rated guides and hosts are ranked by verified reviews, response time, and completion rate, with monthly badges.
+- Creator diaries: featured creators publish travel diaries with tagged bookable places. When a booking comes from a creator's post, credit the creator a share of the commission (rate editable by the owner) and show earnings in a creator dashboard.
+- Streak rewards: bonus Voya Points for posting, reviewing, and visiting new places.
+- Voya Points across the network: points earned at hotels, restaurants, and tours can be used at any partner in the app.
+- Student, senior, and resident pricing: users upload ID, an admin approves it, and approved users see discounted prices where partners opt in.
+- Wedding, honeymoon, and group packages with a request form that goes to the owner inbox.
+- Corporate accounts: companies can add staff, set budgets, and book trips with one invoice.
+
+=====================================================
+5. RESPONSIBLE TOURISM
+=====================================================
+- Impact score on each experience: local jobs supported, share of money that stays in the community, and environmental footprint, shown as simple icons with a short explanation. Partners fill these in, and the owner reviews them.
+- Wildlife-safe badge for operators who follow ethical wildlife rules, with a checklist in the partner profile.
+- Community fund: a small percentage of each booking (owner sets the rate) goes to local projects, shown as a line on the receipt, with a simple page explaining where it went.
+
+=====================================================
+6. PARTNER AND PLATFORM STRENGTHS
+=====================================================
+- Partner growth tools: AI suggestions for better photos, titles, descriptions, and prices, plus AI-drafted replies to reviews that the partner can edit before sending.
+- Partner insights: peak booking times, most popular packages, and traveler origin countries.
+- Hotel booking widget: a copy-paste embed code so hotels can show Voya booking on their own websites (mock for now).
+- White-label edition: a settings file that lets the app be re-branded (name, logo, colors, destination) for a tourism board or park.
+
+=====================================================
+7. OWNER BAR ADDITIONS (PRIVATE, OWNER ONLY)
+=====================================================
+Keep the existing role checks. Add these sections to the Owner Bar:
+- Escrow overview: money held, released, refunded, and in dispute.
+- Voya Verified queue: partners waiting for approval, with documents to review.
+- Disputes center: open disputes with booking details, messages, and one-click refund, rebook, or reject.
+- Creator earnings and payouts.
+- Community fund total and projects.
+- Rules and rates editor: commission, creator share, community fund percentage, booking protection limits, deal drops, and discount programs.
+- Charts: bookings by experience type, top partners, top creators, repeat-traveler rate, and impact score averages.
+
+=====================================================
+8. SUBSCRIPTION PLAN UPDATES
+=====================================================
+Add these to the existing plans without removing anything:
+- Free: 3 concierge plans per month, 1 recap video per trip with a watermark.
+- Explorer: unlimited concierge plans, concierge memory, recap videos without watermark, secret deals access.
+- Premium: everything in Explorer, live re-planning, priority booking protection support, early access to new experiences, and double Voya Points.
+- Trip Pass: Explorer features for 7 or 14 days.
+
+=====================================================
+TECHNICAL NOTES
+=====================================================
+- Build each feature as a separate module with its own folder, data file, and components so it can be switched on or off from the Owner Bar feature switches.
+- Use mock JSON data for hosts, experiences, disputes, creators, and impact scores, ready to replace with a real database later.
+- Keep escrow, booking protection, creator share, and community fund logic in separate well-commented modules with rates read from the settings file.
+- Enforce roles on the server for partner, creator, and owner routes. Keep API keys and the owner payout details in environment variables, never in client code.
+- Ask for user consent before storing concierge memory, and let users delete it. Add content moderation for photos, posts, and group chats, and a report and block option.
+- Make everything work well on low-end phones and slow networks, with loading states and offline fallbacks where possible.
+
+=====================================================
+BUILD ORDER
+=====================================================
+Phase 1: Trip-in-a-sentence concierge, Voya Verified badge and partner checks, escrow-style booking status, safety check-ins, and the Owner Bar escrow overview.
+Phase 2: Local host and skill experiences, bucket list tracker, private group trips, photo-verified reviews, live trip share link, and the disputes center.
+Phase 3: Concierge memory, live re-planning, AI recap video, creator diaries and earnings, guides leaderboard, impact score, and community fund.
+Phase 4: Secret deals, student and senior pricing, corporate accounts, hotel widget, white-label edition, and partner growth tools.
+
+
+=====================================================
+SECOND SET OF ADDITIONS: LIVE TOOLS, DANGER ALERTS, CHATBOT, CALLS, AND FAMILY ACCOUNTS
+=====================================================
+Also add the following to the same app as new, modular parts. Do not remove any feature already in the app or described above.
+
+=====================================================
+1. LIVE TRACKER (WHERE I AM AND WHERE I AM GOING)
+=====================================================
+- A "Live Trip" tab with a map showing the traveler's current position, the chosen destination, and the route between them, updating in real time.
+- The user taps a destination (from the itinerary, a booking, a saved place, or search) and sees: distance remaining, estimated arrival time, and next turn or landmark.
+- Show the planned route for the day from the itinerary, with completed stops ticked off automatically as the user arrives.
+- "Share my live trip" button: the user chooses who can see their position (family members, trusted contacts, or nobody) and for how long (1 hour, until the end of the trip, or off). Sharing is always opt-in and can be stopped at any time with one tap. Show a clear banner whenever sharing is active.
+- Works with low data: cache map tiles for downloaded offline packs and reduce update frequency to save battery when the user is stationary.
+- Battery saver mode and a clear explanation of why location permission is needed.
+
+=====================================================
+2. COMPASS
+=====================================================
+- A compass screen and a small compass widget on the map that rotate with the phone's heading (using the device orientation sensors, with a permission prompt where required).
+- Show the heading in degrees and direction (N, NE, E...), and an arrow pointing to the selected destination or saved place (for example hotel, meeting point, or car).
+- "Find my way back" button that points toward the user's accommodation or the last saved safe point.
+- Show a calibration hint if the sensor accuracy is low, and a fallback message if the device has no compass sensor.
+
+=====================================================
+3. WORLD TIME: PLACE VISITED AND HOME
+=====================================================
+- A time bar at the top of the Live Trip and Home screens showing two clocks side by side: Home time (the time zone set in the profile) and Local time (automatically detected from the traveler's current location).
+- The local time updates automatically when the traveler crosses into a new time zone, and the app shows a small notification: "You are now in [PLACE]. Local time is [TIME] ([DIFFERENCE] hours [ahead of / behind] home)."
+- Time settings screen: choose home time zone, 12-hour or 24-hour format, show or hide the home clock, add extra clocks (for example family members' cities), and turn the time-change notification on or off.
+- Smart time helpers: show the best time to call home that is not during the other person's night, jet-lag tips for the first days, and tour start times converted into the traveler's local time.
+- Reminders (tour start, pickup, flight check-in) always use the local time of the place, and the time zone is shown on every booking and ticket.
+
+=====================================================
+4. DANGER ZONE ALERTS (SAFETY TAB)
+=====================================================
+- A "Safety Alerts" tab that warns the user when they are in, or about to enter, an area known to be unsafe.
+- Data sources: official government travel advisories, local police or tourism board warnings (where available), verified reports from partners and guides, and traveler reports. Label each warning with its source, the date it was reported, and a severity level (Caution, Warning, Avoid).
+- Alert behavior: send a push notification and a full-screen warning when the user is near or inside a flagged area, with a short explanation (for example "Pickpocket hotspot after dark" or "Flooding on this road"), tips for staying safe, and buttons for "Show a safer route", "Call a verified driver", "Share my location with family", and "Open SOS".
+- Time-aware alerts: some areas are only risky at night or during events, so show the alert only at the relevant times.
+- Users can report a hazard or unsafe area (with category, optional photo, and location). Reports are reviewed by the owner or moderators before they are shown to everyone, and the owner can add, edit, or remove danger zones from the Owner Bar.
+- Settings: choose alert sensitivity, quiet hours (SOS and Avoid-level alerts always still come through), and which regions to monitor.
+- Add a clear note in the app: "Safety information is guidance based on available reports and may not be complete or current. Always use your own judgment and follow local authorities."
+- Never accuse or label specific communities or people; describe the situation or place and the risk only.
+
+=====================================================
+5. AI CHATBOT THAT ANSWERS LIKE GOOGLE AI
+=====================================================
+- Upgrade the AI travel assistant so it answers general questions, not only travel ones, in a clear, helpful style similar to Google's AI answers: a direct answer first, then short supporting details, with lists or steps when useful.
+- Use the Gemini API with Google Search grounding so answers use up-to-date information, and show the sources used as tappable links under each answer.
+- Support text, voice input, voice replies, and photo questions (for example "What is this fruit?" or "What does this sign say?").
+- Use the user's context when helpful: current location, local time, itinerary, bookings, language, and saved preferences. Let the user turn this context off in settings.
+- Follow-up suggestions after each answer (for example "Show me a route", "Book this", "Translate this"), with one-tap actions that open the relevant screen in the app.
+- Reply in the user's language, and allow switching language mid-conversation.
+- Basic offline fallback: when there is no signal, answer from downloaded city pack data and say that live search is unavailable.
+- Safety rules: for medical, legal, or emergency questions, give general guidance with a clear note to contact a professional or local emergency services, and show the SOS button.
+- Free plan has a daily question limit; Explorer and Premium have higher or unlimited limits, as defined in the subscription plans.
+
+=====================================================
+6. IN-APP CALLS (LIKE WHATSAPP AND INSTAGRAM)
+=====================================================
+- A "Calls" tab where users can make voice and video calls to other Voya Global users over the internet (not through the phone network), so calls cost no airtime.
+- Contacts: find people by username or phone number, or by invite link; show who is online; add to favorites; block and report.
+- Call screen features: mute, speaker, camera on or off, flip camera, call timer, and a low-data mode that lowers video quality on slow connections.
+- Incoming call screen with accept and decline, and a "message instead" quick reply. Missed call notifications and call history.
+- Group calls for families and travel groups (up to [8] people) with a simple grid view.
+- Calls also available from inside a booking (call my guide or driver, call my traveler) and from the family tab. Partners can call travelers only for active bookings.
+- Privacy: users choose who can call them (everyone, contacts only, family only, nobody), and calls can be blocked at any time. Show a notice that calls are not recorded.
+- Technical note: use WebRTC for the call connection with a signaling server and TURN/STUN servers for connectivity. For the prototype, build the interface, call flow, and contact list with mock calls, and clearly document what must be added for real calls.
+
+=====================================================
+7. FAMILY ACCOUNT (BIND ACCOUNTS INTO ONE FAMILY)
+=====================================================
+CREATING AND JOINING
+- "Family" tab where a user can create a Family Group, name it, and invite members by username, phone number, or invite link. Each person must accept the invitation. Members keep their own personal accounts and can leave the group at any time.
+- Roles: Family Head (the person in charge of family funds), Adult member, and Child member (with limited permissions and parental controls). Only one Family Head at a time, with a way to transfer the role (needs confirmation from the new head).
+- Child accounts can be created by an adult. Children have limits: no public posting or open calls with strangers, spending only within limits set by the Family Head, and safe-content settings. Follow the age rules and parental consent requirements of the country and app stores.
+
+FAMILY SAVINGS AND FUNDS
+- A shared Family Wallet that combines the savings the family chooses to contribute. Each member can see their own personal balance, their own contributions, and the total family balance. Members decide how much to contribute and can see the contribution history.
+- The Family Head is in charge of the family funds: can set the family savings goal (for example "Family safari 2027"), approve withdrawals and spending, set per-member spending limits, and assign who can pay for bookings from the family wallet.
+- Spending from the family wallet requires the Family Head's approval, or falls within limits the Head has set in advance. All approvals use the PIN or biometric lock.
+- Transparent history: every top-up, withdrawal, booking payment, and approval is recorded with who did it and when, visible to all adult members (children see a simplified view).
+- Savings goals and progress bar, with notifications when a member contributes or a goal is reached. Optional round-up of bookings into family savings.
+- Family booking: book trips for the whole family with one payment from the family wallet, or split costs by member, with a shared itinerary, tickets, and checklist.
+- Safety rules: no member can drain the family wallet; withdrawals to outside accounts go through the Family Head, with extra verification and a cooling-off notice to all adults for large amounts (amount editable by the owner).
+- Leaving the group: a member's own personal wallet is never touched; their contributions are handled according to clear rules shown before they join (for example returned to the member after the Family Head approves, or kept for an agreed goal). Show these rules in plain language and ask for agreement when joining.
+
+FAMILY TOOLS
+- Family map: see family members who choose to share their location, with last update time, battery level, and an "I'm safe" check-in button. Each member controls whether they share, and a visible banner shows when sharing is on. For children, the sharing setting is controlled by an adult.
+- Family safety alerts: if a member triggers SOS, all family members get an alert with location and a call button.
+- Family chat and group calls inside the Family tab.
+- Shared family trip planner, shared photo album, and combined rewards points toward family perks.
+
+=====================================================
+8. OWNER BAR ADDITIONS (PRIVATE, OWNER ONLY)
+=====================================================
+Keep the existing role checks and add:
+- Danger zone manager: add, edit, expire, and remove unsafe areas and advisories, review traveler reports before they go live, and see alert statistics.
+- Live feature usage: how many users use the tracker, compass, calls, and family accounts, and call volume and quality, shown as charts.
+- Family accounts overview: number of families, average family savings, and goals reached (anonymized totals, no personal details unless needed for support or disputes).
+- Controls for chatbot limits per plan, call limits, family size limit, and withdrawal rules.
+- Abuse and safety reports queue for calls, family accounts, and the chatbot.
+
+=====================================================
+9. SUBSCRIPTION PLAN UPDATES
+=====================================================
+Add these without removing existing plan features:
+- Free: live tracker and compass, home and local time bar, danger zone alerts (always free because they relate to safety), 1:1 in-app calls, Family Group of up to [3] members, chatbot with a daily limit.
+- Explorer: unlimited chatbot, Family Group of up to [6] members, group calls up to [4] people, shared family trip planner.
+- Premium: Family Group of up to [10] members, group calls up to [8] people, HD video calls, family map with check-ins and history, priority support, and exclusive family deals.
+- Trip Pass: Explorer features for 7 or 14 days.
+
+=====================================================
+TECHNICAL AND PRIVACY NOTES
+=====================================================
+- Build each part as a separate module with its own folder and data file, switchable on or off from the Owner Bar feature switches.
+- Use the browser Geolocation API, DeviceOrientation API, and Intl time zone functions for the tracker, compass, and world time. Request each permission only when needed and explain why.
+- Use mock data for danger zones, contacts, calls, and family wallets now, ready to connect to a real database, real call infrastructure (WebRTC with signaling and TURN servers), and a licensed payment provider later.
+- Enforce roles on the server (owner, partner, family head, adult member, child). Keep API keys and secrets in environment variables.
+- Location sharing and family tracking must always be opt-in, visible, and reversible, and never silently on. Children's settings must be controlled by an adult and follow applicable laws.
+- Provide a privacy page that explains what location, call, and family data is stored and for how long, and let users delete their data and leave their family group.
+- Add report and block tools to calls and chat, content moderation, and rate limits to prevent abuse.
+- Make it fast and light on low-end phones and slow networks, with battery-saving options.
+
+=====================================================
+BUILD ORDER
+=====================================================
+Phase 1: World time bar with automatic local time change notification, compass, live tracker with destination and route, Safety Alerts tab with danger zones and Owner Bar manager.
+Phase 2: Upgraded Gemini chatbot with Google Search grounding, sources, voice, and photo questions.
+Phase 3: Family Group creation, invitations, roles, family wallet with Family Head approvals, shared savings goals, and family map with check-ins.
+Phase 4: In-app voice and video calls (mock first), group calls, call history, privacy controls, and the remaining Owner Bar additions.
+
+
+=====================================================
+COMBINED BUILD ORDER (FOLLOW THIS INSTEAD OF THE SEPARATE BUILD ORDERS ABOVE)
+=====================================================
+Step 1: World time bar with automatic local time notification, compass, live tracker with route, Safety Alerts tab with danger zones and Owner Bar manager.
+Step 2: Upgraded Gemini chatbot with Google Search grounding, sources, voice, and photo questions; trip-in-a-sentence concierge.
+Step 3: Voya Verified badge, escrow-style booking status, safety check-ins, live trip share link, disputes center.
+Step 4: Family Group with roles, family wallet with Family Head approvals, shared goals, and family map.
+Step 5: In-app voice and video calls (mock first), group calls, call history, privacy controls.
+Step 6: Local host and skill experiences, bucket list tracker, private group trips, photo-verified reviews, concierge memory, live re-planning, AI recap video.
+Step 7: Creator diaries, guides leaderboard, impact score, community fund, secret deals, student and senior pricing, corporate accounts, hotel widget, white-label edition, partner growth tools, and the remaining Owner Bar additions.

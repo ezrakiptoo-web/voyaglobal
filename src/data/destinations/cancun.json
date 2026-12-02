@@ -1,0 +1,90 @@
+{
+  "id": "cancun",
+  "status": "live",
+  "continent": "North America",
+  "country": "Mexico",
+  "countryCode": "MX",
+  "region": "Yucatán Peninsula",
+  "city": "Cancun",
+  "timezone": "America/Cancun",
+  "currencyCode": "MXN",
+  "coordinates": {
+    "lat": 21.1619,
+    "lng": -86.8515
+  },
+  "airportIata": "CUN",
+  "airportName": "Cancún International Airport",
+  "discoveryTags": [
+    "best_this_month"
+  ],
+  "bestMonths": [
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "December – April",
+  "overview": "Caribbean reef gateway uniting bright turquoise beaches, freshwater limestone cenotes, and ancient Maya cliff temples.",
+  "knownFor": "Isla Mujeres ferry reefs, Chichén Itzá, freshwater cenotes, and coastal snorkeling.",
+  "highlights": [
+    "Isla Mujeres North Beach",
+    "Chichén Itzá Archaeological Site",
+    "Cenotes Route (Puerto Morelos)",
+    "MUSA Underwater Sculpture Museum"
+  ],
+  "topPlaces": [
+    {
+      "id": "cancun-poi-1",
+      "name": "Chichén Itzá UNESCO Complex",
+      "categoryLabel": "Maya Ruin",
+      "description": "El Castillo step pyramid and Great Ball Court (2.5h inland).",
+      "hours": "08:00 - 16:30",
+      "phone": "+52 985 851 0137",
+      "coordinates": {
+        "lat": 20.6843,
+        "lng": -88.5678
+      },
+      "avgCostUsd": 34
+    },
+    {
+      "id": "cancun-poi-2",
+      "name": "Isla Mujeres Reef & Punta Sur",
+      "categoryLabel": "Island Sanctuary",
+      "description": "20-minute ferry to calm coral-sand snorkeling bays.",
+      "hours": "07:00 - 20:00",
+      "phone": "+52 998 877 0307",
+      "coordinates": {
+        "lat": 21.2588,
+        "lng": -86.7478
+      },
+      "avgCostUsd": 28
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "El Meco Maya Ruins & Lagoon",
+      "area": "Puerto Juárez",
+      "whyGo": "Peaceful seaside Maya pyramid 15 mins north of downtown.",
+      "bestTime": "08:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Cochinita Pibil & Lime Sopa",
+      "description": "Achiote slow-roasted Yucatán pork wrapped in banana leaf.",
+      "avgPriceUsd": 7
+    }
+  ],
+  "safetyNotes": "Wear biodegradable mineral sunscreen before entering cenotes and reefs.",
+  "localEtiquette": "Agree taxi zone rates or use official ADO airport buses.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 68,
+    "midHotelNight": 195,
+    "streetMeal": 6,
+    "airportTransfer": 24,
+    "dayPass": 34
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Caribbean turquoise shallows meeting coral sand"
+}

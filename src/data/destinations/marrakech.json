@@ -1,0 +1,92 @@
+{
+  "id": "marrakech",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Morocco",
+  "countryCode": "MA",
+  "region": "Marrakech-Safi",
+  "city": "Marrakech",
+  "timezone": "Africa/Casablanca",
+  "currencyCode": "MAD",
+  "coordinates": {
+    "lat": 31.6295,
+    "lng": -7.9811
+  },
+  "airportIata": "RAK",
+  "airportName": "Marrakech Menara Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    3,
+    4,
+    5,
+    9,
+    10,
+    11
+  ],
+  "bestSeason": "March – May & September – November",
+  "overview": "Ochre-walled imperial city brimming with courtyard riads, spice souks, Atlas Mountain vistas, and Majorelle cobalt gardens.",
+  "knownFor": "Jemaa el-Fnaa square, zellige tile craft, hammam spas, and High Atlas day trips.",
+  "highlights": [
+    "Jardin Majorelle & YSL Museum",
+    "Bahia Palace Courtyards",
+    "Medina Craft Souks",
+    "Agafay Desert Sunset"
+  ],
+  "topPlaces": [
+    {
+      "id": "marrakech-poi-1",
+      "name": "Jardin Majorelle",
+      "categoryLabel": "Botanical Garden",
+      "description": "Cobalt-blue villa & cactus sanctuary restored by Yves Saint Laurent.",
+      "hours": "08:30 - 18:00",
+      "phone": "+212 524 313 047",
+      "coordinates": {
+        "lat": 31.6415,
+        "lng": -8.0031
+      },
+      "avgCostUsd": 16
+    },
+    {
+      "id": "marrakech-poi-2",
+      "name": "Bahia Palace",
+      "categoryLabel": "Historic Palace",
+      "description": "19th-century cedarwood ceilings and orange-blossom courtyards.",
+      "hours": "09:00 - 17:00",
+      "phone": "+212 524 389 564",
+      "coordinates": {
+        "lat": 31.6216,
+        "lng": -7.9822
+      },
+      "avgCostUsd": 10
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Le Jardin Secret Rooftop",
+      "area": "Mouassine Medina",
+      "whyGo": "Tranquil 16th-century Islamic water garden overlooking Koutoubia.",
+      "bestTime": "16:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Lamb Tangia & Berber Mint Tea",
+      "description": "Slow-braised clay-urn stew baked in hammam ashes.",
+      "avgPriceUsd": 9
+    }
+  ],
+  "safetyNotes": "Download offline Medina map tiles; politely decline unsolicited directional escorts.",
+  "localEtiquette": "Ask before taking portraits of artisans or food stalls.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 52,
+    "midHotelNight": 155,
+    "streetMeal": 5,
+    "airportTransfer": 16,
+    "dayPass": 16
+  },
+  "photoKey": "hotel_lobby",
+  "photoCaption": "Tiled courtyard fountain inside a sunlit Marrakech riad"
+}

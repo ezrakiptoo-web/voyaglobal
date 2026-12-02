@@ -1,0 +1,93 @@
+{
+  "id": "capetown",
+  "status": "live",
+  "continent": "Africa",
+  "country": "South Africa",
+  "countryCode": "ZA",
+  "region": "Western Cape",
+  "city": "Cape Town",
+  "timezone": "Africa/Johannesburg",
+  "currencyCode": "ZAR",
+  "coordinates": {
+    "lat": -33.9249,
+    "lng": 18.4241
+  },
+  "airportIata": "CPT",
+  "airportName": "Cape Town International Airport",
+  "discoveryTags": [
+    "featured_home",
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "November – April",
+  "overview": "Dramatic coastal peninsula framed by Table Mountain cliffs, Bo-Kaap heritage facades, Penguin colonies, and Cape Winelands.",
+  "knownFor": "Table Mountain Aerial Cableway, Chapman’s Peak Drive, and Stellenbosch vineyards.",
+  "highlights": [
+    "Table Mountain Cableway",
+    "V&A Waterfront & Zeitz MOCAA",
+    "Boulders Beach Penguins",
+    "Cape Point Reserve"
+  ],
+  "topPlaces": [
+    {
+      "id": "capetown-poi-1",
+      "name": "Table Mountain Cableway",
+      "categoryLabel": "Natural Wonder",
+      "description": "Rotating gondola ascending 1,085m above the Atlantic Ocean.",
+      "hours": "08:00 - 18:00",
+      "phone": "+27 21 424 8181",
+      "coordinates": {
+        "lat": -33.9628,
+        "lng": 18.4098
+      },
+      "avgCostUsd": 24
+    },
+    {
+      "id": "capetown-poi-2",
+      "name": "Kirstenbosch Botanical Gardens",
+      "categoryLabel": "Garden Reserve",
+      "description": "Boomslang tree-canopy walkway beneath Devil’s Peak.",
+      "hours": "08:00 - 18:00",
+      "phone": "+27 21 799 8783",
+      "coordinates": {
+        "lat": -33.9875,
+        "lng": 18.4327
+      },
+      "avgCostUsd": 13
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Kalk Bay Tide Pool & Harbour",
+      "area": "False Bay",
+      "whyGo": "Artisan bakeries, seals at the pier, and warm saltwater tidal pools.",
+      "bestTime": "08:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Cape Malay Bobotie & Snoek",
+      "description": "Fragrant spiced casserole with apricot chutney.",
+      "avgPriceUsd": 12
+    }
+  ],
+  "safetyNotes": "Hike Table Mountain only in daylight with layers; wind closes the cableway swiftly.",
+  "localEtiquette": "10–15% restaurant tipping is standard.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 60,
+    "midHotelNight": 175,
+    "streetMeal": 7,
+    "airportTransfer": 22,
+    "dayPass": 24
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Cliffside Atlantic horizon below Table Mountain"
+}

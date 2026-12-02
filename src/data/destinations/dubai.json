@@ -1,0 +1,92 @@
+{
+  "id": "dubai",
+  "status": "live",
+  "continent": "Middle East",
+  "country": "United Arab Emirates",
+  "countryCode": "AE",
+  "region": "Persian Gulf",
+  "city": "Dubai",
+  "timezone": "Asia/Dubai",
+  "currencyCode": "AED",
+  "coordinates": {
+    "lat": 25.2048,
+    "lng": 55.2708
+  },
+  "airportIata": "DXB",
+  "airportName": "Dubai International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2,
+    3,
+    4
+  ],
+  "bestSeason": "November – March",
+  "overview": "Futuristic aviation hub uniting Burj Khalifa sky decks, Al Fahidi spice creeks, and golden Arabian desert conservation reserves.",
+  "knownFor": "Burj Khalifa, Museum of the Future, Dubai Creek abras, and 24/7 global flight connectivity.",
+  "highlights": [
+    "Burj Khalifa & Downtown Fountain",
+    "Al Fahidi Historical District",
+    "Palm Jumeirah Boardwalk",
+    "Dubai Desert Conservation Reserve"
+  ],
+  "topPlaces": [
+    {
+      "id": "dubai-poi-1",
+      "name": "Museum of the Future",
+      "categoryLabel": "Cultural Landmark",
+      "description": "Calibrated calligraphy torus exploring 2071 habitats & space.",
+      "hours": "09:30 - 21:00",
+      "phone": "+971 800 2071",
+      "coordinates": {
+        "lat": 25.2192,
+        "lng": 55.2819
+      },
+      "avgCostUsd": 41
+    },
+    {
+      "id": "dubai-poi-2",
+      "name": "Al Fahidi Wind-Tower Quarter",
+      "categoryLabel": "Heritage District",
+      "description": "Restored coral-gypsum courtyards & 1-AED creek abra crossings.",
+      "hours": "07:00 - 20:00",
+      "phone": "+971 4 515 5000",
+      "coordinates": {
+        "lat": 25.2634,
+        "lng": 55.2974
+      },
+      "avgCostUsd": 2
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Alserkal Avenue Warehouse Arts",
+      "area": "Al Quoz",
+      "whyGo": "Independent Middle Eastern galleries and specialty coffee roasteries.",
+      "bestTime": "15:00"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Emirati Machboos & Luqaimat",
+      "description": "Cardamom spiced rice and crisp date-syrup dumplings.",
+      "avgPriceUsd": 12
+    }
+  ],
+  "safetyNotes": "Indoor malls & Metro are climate controlled; hydrate steadily in desert outings.",
+  "localEtiquette": "Obtain explicit consent before photographing locals in public areas.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 95,
+    "midHotelNight": 240,
+    "streetMeal": 9,
+    "airportTransfer": 24,
+    "dayPass": 41
+  },
+  "photoKey": "hero_penthouse",
+  "photoCaption": "Panoramic glass skyline glittering across Dubai Creek"
+}

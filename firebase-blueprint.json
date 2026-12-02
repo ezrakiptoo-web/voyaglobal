@@ -1,0 +1,1497 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated traveler profile, preferences, and wallet/savings balances.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "preferredLanguage": { "type": "string", "maxLength": 16 },
+        "preferredTheme": { "type": "string", "enum": ["light", "dark"] },
+        "currentCityId": { "type": "string", "maxLength": 64 },
+        "walletBalanceUsd": { "type": "number" },
+        "savingsBalanceUsd": { "type": "number" },
+        "rewardsPoints": { "type": "number" },
+        "lastYieldClaimMs": { "type": "number" },
+        "subscriptionTier": { "type": "string", "enum": ["free", "plus", "vip"] },
+        "subscriptionBillingCycle": { "type": "string", "enum": ["monthly", "annual"] },
+        "subscriptionExpiresAtMs": { "type": "number" },
+        "hotelInsiderExpiresAtMs": { "type": "number" },
+        "subscriptionAutoRenew": { "type": "boolean" },
+        "offlineModeEnabled": { "type": "boolean" },
+        "referralCode": { "type": "string", "maxLength": 32 },
+        "referredByCode": { "type": "string", "maxLength": 32 },
+        "referralCreditsUsd": { "type": "number" },
+        "hideBalances": { "type": "boolean" },
+        "dailySpendLimitUsd": { "type": "number" },
+        "lowBalanceAlertUsd": { "type": "number" },
+        "appLockTimeout": { "type": "string", "enum": ["off", "immediately", "1m", "5m"] },
+        "lastKnownDeviceLabel": { "type": "string", "maxLength": 160 },
+        "accessibilityPrefs": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "preferredLanguage",
+        "preferredTheme",
+        "currentCityId",
+        "walletBalanceUsd",
+        "savingsBalanceUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserPrivateSecurity": {
+      "title": "UserPrivateSecurity",
+      "description": "Isolated PII, TOTP 2FA secret, M-Pesa phone number, and PayPal payout account for the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "maxLength": 200 },
+        "twoFactorEnabled": { "type": "boolean" },
+        "totpSecret": { "type": "string", "maxLength": 64 },
+        "mpesaPhone": { "type": "string", "maxLength": 32 },
+        "paypalEmail": { "type": "string", "maxLength": 200 },
+        "upgradePayoutChannel": { "type": "string", "enum": ["paypal", "mpesa"] },
+        "paymentPinEnabled": { "type": "boolean" },
+        "paymentPinHash": { "type": "string", "maxLength": 200 },
+        "pinUpdatedAtMs": { "type": "number" },
+        "accountPasswordHash": { "type": "string", "maxLength": 200 },
+        "passwordUpdatedAtMs": { "type": "number" },
+        "biometricEnabled": { "type": "boolean" },
+        "biometricCredentials": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "twoFactorEnabled", "totpSecret", "updatedAt"]
+    },
+    "Booking": {
+      "title": "Booking",
+      "description": "Reservation for stays, penthouses, villas, hotels, taxis, car hire, flights, or helicopters.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "category": { "type": "string", "enum": ["stay", "taxi", "car_hire", "flight", "helicopter", "travel_pass"] },
+        "itemTitle": { "type": "string", "maxLength": 160 },
+        "placeName": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "placePhone": { "type": "string", "maxLength": 40 },
+        "amountUsd": { "type": "number" },
+        "commissionUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["confirmed", "completed", "cancelled"] },
+        "checkInDate": { "type": "string", "maxLength": 32 },
+        "bookingCode": { "type": "string", "maxLength": 40 },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerShareUsd": { "type": "number" },
+        "commissionRatePct": { "type": "number" },
+        "cancellationPolicy": { "type": "string", "maxLength": 240 },
+        "checkedInAtMs": { "type": "number" },
+        "refundedAtMs": { "type": "number" },
+        "payoutStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "flightNumber": { "type": "string", "maxLength": 24 },
+        "flightDelayMins": { "type": "number" },
+        "installmentPlan": { "type": "string", "enum": ["full", "3-pay"] },
+        "partnerBehaviorRating": { "type": "number" },
+        "partnerBehaviorNote": { "type": "string", "maxLength": 240 },
+        "escrowStatus": { "type": "string", "enum": ["held", "released", "refunded", "rebooked"] },
+        "escrowReleasedAtMs": { "type": "number" },
+        "voyaVerified": { "type": "boolean" },
+        "guaranteeClaimStatus": { "type": "string", "enum": ["none", "refunded", "rebooked"] },
+        "guaranteeNote": { "type": "string", "maxLength": 240 },
+        "rebookedFromBookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "isLateOrRiskyRoute": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "category",
+        "itemTitle",
+        "placeName",
+        "city",
+        "country",
+        "placePhone",
+        "amountUsd",
+        "commissionUsd",
+        "status",
+        "checkInDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlaceTransaction": {
+      "title": "PlaceTransaction",
+      "description": "Financial transaction to a place of visit, deposit, savings transfer, or yield payout.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "type": {
+          "type": "string",
+          "enum": [
+            "place_payment",
+            "wallet_deposit",
+            "savings_transfer",
+            "yield_payout",
+            "subscription_payment",
+            "addon_purchase",
+            "cashback_reward",
+            "booking_refund",
+            "referral_reward",
+            "conservation_donation",
+            "gift_voucher",
+            "guide_tip",
+            "points_conversion"
+          ]
+        },
+        "merchantOrPlace": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 80 },
+        "amountUsd": { "type": "number" },
+        "direction": { "type": "string", "enum": ["debit", "credit"] },
+        "reference": { "type": "string", "maxLength": 64 },
+        "notes": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "type",
+        "merchantOrPlace",
+        "city",
+        "amountUsd",
+        "direction",
+        "reference",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "TourActivity": {
+      "title": "TourActivity",
+      "description": "Scheduled tour activity with reminder countdown timer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "locationName": { "type": "string", "maxLength": 140 },
+        "durationMinutes": { "type": "number" },
+        "targetTimestampMs": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "locationName",
+        "durationMinutes",
+        "targetTimestampMs",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminCommission": {
+      "title": "AdminCommission",
+      "description": "Platform commission earned from bookings and app download site referrals.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sourceType": { "type": "string", "enum": ["booking_commission", "app_download_referral", "subscription_revenue", "addon_purchase"] },
+        "sourceSite": { "type": "string", "maxLength": 120 },
+        "bookingTitle": { "type": "string", "maxLength": 160 },
+        "payerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "grossAmountUsd": { "type": "number" },
+        "commissionUsd": { "type": "number" },
+        "status": { "type": "string", "enum": ["credited", "settled", "reversed"] },
+        "commissionCategory": { "type": "string", "enum": ["tours_activities", "accommodation", "transport_drivers", "restaurants_experiences", "park_attraction_tickets"] },
+        "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "sourceType",
+        "sourceSite",
+        "bookingTitle",
+        "payerUid",
+        "grossAmountUsd",
+        "commissionUsd",
+        "status",
+        "createdAt"
+      ]
+    },
+    "MpesaWithdrawal": {
+      "title": "MpesaWithdrawal",
+      "description": "Admin platform settlement payout to an M-Pesa phone number.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "mpesaNumber": { "type": "string", "maxLength": 24, "pattern": "^\\+?[0-9\\s\\-]{9,20}$" },
+        "amountUsd": { "type": "number" },
+        "amountKes": { "type": "number" },
+        "receiptCode": { "type": "string", "maxLength": 40 },
+        "status": { "type": "string", "enum": ["processing", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "adminUid",
+        "mpesaNumber",
+        "amountUsd",
+        "amountKes",
+        "receiptCode",
+        "status",
+        "createdAt"
+      ]
+    },
+    "PayPalPayout": {
+      "title": "PayPalPayout",
+      "description": "Admin platform payout routed or settled directly into the owner PayPal account.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "paypalEmail": { "type": "string", "maxLength": 200 },
+        "amountUsd": { "type": "number" },
+        "receiptCode": { "type": "string", "maxLength": 64 },
+        "sourceTitle": { "type": "string", "maxLength": 160 },
+        "mode": { "type": "string", "enum": ["paypal_live", "paypal_sandbox", "local_validation"] },
+        "status": { "type": "string", "enum": ["processing", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "adminUid",
+        "paypalEmail",
+        "amountUsd",
+        "receiptCode",
+        "sourceTitle",
+        "mode",
+        "status",
+        "createdAt"
+      ]
+    },
+    "TravelMessage": {
+      "title": "TravelMessage",
+      "description": "Direct traveler interaction message with stay hosts, drivers, airport desks, or Ezora support.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "threadId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "counterpartName": { "type": "string", "maxLength": 140 },
+        "counterpartRole": {
+          "type": "string",
+          "enum": ["stay_host", "mobility_driver", "aviation_desk", "support"]
+        },
+        "city": { "type": "string", "maxLength": 80 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "sender": { "type": "string", "enum": ["user", "counterpart"] },
+        "body": { "type": "string", "maxLength": 1000 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "threadId",
+        "counterpartName",
+        "counterpartRole",
+        "city",
+        "phone",
+        "sender",
+        "body",
+        "read",
+        "createdAt"
+      ]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public traveler community post for meetups, ride shares, local tips, questions, and trip updates.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "topic": {
+          "type": "string",
+          "enum": ["meetup", "tip", "ride_share", "question", "trip_log"]
+        },
+        "title": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "meetupSpot": { "type": "string", "maxLength": 120 },
+        "hideExactLocation": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "country",
+        "topic",
+        "title",
+        "body",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CommunityReply": {
+      "title": "CommunityReply",
+      "description": "Reply to a public traveler community post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "body": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "postId",
+        "authorUid",
+        "authorName",
+        "body",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "CommunityLike": {
+      "title": "CommunityLike",
+      "description": "Helpful/like reaction from a verified traveler on a community post.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "postId", "visibility", "createdAt"]
+    },
+    "LoungeMessage": {
+      "title": "LoungeMessage",
+      "description": "Live traveler lounge chat message for interacting with other travelers in real time.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "body": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "body",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "TripPlan": {
+      "title": "TripPlan",
+      "description": "Traveler destination and intended activity plan saved from the page trip planner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "destinationName": { "type": "string", "maxLength": 140 },
+        "primaryIntent": {
+          "type": "string",
+          "enum": ["stays", "mobility", "flights", "sightseeing", "education", "community", "business"]
+        },
+        "intendedActions": { "type": "string", "maxLength": 400 },
+        "travelDate": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "cityId",
+        "destinationName",
+        "primaryIntent",
+        "intendedActions",
+        "travelDate",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VisitedPlace": {
+      "title": "VisitedPlace",
+      "description": "Traveler's logged history of places visited along with 1-5 star ratings and notes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "placeName": { "type": "string", "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["hotel", "stay", "landmark", "restaurant", "university", "transit", "other"]
+        },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "visitedDate": { "type": "string", "maxLength": 32 },
+        "rating": { "type": "number" },
+        "reviewNote": { "type": "string", "maxLength": 600 },
+        "wouldRecommend": { "type": "boolean" },
+        "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "placeName",
+        "category",
+        "cityId",
+        "city",
+        "country",
+        "visitedDate",
+        "rating",
+        "wouldRecommend",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessProfile": {
+      "title": "BusinessProfile",
+      "description": "Company profile registered by an authenticated business owner to advertise on VoyaGlobal.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerName": { "type": "string", "maxLength": 120 },
+        "companyName": { "type": "string", "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["hotel_resort", "airline_charter", "tour_operator", "car_mobility", "dining_lounge", "travel_tech"]
+        },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "tagline": { "type": "string", "maxLength": 180 },
+        "description": { "type": "string", "maxLength": 1000 },
+        "contactEmail": { "type": "string", "maxLength": 200 },
+        "contactPhone": { "type": "string", "maxLength": 40 },
+        "websiteUrl": { "type": "string", "maxLength": 300 },
+        "coverImageKey": {
+          "type": "string",
+          "enum": ["penthouse", "hotel_lobby", "hotel_pool", "safari_villa", "executive_fleet", "aviation_heli", "happy_travelers"]
+        },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "verificationStatus": { "type": "string", "enum": ["verified", "pending"] },
+        "termsAccepted": { "type": "boolean" },
+        "termsAcceptedAtMs": { "type": "number" },
+        "customCommissionRate": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "payoutStatus": { "type": "string", "enum": ["pending", "paid"] },
+        "listingPriceUsd": { "type": "number" },
+        "availabilityOpen": { "type": "boolean" },
+        "communityTourismBadge": { "type": "boolean" },
+        "communityGivebackNote": { "type": "string", "maxLength": 240 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "ownerName",
+        "companyName",
+        "category",
+        "cityId",
+        "city",
+        "country",
+        "tagline",
+        "description",
+        "contactEmail",
+        "contactPhone",
+        "coverImageKey",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessPost": {
+      "title": "BusinessPost",
+      "description": "Sponsored advertisement, special offer, or announcement published by a business owner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "companyName": { "type": "string", "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["hotel_resort", "airline_charter", "tour_operator", "car_mobility", "dining_lounge", "travel_tech"]
+        },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "postKind": { "type": "string", "enum": ["ad", "offer", "update"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "body": { "type": "string", "maxLength": 1200 },
+        "promoCode": { "type": "string", "maxLength": 40 },
+        "offerPriceUsd": { "type": "number" },
+        "ctaLabel": { "type": "string", "maxLength": 60 },
+        "imageKey": {
+          "type": "string",
+          "enum": ["penthouse", "hotel_lobby", "hotel_pool", "safari_villa", "executive_fleet", "aviation_heli", "happy_travelers"]
+        },
+        "adStatus": { "type": "string", "enum": ["active", "paused"] },
+        "sponsoredTier": { "type": "string", "enum": ["standard", "featured"] },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "businessId",
+        "ownerUid",
+        "companyName",
+        "category",
+        "cityId",
+        "city",
+        "country",
+        "postKind",
+        "title",
+        "body",
+        "ctaLabel",
+        "imageKey",
+        "adStatus",
+        "sponsoredTier",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BusinessComment": {
+      "title": "BusinessComment",
+      "description": "Public traveler review comment or business owner reply on a company advertisement or post.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "postId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "businessId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "authorRole": { "type": "string", "enum": ["traveler", "owner"] },
+        "rating": { "type": "number" },
+        "body": { "type": "string", "maxLength": 800 },
+        "verifiedBookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reviewPhotoDataUrl": { "type": "string", "maxLength": 145000 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "postId",
+        "businessId",
+        "ownerUid",
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "body",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "TripBudget": {
+      "title": "TripBudget",
+      "description": "User-configured spending limit and manual logged spend for a specific trip category.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "categoryKey": {
+          "type": "string",
+          "enum": ["lodging", "transport", "aviation", "dining", "activities"]
+        },
+        "label": { "type": "string", "maxLength": 80 },
+        "limitUsd": { "type": "number" },
+        "manualSpentUsd": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "categoryKey",
+        "label",
+        "limitUsd",
+        "manualSpentUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TravelDocument": {
+      "title": "TravelDocument",
+      "description": "Encrypted/private digital travel document entry (boarding pass, hotel confirmation, travel insurance, passport, or visa).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "docType": {
+          "type": "string",
+          "enum": [
+            "boarding_pass",
+            "hotel_confirmation",
+            "hotel_key",
+            "attraction_ticket",
+            "transit_ticket",
+            "travel_insurance",
+            "passport_id",
+            "visa_entry"
+          ]
+        },
+        "title": { "type": "string", "maxLength": 160 },
+        "provider": { "type": "string", "maxLength": 140 },
+        "referenceCode": { "type": "string", "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "validFrom": { "type": "string", "maxLength": 32 },
+        "validUntil": { "type": "string", "maxLength": 32 },
+        "seatOrRoom": { "type": "string", "maxLength": 140 },
+        "emergencyPhone": { "type": "string", "maxLength": 40 },
+        "notes": { "type": "string", "maxLength": 800 },
+        "privacyMasked": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "docType",
+        "title",
+        "provider",
+        "referenceCode",
+        "city",
+        "validFrom",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TripChecklist": {
+      "title": "TripChecklist",
+      "description": "Custom, reusable trip packing and travel preparation checklist stored alongside a traveler's document vault.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": {
+          "type": "string",
+          "enum": ["packing", "pre_flight", "documents", "health_safety", "custom"]
+        },
+        "city": { "type": "string", "maxLength": 80 },
+        "isReusable": { "type": "boolean" },
+        "items": { "type": "array" },
+        "timesReused": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "category",
+        "city",
+        "isReusable",
+        "items",
+        "timesReused",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WifiHotspot": {
+      "title": "WifiHotspot",
+      "description": "Crowdsourced public Wi-Fi hotspot with venue info, optional password, and speed metrics.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "venueName": { "type": "string", "maxLength": 140 },
+        "venueType": { "type": "string", "enum": ["cafe", "airport", "library", "hotel_lobby", "coworking", "public_square"] },
+        "ssid": { "type": "string", "maxLength": 100 },
+        "password": { "type": "string", "maxLength": 100 },
+        "hasPassword": { "type": "boolean" },
+        "downloadMbps": { "type": "number" },
+        "uploadMbps": { "type": "number" },
+        "pingMs": { "type": "number" },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "venueName",
+        "venueType",
+        "ssid",
+        "password",
+        "hasPassword",
+        "downloadMbps",
+        "uploadMbps",
+        "pingMs",
+        "lat",
+        "lng",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WifiSpeedReport": {
+      "title": "WifiSpeedReport",
+      "description": "Live crowdsourced speed benchmark logged by a traveler at a Wi-Fi hotspot.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "hotspotId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "downloadMbps": { "type": "number" },
+        "uploadMbps": { "type": "number" },
+        "pingMs": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "hotspotId",
+        "authorUid",
+        "cityId",
+        "downloadMbps",
+        "uploadMbps",
+        "pingMs",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "CrowdAlert": {
+      "title": "CrowdAlert",
+      "description": "Real-time crowdsourced traveler report for queues, attraction closures, local holidays, or sudden weather.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["queue", "closure", "weather", "holiday", "transit"] },
+        "severity": { "type": "string", "enum": ["info", "moderate", "high"] },
+        "placeName": { "type": "string", "maxLength": 140 },
+        "headline": { "type": "string", "maxLength": 160 },
+        "details": { "type": "string", "maxLength": 600 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "category",
+        "severity",
+        "placeName",
+        "headline",
+        "details",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "LocalEvent": {
+      "title": "LocalEvent",
+      "description": "Public pop-up festival, free walking tour, or solo-safe group meetup posted by verified travelers.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "eventType": { "type": "string", "enum": ["walking_tour", "festival", "solo_meetup", "cultural"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "description": { "type": "string", "maxLength": 800 },
+        "meetingSpot": { "type": "string", "maxLength": 160 },
+        "dateLabel": { "type": "string", "maxLength": 40 },
+        "timeLabel": { "type": "string", "maxLength": 40 },
+        "maxAttendees": { "type": "number" },
+        "isFree": { "type": "boolean" },
+        "soloSafeVerified": { "type": "boolean" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "country",
+        "eventType",
+        "title",
+        "description",
+        "meetingSpot",
+        "dateLabel",
+        "timeLabel",
+        "maxAttendees",
+        "isFree",
+        "soloSafeVerified",
+        "visibility",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LocalEventRsvp": {
+      "title": "LocalEventRsvp",
+      "description": "Verified traveler RSVP attendance record for a local event or solo meetup.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "eventId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "eventId", "displayName", "visibility", "createdAt"]
+    },
+    "SplitGroup": {
+      "title": "SplitGroup",
+      "description": "Multi-currency group expense splitting ledger owned by a traveler.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 120 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "baseCurrency": { "type": "string", "maxLength": 8 },
+        "memberNames": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "title",
+        "cityId",
+        "baseCurrency",
+        "memberNames",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SplitExpense": {
+      "title": "SplitExpense",
+      "description": "Shared meal, ticket, ride, or stay expense item belonging to a SplitGroup.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "groupId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "maxLength": 140 },
+        "category": { "type": "string", "enum": ["meal", "tickets", "ride", "lodging", "shopping", "other"] },
+        "payerName": { "type": "string", "maxLength": 60 },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "maxLength": 8 },
+        "usdEquivalent": { "type": "number" },
+        "participantNames": { "type": "array" },
+        "settled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "groupId",
+        "title",
+        "category",
+        "payerName",
+        "amount",
+        "currency",
+        "usdEquivalent",
+        "participantNames",
+        "settled",
+        "createdAt"
+      ]
+    },
+    "TravelJournalEntry": {
+      "title": "TravelJournalEntry",
+      "description": "Automated or curated trip journal milestone linked to visited places, bookings, and saved routes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "title": { "type": "string", "maxLength": 140 },
+        "entryDate": { "type": "string", "maxLength": 32 },
+        "sourceType": { "type": "string", "enum": ["auto_visit", "auto_booking", "auto_route", "auto_stamp", "manual"] },
+        "placeName": { "type": "string", "maxLength": 140 },
+        "caption": { "type": "string", "maxLength": 800 },
+        "highlights": { "type": "string", "maxLength": 300 },
+        "photoPresetKey": { "type": "string", "maxLength": 64 },
+        "rating": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "cityId",
+        "city",
+        "country",
+        "title",
+        "entryDate",
+        "sourceType",
+        "placeName",
+        "caption",
+        "photoPresetKey",
+        "rating",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PassportStamp": {
+      "title": "PassportStamp",
+      "description": "Collectible digital passport stamp, badge, and optional partner discount earned for landmark check-ins, local dishes, trails, or quests.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "catalogId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "stampType": { "type": "string", "enum": ["landmark", "dish", "trail", "quest"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "badgeName": { "type": "string", "maxLength": 80 },
+        "discountCode": { "type": "string", "maxLength": 40 },
+        "earnedAtIso": { "type": "string", "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "cityId",
+        "city",
+        "country",
+        "catalogId",
+        "stampType",
+        "title",
+        "badgeName",
+        "earnedAtIso",
+        "createdAt"
+      ]
+    },
+    "QuestProgress": {
+      "title": "QuestProgress",
+      "description": "Interactive scavenger hunt riddle, photo challenge, or historical trivia completion progress for a traveler.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "questId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "questType": { "type": "string", "enum": ["riddle", "photo", "trivia"] },
+        "title": { "type": "string", "maxLength": 140 },
+        "completed": { "type": "boolean" },
+        "answerGiven": { "type": "string", "maxLength": 160 },
+        "photoNote": { "type": "string", "maxLength": 240 },
+        "pointsEarned": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "cityId",
+        "questId",
+        "questType",
+        "title",
+        "completed",
+        "pointsEarned",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WildlifeSighting": {
+      "title": "WildlifeSighting",
+      "description": "Live ranger, guide, and verified traveler wildlife sightings with location zone and safety tips.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorRole": { "type": "string", "enum": ["ranger", "guide", "traveler"] },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "species": { "type": "string", "maxLength": 120 },
+        "locationZone": { "type": "string", "maxLength": 140 },
+        "countObserved": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 400 },
+        "safetyTip": { "type": "string", "maxLength": 240 },
+        "observedAtLabel": { "type": "string", "maxLength": 40 },
+        "lat": { "type": "number" },
+        "lng": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "authorRole",
+        "cityId",
+        "city",
+        "species",
+        "locationZone",
+        "countObserved",
+        "notes",
+        "safetyTip",
+        "observedAtLabel",
+        "lat",
+        "lng",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "LivePriceReport": {
+      "title": "LivePriceReport",
+      "description": "Crowdsourced live price paid report by verified travelers to help benchmark fair prices vs overcharging.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "enum": ["taxi", "food", "tour", "souvenir", "sim", "ticket"] },
+        "itemName": { "type": "string", "maxLength": 140 },
+        "paidUsd": { "type": "number" },
+        "localPriceLabel": { "type": "string", "maxLength": 60 },
+        "verdict": { "type": "string", "enum": ["fair", "bargain", "overcharged"] },
+        "notes": { "type": "string", "maxLength": 400 },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "category",
+        "itemName",
+        "paidUsd",
+        "localPriceLabel",
+        "verdict",
+        "notes",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "CommunityStory": {
+      "title": "CommunityStory",
+      "description": "24-hour traveler story postcard on the VoyaGlobal community strip.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "authorName": { "type": "string", "maxLength": 120 },
+        "authorPhotoURL": { "type": "string", "maxLength": 500 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "caption": { "type": "string", "maxLength": 200 },
+        "badgeText": { "type": "string", "maxLength": 32 },
+        "gradientKey": { "type": "string", "enum": ["sunset", "emerald", "midnight", "amber", "ocean"] },
+        "expiresAtMs": { "type": "number" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "authorUid",
+        "authorName",
+        "cityId",
+        "city",
+        "caption",
+        "gradientKey",
+        "expiresAtMs",
+        "visibility",
+        "createdAt"
+      ]
+    },
+    "ModerationReport": {
+      "title": "ModerationReport",
+      "description": "Traveler community moderation report sent to admin review queue.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "reporterName": { "type": "string", "maxLength": 120 },
+        "targetType": { "type": "string", "enum": ["community_post", "user_account"] },
+        "targetId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetAuthorUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "targetAuthorName": { "type": "string", "maxLength": 120 },
+        "reason": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["open", "resolved", "dismissed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "reporterUid",
+        "reporterName",
+        "targetType",
+        "targetId",
+        "targetAuthorUid",
+        "targetAuthorName",
+        "reason",
+        "status",
+        "createdAt"
+      ]
+    },
+    "OwnerAuditLog": {
+      "title": "OwnerAuditLog",
+      "description": "Admin/owner audit log recording payouts, moderation decisions, feature toggles, and device alerts.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "actionType": { "type": "string", "enum": ["payout", "partner_verify", "moderation", "feature_switch", "security_alert", "config_change"] },
+        "summary": { "type": "string", "maxLength": 300 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "deviceLabel": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "adminUid",
+        "actionType",
+        "summary",
+        "createdAt"
+      ]
+    },
+    "PriceAlert": {
+      "title": "PriceAlert",
+      "description": "Owner-only hotel or stay price drop alert tracking nightly USD rate against a user-set target threshold.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "listingType": { "type": "string", "enum": ["hotel", "stay"] },
+        "listingTitle": { "type": "string", "maxLength": 160 },
+        "cityId": { "type": "string", "maxLength": 64 },
+        "city": { "type": "string", "maxLength": 80 },
+        "baselinePriceUsd": { "type": "number" },
+        "currentPriceUsd": { "type": "number" },
+        "targetPriceUsd": { "type": "number" },
+        "active": { "type": "boolean" },
+        "triggered": { "type": "boolean" },
+        "triggeredAtMs": { "type": "number" },
+        "dismissedAlert": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "userId",
+        "listingId",
+        "listingType",
+        "listingTitle",
+        "cityId",
+        "city",
+        "baselinePriceUsd",
+        "currentPriceUsd",
+        "targetPriceUsd",
+        "active",
+        "triggered",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OwnerEarningsEntry": {
+      "title": "OwnerEarningsEntry",
+      "description": "Owner-only confirmed, pending, failed, and refunded multi-currency revenue ledger entries.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "source": { "type": "string", "enum": ["booking_commission", "member_subscription", "video_panel_ad", "market_sales_commission", "tip", "featured_listing", "pay_in_chat_booking", "custom_other"] },
+        "status": { "type": "string", "enum": ["confirmed", "pending", "failed", "refunded"] },
+        "paymentMethod": { "type": "string", "enum": ["mpesa", "card", "paypal", "wallet", "bank"] },
+        "originalCurrency": { "type": "string", "maxLength": 8 },
+        "originalAmount": { "type": "number" },
+        "grossUsd": { "type": "number" },
+        "gatewayFeeUsd": { "type": "number" },
+        "netUsd": { "type": "number" },
+        "country": { "type": "string", "maxLength": 80 },
+        "referenceCode": { "type": "string", "maxLength": 64 },
+        "adCampaignId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "source", "status", "paymentMethod", "originalCurrency", "originalAmount", "grossUsd", "netUsd", "createdAt"]
+    },
+    "OwnerDashboardPrefs": {
+      "title": "OwnerDashboardPrefs",
+      "description": "Owner-only dashboard customization settings (goals, visible cards, section order, accent theme).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "monthlyGoalUsd": { "type": "number" },
+        "yearlyGoalUsd": { "type": "number" },
+        "displayCurrency": { "type": "string", "maxLength": 8 },
+        "accentColor": { "type": "string", "enum": ["teal", "orange", "indigo", "emerald"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "monthlyGoalUsd", "yearlyGoalUsd", "displayCurrency", "updatedAt"]
+    },
+    "OwnerFinancialNotification": {
+      "title": "OwnerFinancialNotification",
+      "description": "Owner-only private alerts for failed payments, refunds, partner payouts due, withdrawals, unusual transactions, and ad payments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "adminUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "triggerType": { "type": "string", "enum": ["payment_failed", "refund_processed", "partner_payout_due", "withdrawal_completed", "unusual_transaction", "ad_payment_received"] },
+        "title": { "type": "string", "maxLength": 160 },
+        "message": { "type": "string", "maxLength": 400 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "triggerType", "title", "message", "read", "createdAt"]
+    },
+    "VideoPanelAd": {
+      "title": "VideoPanelAd",
+      "description": "Sponsored Video Panel advertising campaigns purchased by verified partners.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "partnerName": { "type": "string", "maxLength": 120 },
+        "title": { "type": "string", "maxLength": 140 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "budgetUsd": { "type": "number" },
+        "impressions": { "type": "number" },
+        "clicks": { "type": "number" },
+        "videoUrl": { "type": "string", "maxLength": 240 },
+        "status": { "type": "string", "enum": ["active", "paused", "pending", "completed"] },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "partnerUid", "partnerName", "title", "city", "country", "budgetUsd", "status", "visibility", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile, language/theme preferences, and wallet/savings balances."
+    },
+    "/users/{userId}/private/{docId}": {
+      "schema": { "$ref": "#/entities/UserPrivateSecurity" },
+      "description": "Isolated user PII and TOTP 2FA secret."
+    },
+    "/users/{userId}/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/Booking" },
+      "description": "Traveler bookings for stays, taxis, car hires, flights, and helicopters."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/PlaceTransaction" },
+      "description": "Traveler ledger of payments to places of visit, deposits, and savings yields."
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/TourActivity" },
+      "description": "Scheduled tour activities and reminder countdown timers."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/TravelMessage" },
+      "description": "Direct interaction messages between the traveler and hosts, drivers, airports, or support."
+    },
+    "/users/{userId}/trip_plans/{planId}": {
+      "schema": { "$ref": "#/entities/TripPlan" },
+      "description": "Traveler's saved destinations and intended activities."
+    },
+    "/users/{userId}/visited_places/{visitId}": {
+      "schema": { "$ref": "#/entities/VisitedPlace" },
+      "description": "History of places visited by the traveler with star ratings and review notes."
+    },
+    "/users/{userId}/budgets/{budgetId}": {
+      "schema": { "$ref": "#/entities/TripBudget" },
+      "description": "Per-category trip spending limits and logged off-app expenses in the wallet budget tracker."
+    },
+    "/users/{userId}/travel_documents/{docId}": {
+      "schema": { "$ref": "#/entities/TravelDocument" },
+      "description": "Owner-only digital travel document vault for boarding passes, hotel confirmations, insurance policies, and entry credentials."
+    },
+    "/users/{userId}/trip_checklists/{checklistId}": {
+      "schema": { "$ref": "#/entities/TripChecklist" },
+      "description": "Owner-only custom and reusable trip checklists inside the Document Vault."
+    },
+    "/users/{userId}/split_groups/{groupId}": {
+      "schema": { "$ref": "#/entities/SplitGroup" },
+      "description": "Owner-only group expense splitter ledgers."
+    },
+    "/users/{userId}/split_expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/SplitExpense" },
+      "description": "Individual multi-currency shared expense entries inside a split group."
+    },
+    "/users/{userId}/journal_entries/{entryId}": {
+      "schema": { "$ref": "#/entities/TravelJournalEntry" },
+      "description": "Traveler automated and manual journal timeline milestones."
+    },
+    "/users/{userId}/passport_stamps/{stampId}": {
+      "schema": { "$ref": "#/entities/PassportStamp" },
+      "description": "Owner-only digital passport stamps, badges, and reward codes earned by checking into landmarks, local dishes, and trails."
+    },
+    "/users/{userId}/quest_progress/{questId}": {
+      "schema": { "$ref": "#/entities/QuestProgress" },
+      "description": "Owner-only scavenger hunt riddle, photo challenge, and trivia completion progress."
+    },
+    "/users/{userId}/price_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/PriceAlert" },
+      "description": "Owner-only price drop alert watches for hotels and stays in ExploreMarketplace."
+    },
+    "/wifi_hotspots/{spotId}": {
+      "schema": { "$ref": "#/entities/WifiHotspot" },
+      "description": "Public crowdsourced free Wi-Fi hotspots and credentials."
+    },
+    "/wifi_speed_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/WifiSpeedReport" },
+      "description": "Public crowdsourced speed test reports for hotspots."
+    },
+    "/crowd_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/CrowdAlert" },
+      "description": "Public real-time traveler reports for long queues, closures, holidays, and sudden weather."
+    },
+    "/local_events/{eventId}": {
+      "schema": { "$ref": "#/entities/LocalEvent" },
+      "description": "Public pop-up festivals, free walking tours, and safe solo traveler meetups."
+    },
+    "/local_events/{eventId}/rsvps/{rsvpUid}": {
+      "schema": { "$ref": "#/entities/LocalEventRsvp" },
+      "description": "Per-user RSVP attendance records for local events and meetups."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public traveler community posts for meetups, ride shares, tips, and trip discussions."
+    },
+    "/community_posts/{postId}/replies/{replyId}": {
+      "schema": { "$ref": "#/entities/CommunityReply" },
+      "description": "Threaded replies to community posts."
+    },
+    "/community_posts/{postId}/likes/{likerUid}": {
+      "schema": { "$ref": "#/entities/CommunityLike" },
+      "description": "Per-user helpful/like reactions on community posts."
+    },
+    "/lounge_messages/{msgId}": {
+      "schema": { "$ref": "#/entities/LoungeMessage" },
+      "description": "Real-time traveler lounge chat messages across destinations."
+    },
+    "/admin_commissions/{commissionId}": {
+      "schema": { "$ref": "#/entities/AdminCommission" },
+      "description": "Platform booking and app-download commissions routed to admin."
+    },
+    "/mpesa_withdrawals/{withdrawalId}": {
+      "schema": { "$ref": "#/entities/MpesaWithdrawal" },
+      "description": "Admin M-Pesa payout settlement logs."
+    },
+    "/paypal_payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/PayPalPayout" },
+      "description": "Admin PayPal payout settlement logs."
+    },
+    "/business_profiles/{businessId}": {
+      "schema": { "$ref": "#/entities/BusinessProfile" },
+      "description": "Company owner business profiles and partner directory listings."
+    },
+    "/business_posts/{postId}": {
+      "schema": { "$ref": "#/entities/BusinessPost" },
+      "description": "Public company advertisements, offers, and updates created by business owners."
+    },
+    "/business_posts/{postId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/BusinessComment" },
+      "description": "Customer comments and business owner replies on company ads and posts."
+    },
+    "/wildlife_sightings/{sightingId}": {
+      "schema": { "$ref": "#/entities/WildlifeSighting" },
+      "description": "Public ranger, guide, and traveler wildlife sightings feed."
+    },
+    "/price_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/LivePriceReport" },
+      "description": "Crowdsourced live price reports submitted by travelers."
+    },
+    "/community_stories/{storyId}": {
+      "schema": { "$ref": "#/entities/CommunityStory" },
+      "description": "Public 24-hour traveler story cards."
+    },
+    "/moderation_reports/{reportId}": {
+      "schema": { "$ref": "#/entities/ModerationReport" },
+      "description": "Admin moderation queue for community reports."
+    },
+    "/owner_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/OwnerAuditLog" },
+      "description": "Owner security and administrative audit logs."
+    },
+    "/owner_earnings/{entryId}": {
+      "schema": { "$ref": "#/entities/OwnerEarningsEntry" },
+      "description": "Owner-only multi-currency platform earnings ledger."
+    },
+    "/owner_dashboard_prefs/{adminUid}": {
+      "schema": { "$ref": "#/entities/OwnerDashboardPrefs" },
+      "description": "Owner-only personalized dashboard layout and revenue goals."
+    },
+    "/owner_financial_notifications/{notifId}": {
+      "schema": { "$ref": "#/entities/OwnerFinancialNotification" },
+      "description": "Owner-only private financial alerts."
+    },
+    "/video_panel_ads/{adId}": {
+      "schema": { "$ref": "#/entities/VideoPanelAd" },
+      "description": "Publicly viewable Video Panel paid advertising campaigns."
+    }
+  }
+}

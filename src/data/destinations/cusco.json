@@ -1,0 +1,94 @@
+{
+  "id": "cusco",
+  "status": "live",
+  "continent": "South America",
+  "country": "Peru",
+  "countryCode": "PE",
+  "region": "Cusco Highlands",
+  "city": "Cusco & Machu Picchu",
+  "timezone": "America/Lima",
+  "currencyCode": "PEN",
+  "coordinates": {
+    "lat": -13.5319,
+    "lng": -71.9675
+  },
+  "airportIata": "CUZ",
+  "airportName": "Alejandro Velasco Astete International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "bestSeason": "May – October (Dry Andean Season)",
+  "overview": "Imperial Inca stone foundations supporting Spanish balconies in the high Andes, launching journeys to Sacred Valley and Machu Picchu.",
+  "knownFor": "Machu Picchu cloud-forest citadel, Sacsayhuamán megaliths, San Pedro Market, and Scenic Inca Rail.",
+  "highlights": [
+    "Machu Picchu Circuits",
+    "Sacsayhuamán & San Blas",
+    "Sacred Valley (Ollantaytambo)",
+    "Maras Salt Terraces"
+  ],
+  "topPlaces": [
+    {
+      "id": "cusco-poi-1",
+      "name": "Machu Picchu Citadel",
+      "categoryLabel": "UNESCO Wonder",
+      "description": "15th-century dry-stone Inca citadel above Urubamba Gorge.",
+      "hours": "06:00 - 17:00",
+      "phone": "+51 84 582 030",
+      "coordinates": {
+        "lat": -13.1631,
+        "lng": -72.545
+      },
+      "avgCostUsd": 45
+    },
+    {
+      "id": "cusco-poi-2",
+      "name": "Sacsayhuamán Megalith Fortress",
+      "categoryLabel": "Archaeological Park",
+      "description": "Zigzagging limestone walls overlooking Cusco’s red roofs.",
+      "hours": "07:00 - 18:00",
+      "phone": "+51 84 223 761",
+      "coordinates": {
+        "lat": -13.5096,
+        "lng": -71.9817
+      },
+      "avgCostUsd": 20
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Chinchero & Moray Circular Terraces",
+      "area": "Sacred Valley",
+      "whyGo": "Inca agricultural microclimate bowls with snowcapped views.",
+      "bestTime": "09:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Lomo Saltado & Coca Mate",
+      "description": "Andean wok beef stir-fry and high-altitude herbal tea.",
+      "avgPriceUsd": 8
+    }
+  ],
+  "safetyNotes": "Rest gently on day 1 at 3,399m elevation; reserve Machu Picchu circuits months ahead.",
+  "localEtiquette": "Carry passport original for Machu Picchu train and citadel checkpoints.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 48,
+    "midHotelNight": 145,
+    "streetMeal": 5,
+    "airportTransfer": 14,
+    "dayPass": 45
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Cloud-forest Andean ridges framing stone terraces"
+}

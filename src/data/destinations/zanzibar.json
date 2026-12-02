@@ -1,0 +1,93 @@
+{
+  "id": "zanzibar",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Tanzania",
+  "countryCode": "TZ",
+  "region": "Zanzibar Archipelago",
+  "city": "Zanzibar",
+  "timezone": "Africa/Dar_es_Salaam",
+  "currencyCode": "TZS",
+  "coordinates": {
+    "lat": -6.1659,
+    "lng": 39.2026
+  },
+  "airportIata": "ZNZ",
+  "airportName": "Abeid Amani Karume International Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2
+  ],
+  "bestSeason": "June – October & January – February",
+  "overview": "Spice Island sanctuary off Tanzania’s coast pairing Stone Town coral-stone labyrinths with Nungwi turquoise tide pools.",
+  "knownFor": "UNESCO Stone Town alleys, clove & vanilla spice farms, and dhow sunset sails.",
+  "highlights": [
+    "Stone Town Heritage Lanes",
+    "Kendwa & Nungwi Beaches",
+    "Jozani Red Colobus Forest",
+    "Prison Island Aldabra Tortoises"
+  ],
+  "topPlaces": [
+    {
+      "id": "zanzibar-poi-1",
+      "name": "Stone Town Old Dispensary",
+      "categoryLabel": "Historic District",
+      "description": "Intricate carved teak balconies & waterfront market.",
+      "hours": "08:00 - 19:00",
+      "phone": "+255 24 223 1020",
+      "coordinates": {
+        "lat": -6.1611,
+        "lng": 39.1892
+      },
+      "avgCostUsd": 10
+    },
+    {
+      "id": "zanzibar-poi-2",
+      "name": "Jozani Chwaka Bay National Park",
+      "categoryLabel": "Rainforest",
+      "description": "Boardwalk mangrove reserve home to Zanzibar red colobus.",
+      "hours": "07:30 - 17:00",
+      "phone": "+255 777 415 200",
+      "coordinates": {
+        "lat": -6.2662,
+        "lng": 39.4191
+      },
+      "avgCostUsd": 14
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Nakupenda Sandbank",
+      "area": "Off Stone Town",
+      "whyGo": "Vanishing mid-ocean coral sandbar at low tide.",
+      "bestTime": "09:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Zanzibar Pizza & Urojo Soup",
+      "description": "Forodhani night market flatbread and spiced mango soup.",
+      "avgPriceUsd": 5
+    }
+  ],
+  "safetyNotes": "Carry mandatory Zanzibar inbound travel insurance confirmation at ZNZ arrivals.",
+  "localEtiquette": "Cover shoulders and knees inside Stone Town; beaches are resort-casual.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 55,
+    "midHotelNight": 165,
+    "streetMeal": 4,
+    "airportTransfer": 22,
+    "dayPass": 20
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Turquoise Indian Ocean dhow sails near Zanzibar"
+}

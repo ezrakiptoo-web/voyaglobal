@@ -1,0 +1,1698 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() &&
+        request.auth.token.email == 'jacobsembele@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'preferredLanguage', 'preferredTheme',
+          'currentCityId', 'walletBalanceUsd', 'savingsBalanceUsd',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL', 'preferredLanguage', 'preferredTheme',
+          'currentCityId', 'walletBalanceUsd', 'savingsBalanceUsd', 'rewardsPoints',
+          'lastYieldClaimMs', 'subscriptionTier', 'subscriptionBillingCycle',
+          'subscriptionExpiresAtMs', 'hotelInsiderExpiresAtMs', 'subscriptionAutoRenew',
+          'offlineModeEnabled', 'referralCode', 'referredByCode', 'referralCreditsUsd',
+          'hideBalances', 'dailySpendLimitUsd', 'lowBalanceAlertUsd', 'appLockTimeout', 'lastKnownDeviceLabel',
+          'accessibilityPrefs', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && (!data.keys().hasAny(['photoURL']) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && data.preferredLanguage is string && data.preferredLanguage.size() >= 2 && data.preferredLanguage.size() <= 16
+        && data.preferredTheme in ['light', 'dark']
+        && data.currentCityId is string && data.currentCityId.size() >= 1 && data.currentCityId.size() <= 64
+        && data.walletBalanceUsd is number && data.walletBalanceUsd >= 0 && data.walletBalanceUsd <= 10000000
+        && data.savingsBalanceUsd is number && data.savingsBalanceUsd >= 0 && data.savingsBalanceUsd <= 10000000
+        && (!data.keys().hasAny(['rewardsPoints']) || (data.rewardsPoints is number && data.rewardsPoints >= 0 && data.rewardsPoints <= 10000000))
+        && (!data.keys().hasAny(['lastYieldClaimMs']) || (data.lastYieldClaimMs is number && data.lastYieldClaimMs >= 0))
+        && (!data.keys().hasAny(['subscriptionTier']) || data.subscriptionTier in ['free', 'plus', 'vip'])
+        && (!data.keys().hasAny(['subscriptionBillingCycle']) || data.subscriptionBillingCycle in ['monthly', 'annual'])
+        && (!data.keys().hasAny(['subscriptionExpiresAtMs']) || (data.subscriptionExpiresAtMs is number && data.subscriptionExpiresAtMs >= 0))
+        && (!data.keys().hasAny(['hotelInsiderExpiresAtMs']) || (data.hotelInsiderExpiresAtMs is number && data.hotelInsiderExpiresAtMs >= 0))
+        && (!data.keys().hasAny(['subscriptionAutoRenew']) || data.subscriptionAutoRenew is bool)
+        && (!data.keys().hasAny(['offlineModeEnabled']) || data.offlineModeEnabled is bool)
+        && (!data.keys().hasAny(['referralCode']) || (data.referralCode is string && data.referralCode.size() >= 3 && data.referralCode.size() <= 32))
+        && (!data.keys().hasAny(['referredByCode']) || (data.referredByCode is string && data.referredByCode.size() >= 3 && data.referredByCode.size() <= 32))
+        && (!data.keys().hasAny(['referralCreditsUsd']) || (data.referralCreditsUsd is number && data.referralCreditsUsd >= 0 && data.referralCreditsUsd <= 100000))
+        && (!data.keys().hasAny(['hideBalances']) || data.hideBalances is bool)
+        && (!data.keys().hasAny(['dailySpendLimitUsd']) || (data.dailySpendLimitUsd is number && data.dailySpendLimitUsd >= 0 && data.dailySpendLimitUsd <= 1000000))
+        && (!data.keys().hasAny(['lowBalanceAlertUsd']) || (data.lowBalanceAlertUsd is number && data.lowBalanceAlertUsd >= 0 && data.lowBalanceAlertUsd <= 100000))
+        && (!data.keys().hasAny(['appLockTimeout']) || data.appLockTimeout in ['off', 'immediately', '1m', '5m'])
+        && (!data.keys().hasAny(['lastKnownDeviceLabel']) || (data.lastKnownDeviceLabel is string && data.lastKnownDeviceLabel.size() <= 160))
+        && (!data.keys().hasAny(['accessibilityPrefs']) || (
+          data.accessibilityPrefs is map
+          && data.accessibilityPrefs.keys().hasOnly(['largeText', 'highContrast', 'audioBlindMode'])
+          && (!data.accessibilityPrefs.keys().hasAny(['largeText']) || data.accessibilityPrefs.largeText is bool)
+          && (!data.accessibilityPrefs.keys().hasAny(['highContrast']) || data.accessibilityPrefs.highContrast is bool)
+          && (!data.accessibilityPrefs.keys().hasAny(['audioBlindMode']) || data.accessibilityPrefs.audioBlindMode is bool)
+        ))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPrivateSecurity(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'twoFactorEnabled', 'totpSecret', 'mpesaPhone',
+          'paypalEmail', 'upgradePayoutChannel',
+          'paymentPinEnabled', 'paymentPinHash', 'pinUpdatedAtMs',
+          'accountPasswordHash', 'passwordUpdatedAtMs',
+          'biometricEnabled', 'biometricCredentials', 'updatedAt'
+        ])
+        && data.uid is string && data.uid == userId && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 200
+        && (!data.keys().hasAny(['twoFactorEnabled']) || data.twoFactorEnabled is bool)
+        && (!data.keys().hasAny(['totpSecret']) || (data.totpSecret is string && data.totpSecret.size() <= 64))
+        && (!data.keys().hasAny(['mpesaPhone']) || (data.mpesaPhone is string && data.mpesaPhone.size() <= 32))
+        && (!data.keys().hasAny(['paypalEmail']) || (data.paypalEmail is string && data.paypalEmail.size() <= 200))
+        && (!data.keys().hasAny(['upgradePayoutChannel']) || data.upgradePayoutChannel in ['paypal', 'mpesa'])
+        && (!data.keys().hasAny(['paymentPinEnabled']) || data.paymentPinEnabled is bool)
+        && (!data.keys().hasAny(['paymentPinHash']) || (data.paymentPinHash is string && data.paymentPinHash.size() <= 200))
+        && (!data.keys().hasAny(['pinUpdatedAtMs']) || (data.pinUpdatedAtMs is number && data.pinUpdatedAtMs >= 0))
+        && (!data.keys().hasAny(['accountPasswordHash']) || (data.accountPasswordHash is string && data.accountPasswordHash.size() <= 200))
+        && (!data.keys().hasAny(['passwordUpdatedAtMs']) || (data.passwordUpdatedAtMs is number && data.passwordUpdatedAtMs >= 0))
+        && (!data.keys().hasAny(['biometricEnabled']) || data.biometricEnabled is bool)
+        && (!data.keys().hasAny(['biometricCredentials']) || (data.biometricCredentials is list && data.biometricCredentials.size() <= 8))
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data, userId, bookingId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'category', 'itemTitle', 'placeName',
+          'city', 'country', 'placePhone', 'amountUsd', 'commissionUsd',
+          'status', 'checkInDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'category', 'itemTitle', 'placeName',
+          'city', 'country', 'placePhone', 'amountUsd', 'commissionUsd',
+          'status', 'checkInDate', 'bookingCode', 'partnerId',
+          'partnerShareUsd', 'commissionRatePct', 'cancellationPolicy',
+          'checkedInAtMs', 'refundedAtMs', 'payoutStatus',
+          'flightNumber', 'flightDelayMins', 'installmentPlan',
+          'partnerBehaviorRating', 'partnerBehaviorNote',
+          'escrowStatus', 'escrowReleasedAtMs', 'voyaVerified',
+          'guaranteeClaimStatus', 'guaranteeNote', 'rebookedFromBookingId',
+          'isLateOrRiskyRoute', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == bookingId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.category in ['stay', 'taxi', 'car_hire', 'flight', 'helicopter', 'travel_pass']
+        && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 160
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 160
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.placePhone is string && data.placePhone.size() >= 3 && data.placePhone.size() <= 40
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 500000
+        && data.commissionUsd is number && data.commissionUsd >= 0 && data.commissionUsd <= 100000
+        && data.status in ['confirmed', 'completed', 'cancelled']
+        && data.checkInDate is string && data.checkInDate.size() >= 4 && data.checkInDate.size() <= 32
+        && (!data.keys().hasAny(['bookingCode']) || (data.bookingCode is string && data.bookingCode.size() >= 2 && data.bookingCode.size() <= 40))
+        && (!data.keys().hasAny(['partnerId']) || (data.partnerId is string && isValidId(data.partnerId)))
+        && (!data.keys().hasAny(['partnerShareUsd']) || (data.partnerShareUsd is number && data.partnerShareUsd >= 0 && data.partnerShareUsd <= 500000))
+        && (!data.keys().hasAny(['commissionRatePct']) || (data.commissionRatePct is number && data.commissionRatePct >= 0 && data.commissionRatePct <= 100))
+        && (!data.keys().hasAny(['cancellationPolicy']) || (data.cancellationPolicy is string && data.cancellationPolicy.size() <= 240))
+        && (!data.keys().hasAny(['checkedInAtMs']) || (data.checkedInAtMs is number && data.checkedInAtMs >= 0))
+        && (!data.keys().hasAny(['refundedAtMs']) || (data.refundedAtMs is number && data.refundedAtMs >= 0))
+        && (!data.keys().hasAny(['payoutStatus']) || data.payoutStatus in ['pending', 'paid'])
+        && (!data.keys().hasAny(['flightNumber']) || (data.flightNumber is string && data.flightNumber.size() <= 24))
+        && (!data.keys().hasAny(['flightDelayMins']) || (data.flightDelayMins is number && data.flightDelayMins >= 0 && data.flightDelayMins <= 2880))
+        && (!data.keys().hasAny(['installmentPlan']) || data.installmentPlan in ['full', '3-pay'])
+        && (!data.keys().hasAny(['partnerBehaviorRating']) || (data.partnerBehaviorRating is number && data.partnerBehaviorRating in [1, 2, 3, 4, 5]))
+        && (!data.keys().hasAny(['partnerBehaviorNote']) || (data.partnerBehaviorNote is string && data.partnerBehaviorNote.size() <= 240))
+        && (!data.keys().hasAny(['escrowStatus']) || data.escrowStatus in ['held', 'released', 'refunded', 'rebooked'])
+        && (!data.keys().hasAny(['escrowReleasedAtMs']) || (data.escrowReleasedAtMs is number && data.escrowReleasedAtMs >= 0))
+        && (!data.keys().hasAny(['voyaVerified']) || data.voyaVerified is bool)
+        && (!data.keys().hasAny(['guaranteeClaimStatus']) || data.guaranteeClaimStatus in ['none', 'refunded', 'rebooked'])
+        && (!data.keys().hasAny(['guaranteeNote']) || (data.guaranteeNote is string && data.guaranteeNote.size() <= 240))
+        && (!data.keys().hasAny(['rebookedFromBookingId']) || (data.rebookedFromBookingId is string && isValidId(data.rebookedFromBookingId)))
+        && (!data.keys().hasAny(['isLateOrRiskyRoute']) || data.isLateOrRiskyRoute is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPlaceTransaction(data, userId, txId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'type', 'merchantOrPlace', 'city',
+          'amountUsd', 'direction', 'reference', 'notes', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'type', 'merchantOrPlace', 'city',
+          'amountUsd', 'direction', 'reference', 'notes', 'createdAt'
+        ])
+        && data.id is string && data.id == txId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.type in ['place_payment', 'wallet_deposit', 'savings_transfer', 'yield_payout', 'subscription_payment', 'addon_purchase', 'cashback_reward', 'booking_refund', 'referral_reward', 'conservation_donation', 'gift_voucher', 'guide_tip', 'points_conversion']
+        && data.merchantOrPlace is string && data.merchantOrPlace.size() >= 1 && data.merchantOrPlace.size() <= 160
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 1000000
+        && data.direction in ['debit', 'credit']
+        && data.reference is string && data.reference.size() >= 4 && data.reference.size() <= 64
+        && data.notes is string && data.notes.size() <= 240
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTourActivity(data, userId, activityId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'locationName', 'durationMinutes',
+          'targetTimestampMs', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'locationName', 'durationMinutes',
+          'targetTimestampMs', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == activityId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.locationName is string && data.locationName.size() >= 1 && data.locationName.size() <= 140
+        && data.durationMinutes is number && data.durationMinutes > 0 && data.durationMinutes <= 10080
+        && data.targetTimestampMs is number && data.targetTimestampMs >= 0
+        && data.status in ['active', 'paused', 'completed']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTravelMessage(data, userId, messageId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'threadId', 'counterpartName', 'counterpartRole',
+          'city', 'phone', 'sender', 'body', 'read', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'threadId', 'counterpartName', 'counterpartRole',
+          'city', 'phone', 'sender', 'body', 'read', 'createdAt'
+        ])
+        && data.id is string && data.id == messageId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.threadId is string && isValidId(data.threadId)
+        && data.counterpartName is string && data.counterpartName.size() >= 1 && data.counterpartName.size() <= 140
+        && data.counterpartRole in ['stay_host', 'mobility_driver', 'aviation_desk', 'support']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 40
+        && data.sender in ['user', 'counterpart']
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && data.read is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAdminCommission(data, commissionId) {
+      return data.keys().hasAll([
+          'id', 'sourceType', 'sourceSite', 'bookingTitle',
+          'payerUid', 'grossAmountUsd', 'commissionUsd', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'sourceType', 'sourceSite', 'bookingTitle',
+          'payerUid', 'grossAmountUsd', 'commissionUsd', 'status',
+          'commissionCategory', 'partnerId', 'bookingId', 'createdAt'
+        ])
+        && data.id is string && data.id == commissionId && isValidId(data.id)
+        && data.sourceType in ['booking_commission', 'app_download_referral', 'subscription_revenue', 'addon_purchase']
+        && data.sourceSite is string && data.sourceSite.size() >= 1 && data.sourceSite.size() <= 120
+        && data.bookingTitle is string && data.bookingTitle.size() >= 1 && data.bookingTitle.size() <= 160
+        && data.payerUid is string && data.payerUid == request.auth.uid && isValidId(data.payerUid)
+        && data.grossAmountUsd is number && data.grossAmountUsd >= 0 && data.grossAmountUsd <= 500000
+        && data.commissionUsd is number && data.commissionUsd > 0 && data.commissionUsd <= 50000
+        && data.status in ['credited', 'settled', 'reversed']
+        && (!data.keys().hasAny(['commissionCategory']) || data.commissionCategory in ['tours_activities', 'accommodation', 'transport_drivers', 'restaurants_experiences', 'park_attraction_tickets'])
+        && (!data.keys().hasAny(['partnerId']) || (data.partnerId is string && isValidId(data.partnerId)))
+        && (!data.keys().hasAny(['bookingId']) || (data.bookingId is string && isValidId(data.bookingId)))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMpesaWithdrawal(data, withdrawalId) {
+      return data.keys().hasAll([
+          'id', 'adminUid', 'mpesaNumber', 'amountUsd',
+          'amountKes', 'receiptCode', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'adminUid', 'mpesaNumber', 'amountUsd',
+          'amountKes', 'receiptCode', 'status', 'createdAt'
+        ])
+        && data.id is string && data.id == withdrawalId && isValidId(data.id)
+        && data.adminUid is string && data.adminUid == request.auth.uid && isValidId(data.adminUid)
+        && data.mpesaNumber is string && data.mpesaNumber.size() >= 9 && data.mpesaNumber.size() <= 24
+        && data.mpesaNumber.matches('^\\+?[0-9\\s\\-]{9,20}$')
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 100000
+        && data.amountKes is number && data.amountKes > 0 && data.amountKes <= 20000000
+        && data.receiptCode is string && data.receiptCode.size() >= 4 && data.receiptCode.size() <= 40
+        && data.status in ['processing', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPayPalPayout(data, payoutId) {
+      return data.keys().hasAll([
+          'id', 'adminUid', 'paypalEmail', 'amountUsd',
+          'receiptCode', 'sourceTitle', 'mode', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'adminUid', 'paypalEmail', 'amountUsd',
+          'receiptCode', 'sourceTitle', 'mode', 'status', 'createdAt'
+        ])
+        && data.id is string && data.id == payoutId && isValidId(data.id)
+        && data.adminUid is string && data.adminUid == request.auth.uid && isValidId(data.adminUid)
+        && data.paypalEmail is string && data.paypalEmail.size() >= 3 && data.paypalEmail.size() <= 200
+        && data.amountUsd is number && data.amountUsd > 0 && data.amountUsd <= 100000
+        && data.receiptCode is string && data.receiptCode.size() >= 4 && data.receiptCode.size() <= 64
+        && data.sourceTitle is string && data.sourceTitle.size() >= 1 && data.sourceTitle.size() <= 160
+        && data.mode in ['paypal_live', 'paypal_sandbox', 'local_validation']
+        && data.status in ['processing', 'completed']
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city', 'country',
+          'topic', 'title', 'body', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'authorPhotoURL', 'cityId', 'city',
+          'country', 'topic', 'title', 'body', 'meetupSpot', 'hideExactLocation', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == postId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!data.keys().hasAny(['authorPhotoURL']) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500))
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.topic in ['meetup', 'tip', 'ride_share', 'question', 'trip_log']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1000
+        && (!data.keys().hasAny(['meetupSpot']) || (data.meetupSpot is string && data.meetupSpot.size() <= 120))
+        && (!data.keys().hasAny(['hideExactLocation']) || data.hideExactLocation is bool)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCommunityReply(data, postId, replyId) {
+      return data.keys().hasAll([
+          'id', 'postId', 'authorUid', 'authorName', 'body', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'postId', 'authorUid', 'authorName', 'authorPhotoURL', 'body', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == replyId && isValidId(data.id)
+        && data.postId is string && data.postId == postId && isValidId(data.postId)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!data.keys().hasAny(['authorPhotoURL']) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500))
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCommunityLike(data, postId, likerUid) {
+      return data.keys().hasAll(['uid', 'postId', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'postId', 'visibility', 'createdAt'])
+        && data.uid is string && data.uid == likerUid && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.postId is string && data.postId == postId && isValidId(data.postId)
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLoungeMessage(data, msgId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city', 'body', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'authorPhotoURL', 'cityId', 'city', 'body', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == msgId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!data.keys().hasAny(['authorPhotoURL']) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500))
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTripPlan(data, userId, planId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cityId', 'destinationName', 'primaryIntent',
+          'intendedActions', 'travelDate', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cityId', 'destinationName', 'primaryIntent',
+          'intendedActions', 'travelDate', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == planId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.destinationName is string && data.destinationName.size() >= 1 && data.destinationName.size() <= 140
+        && data.primaryIntent in ['stays', 'mobility', 'flights', 'sightseeing', 'education', 'community', 'business']
+        && data.intendedActions is string && data.intendedActions.size() >= 1 && data.intendedActions.size() <= 400
+        && data.travelDate is string && data.travelDate.size() >= 4 && data.travelDate.size() <= 32
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVisitedPlace(data, userId, visitId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'placeName', 'category', 'cityId', 'city',
+          'country', 'visitedDate', 'rating', 'wouldRecommend',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'placeName', 'category', 'cityId', 'city',
+          'country', 'visitedDate', 'rating', 'reviewNote', 'wouldRecommend',
+          'bookingId', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == visitId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 140
+        && data.category in ['hotel', 'stay', 'landmark', 'restaurant', 'university', 'transit', 'other']
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.visitedDate is string && data.visitedDate.size() >= 4 && data.visitedDate.size() <= 32
+        && data.rating is number && data.rating in [1, 2, 3, 4, 5]
+        && (!data.keys().hasAny(['reviewNote']) || (data.reviewNote is string && data.reviewNote.size() <= 600))
+        && data.wouldRecommend is bool
+        && (!data.keys().hasAny(['bookingId']) || (data.bookingId is string && isValidId(data.bookingId)))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessProfile(data, businessId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'ownerName', 'companyName', 'category',
+          'cityId', 'city', 'country', 'tagline', 'description',
+          'contactEmail', 'contactPhone', 'coverImageKey', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'ownerName', 'companyName', 'category',
+          'cityId', 'city', 'country', 'tagline', 'description',
+          'contactEmail', 'contactPhone', 'websiteUrl', 'coverImageKey',
+          'visibility', 'verificationStatus', 'termsAccepted', 'termsAcceptedAtMs',
+          'customCommissionRate', 'rating', 'reviewCount', 'payoutStatus',
+          'listingPriceUsd', 'availabilityOpen', 'communityTourismBadge',
+          'communityGivebackNote', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == businessId && isValidId(data.id)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140
+        && data.category in ['hotel_resort', 'airline_charter', 'tour_operator', 'car_mobility', 'dining_lounge', 'travel_tech']
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.tagline is string && data.tagline.size() >= 1 && data.tagline.size() <= 180
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 1000
+        && data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 200
+        && data.contactPhone is string && data.contactPhone.size() >= 3 && data.contactPhone.size() <= 40
+        && (!data.keys().hasAny(['websiteUrl']) || (data.websiteUrl is string && data.websiteUrl.size() <= 300))
+        && data.coverImageKey in ['penthouse', 'hotel_lobby', 'hotel_pool', 'safari_villa', 'executive_fleet', 'aviation_heli', 'happy_travelers']
+        && data.visibility == 'public'
+        && (!data.keys().hasAny(['verificationStatus']) || data.verificationStatus in ['verified', 'pending'])
+        && (!data.keys().hasAny(['termsAccepted']) || data.termsAccepted is bool)
+        && (!data.keys().hasAny(['termsAcceptedAtMs']) || (data.termsAcceptedAtMs is number && data.termsAcceptedAtMs >= 0))
+        && (!data.keys().hasAny(['customCommissionRate']) || (data.customCommissionRate is number && data.customCommissionRate >= 0 && data.customCommissionRate <= 100))
+        && (!data.keys().hasAny(['rating']) || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!data.keys().hasAny(['reviewCount']) || (data.reviewCount is number && data.reviewCount >= 0))
+        && (!data.keys().hasAny(['payoutStatus']) || data.payoutStatus in ['pending', 'paid'])
+        && (!data.keys().hasAny(['listingPriceUsd']) || (data.listingPriceUsd is number && data.listingPriceUsd > 0 && data.listingPriceUsd <= 500000))
+        && (!data.keys().hasAny(['availabilityOpen']) || data.availabilityOpen is bool)
+        && (!data.keys().hasAny(['communityTourismBadge']) || data.communityTourismBadge is bool)
+        && (!data.keys().hasAny(['communityGivebackNote']) || (data.communityGivebackNote is string && data.communityGivebackNote.size() <= 240))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessPost(data, postId) {
+      return data.keys().hasAll([
+          'id', 'businessId', 'ownerUid', 'companyName', 'category',
+          'cityId', 'city', 'country', 'postKind', 'title', 'body',
+          'ctaLabel', 'imageKey', 'adStatus', 'sponsoredTier', 'visibility',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'businessId', 'ownerUid', 'companyName', 'category',
+          'cityId', 'city', 'country', 'postKind', 'title', 'body',
+          'promoCode', 'offerPriceUsd', 'ctaLabel', 'imageKey',
+          'adStatus', 'sponsoredTier', 'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == postId && isValidId(data.id)
+        && data.businessId is string && isValidId(data.businessId)
+        && data.ownerUid is string && data.ownerUid == request.auth.uid && isValidId(data.ownerUid)
+        && data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 140
+        && data.category in ['hotel_resort', 'airline_charter', 'tour_operator', 'car_mobility', 'dining_lounge', 'travel_tech']
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.postKind in ['ad', 'offer', 'update']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 1200
+        && (!data.keys().hasAny(['promoCode']) || (data.promoCode is string && data.promoCode.size() <= 40))
+        && (!data.keys().hasAny(['offerPriceUsd']) || (data.offerPriceUsd is number && data.offerPriceUsd >= 0 && data.offerPriceUsd <= 500000))
+        && data.ctaLabel is string && data.ctaLabel.size() >= 1 && data.ctaLabel.size() <= 60
+        && data.imageKey in ['penthouse', 'hotel_lobby', 'hotel_pool', 'safari_villa', 'executive_fleet', 'aviation_heli', 'happy_travelers']
+        && data.adStatus in ['active', 'paused']
+        && data.sponsoredTier in ['standard', 'featured']
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidBusinessComment(data, postId, commentId) {
+      return data.keys().hasAll([
+          'id', 'postId', 'businessId', 'ownerUid', 'authorUid',
+          'authorName', 'authorRole', 'body', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'postId', 'businessId', 'ownerUid', 'authorUid',
+          'authorName', 'authorPhotoURL', 'authorRole', 'rating',
+          'body', 'verifiedBookingId', 'reviewPhotoDataUrl', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == commentId && isValidId(data.id)
+        && data.postId is string && data.postId == postId && isValidId(data.postId)
+        && data.businessId is string && isValidId(data.businessId)
+        && data.ownerUid is string && isValidId(data.ownerUid)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && (!data.keys().hasAny(['authorPhotoURL']) || (data.authorPhotoURL is string && data.authorPhotoURL.size() <= 500))
+        && data.authorRole in ['traveler', 'owner']
+        && (!data.keys().hasAny(['rating']) || (data.rating is number && data.rating in [1, 2, 3, 4, 5]))
+        && data.body is string && data.body.size() >= 1 && data.body.size() <= 800
+        && (!data.keys().hasAny(['verifiedBookingId']) || (data.verifiedBookingId is string && isValidId(data.verifiedBookingId)))
+        && (!data.keys().hasAny(['reviewPhotoDataUrl']) || (data.reviewPhotoDataUrl is string && data.reviewPhotoDataUrl.size() <= 145000))
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTripBudget(data, userId, budgetId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'categoryKey', 'label',
+          'limitUsd', 'manualSpentUsd', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'categoryKey', 'label',
+          'limitUsd', 'manualSpentUsd', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == budgetId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.categoryKey in ['lodging', 'transport', 'aviation', 'dining', 'activities']
+        && data.label is string && data.label.size() >= 1 && data.label.size() <= 80
+        && data.limitUsd is number && data.limitUsd >= 1 && data.limitUsd <= 1000000
+        && data.manualSpentUsd is number && data.manualSpentUsd >= 0 && data.manualSpentUsd <= 1000000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTravelDocument(data, userId, docId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'docType', 'title', 'provider',
+          'referenceCode', 'city', 'validFrom', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'docType', 'title', 'provider',
+          'referenceCode', 'city', 'validFrom', 'validUntil',
+          'seatOrRoom', 'emergencyPhone', 'notes', 'privacyMasked',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == docId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.docType in ['boarding_pass', 'hotel_confirmation', 'hotel_key', 'attraction_ticket', 'transit_ticket', 'travel_insurance', 'passport_id', 'visa_entry']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.provider is string && data.provider.size() >= 1 && data.provider.size() <= 140
+        && data.referenceCode is string && data.referenceCode.size() >= 1 && data.referenceCode.size() <= 80
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.validFrom is string && data.validFrom.size() >= 1 && data.validFrom.size() <= 32
+        && (!data.keys().hasAny(['validUntil']) || (data.validUntil is string && data.validUntil.size() <= 32))
+        && (!data.keys().hasAny(['seatOrRoom']) || (data.seatOrRoom is string && data.seatOrRoom.size() <= 140))
+        && (!data.keys().hasAny(['emergencyPhone']) || (data.emergencyPhone is string && data.emergencyPhone.size() <= 40))
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 800))
+        && (!data.keys().hasAny(['privacyMasked']) || data.privacyMasked is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTripChecklist(data, userId, checklistId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'category', 'city',
+          'isReusable', 'items', 'timesReused', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'category', 'city',
+          'isReusable', 'items', 'timesReused', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == checklistId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category in ['packing', 'pre_flight', 'documents', 'health_safety', 'custom']
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.isReusable is bool
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
+        && data.items[0] is map
+        && data.items[0].keys().hasAll(['id', 'label', 'checked'])
+        && data.items[0].keys().hasOnly(['id', 'label', 'checked'])
+        && data.items[0].id is string && data.items[0].id.size() >= 1 && data.items[0].id.size() <= 64
+        && data.items[0].label is string && data.items[0].label.size() >= 1 && data.items[0].label.size() <= 160
+        && data.items[0].checked is bool
+        && data.timesReused is number && data.timesReused >= 0 && data.timesReused <= 10000
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 400))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSplitGroup(data, userId, groupId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'title', 'cityId', 'baseCurrency',
+          'memberNames', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'title', 'cityId', 'baseCurrency',
+          'memberNames', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == groupId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.baseCurrency is string && data.baseCurrency.size() >= 3 && data.baseCurrency.size() <= 8
+        && data.memberNames is list && data.memberNames.size() >= 1 && data.memberNames.size() <= 12
+        && data.memberNames[0] is string
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSplitExpense(data, userId, expenseId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'groupId', 'title', 'category',
+          'payerName', 'amount', 'currency', 'usdEquivalent',
+          'participantNames', 'settled', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'groupId', 'title', 'category',
+          'payerName', 'amount', 'currency', 'usdEquivalent',
+          'participantNames', 'settled', 'createdAt'
+        ])
+        && data.id is string && data.id == expenseId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.groupId is string && isValidId(data.groupId)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.category in ['meal', 'tickets', 'ride', 'lodging', 'shopping', 'other']
+        && data.payerName is string && data.payerName.size() >= 1 && data.payerName.size() <= 60
+        && data.amount is number && data.amount > 0 && data.amount <= 10000000
+        && data.currency is string && data.currency.size() >= 3 && data.currency.size() <= 8
+        && data.usdEquivalent is number && data.usdEquivalent > 0 && data.usdEquivalent <= 1000000
+        && data.participantNames is list && data.participantNames.size() >= 1 && data.participantNames.size() <= 12
+        && data.participantNames[0] is string
+        && data.settled is bool
+        && data.createdAt is timestamp;
+    }
+
+    function isValidTravelJournalEntry(data, userId, entryId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cityId', 'city', 'country', 'title',
+          'entryDate', 'sourceType', 'placeName', 'caption',
+          'photoPresetKey', 'rating', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cityId', 'city', 'country', 'title',
+          'entryDate', 'sourceType', 'placeName', 'caption', 'highlights',
+          'photoPresetKey', 'rating', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == entryId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.entryDate is string && data.entryDate.size() >= 4 && data.entryDate.size() <= 32
+        && data.sourceType in ['auto_visit', 'auto_booking', 'auto_route', 'auto_stamp', 'manual']
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 140
+        && data.caption is string && data.caption.size() >= 1 && data.caption.size() <= 800
+        && (!data.keys().hasAny(['highlights']) || (data.highlights is string && data.highlights.size() <= 300))
+        && data.photoPresetKey is string && data.photoPresetKey.size() >= 1 && data.photoPresetKey.size() <= 64
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPassportStamp(data, userId, stampId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cityId', 'city', 'country', 'catalogId',
+          'stampType', 'title', 'badgeName', 'earnedAtIso', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cityId', 'city', 'country', 'catalogId',
+          'stampType', 'title', 'badgeName', 'discountCode', 'earnedAtIso', 'createdAt'
+        ])
+        && data.id is string && data.id == stampId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.catalogId is string && isValidId(data.catalogId)
+        && data.stampType in ['landmark', 'dish', 'trail', 'quest']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.badgeName is string && data.badgeName.size() >= 1 && data.badgeName.size() <= 80
+        && (!data.keys().hasAny(['discountCode']) || (data.discountCode is string && data.discountCode.size() <= 40))
+        && data.earnedAtIso is string && data.earnedAtIso.size() >= 4 && data.earnedAtIso.size() <= 32
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuestProgress(data, userId, questId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'cityId', 'questId', 'questType',
+          'title', 'completed', 'pointsEarned', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'cityId', 'questId', 'questType',
+          'title', 'completed', 'answerGiven', 'photoNote',
+          'pointsEarned', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == questId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.questId is string && isValidId(data.questId)
+        && data.questType in ['riddle', 'photo', 'trivia']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.completed is bool
+        && (!data.keys().hasAny(['answerGiven']) || (data.answerGiven is string && data.answerGiven.size() <= 160))
+        && (!data.keys().hasAny(['photoNote']) || (data.photoNote is string && data.photoNote.size() <= 240))
+        && data.pointsEarned is number && data.pointsEarned >= 0 && data.pointsEarned <= 10000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPriceAlert(data, userId, alertId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'listingId', 'listingType', 'listingTitle',
+          'cityId', 'city', 'baselinePriceUsd', 'currentPriceUsd',
+          'targetPriceUsd', 'active', 'triggered', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'listingId', 'listingType', 'listingTitle',
+          'cityId', 'city', 'baselinePriceUsd', 'currentPriceUsd',
+          'targetPriceUsd', 'active', 'triggered', 'triggeredAtMs',
+          'dismissedAlert', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == alertId && isValidId(data.id)
+        && data.userId is string && data.userId == userId && isValidId(data.userId)
+        && data.listingId is string && isValidId(data.listingId)
+        && data.listingType in ['hotel', 'stay']
+        && data.listingTitle is string && data.listingTitle.size() >= 1 && data.listingTitle.size() <= 160
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.baselinePriceUsd is number && data.baselinePriceUsd > 0 && data.baselinePriceUsd <= 500000
+        && data.currentPriceUsd is number && data.currentPriceUsd > 0 && data.currentPriceUsd <= 500000
+        && data.targetPriceUsd is number && data.targetPriceUsd > 0 && data.targetPriceUsd <= 500000
+        && data.active is bool
+        && data.triggered is bool
+        && (!data.keys().hasAny(['triggeredAtMs']) || (data.triggeredAtMs is number && data.triggeredAtMs >= 0))
+        && (!data.keys().hasAny(['dismissedAlert']) || data.dismissedAlert is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWifiHotspot(data, spotId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'venueName', 'venueType', 'ssid', 'password', 'hasPassword',
+          'downloadMbps', 'uploadMbps', 'pingMs', 'lat', 'lng',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'venueName', 'venueType', 'ssid', 'password', 'hasPassword',
+          'downloadMbps', 'uploadMbps', 'pingMs', 'lat', 'lng', 'notes',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == spotId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.venueName is string && data.venueName.size() >= 1 && data.venueName.size() <= 140
+        && data.venueType in ['cafe', 'airport', 'library', 'hotel_lobby', 'coworking', 'public_square']
+        && data.ssid is string && data.ssid.size() >= 1 && data.ssid.size() <= 100
+        && data.password is string && data.password.size() <= 100
+        && data.hasPassword is bool
+        && data.downloadMbps is number && data.downloadMbps >= 0 && data.downloadMbps <= 10000
+        && data.uploadMbps is number && data.uploadMbps >= 0 && data.uploadMbps <= 10000
+        && data.pingMs is number && data.pingMs >= 1 && data.pingMs <= 5000
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && (!data.keys().hasAny(['notes']) || (data.notes is string && data.notes.size() <= 400))
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWifiSpeedReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'hotspotId', 'authorUid', 'cityId',
+          'downloadMbps', 'uploadMbps', 'pingMs', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'hotspotId', 'authorUid', 'cityId',
+          'downloadMbps', 'uploadMbps', 'pingMs', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.hotspotId is string && isValidId(data.hotspotId)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.downloadMbps is number && data.downloadMbps >= 0 && data.downloadMbps <= 10000
+        && data.uploadMbps is number && data.uploadMbps >= 0 && data.uploadMbps <= 10000
+        && data.pingMs is number && data.pingMs >= 1 && data.pingMs <= 5000
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCrowdAlert(data, alertId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'category', 'severity', 'placeName', 'headline',
+          'details', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'category', 'severity', 'placeName', 'headline',
+          'details', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == alertId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.category in ['queue', 'closure', 'weather', 'holiday', 'transit']
+        && data.severity in ['info', 'moderate', 'high']
+        && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 140
+        && data.headline is string && data.headline.size() >= 1 && data.headline.size() <= 160
+        && data.details is string && data.details.size() >= 1 && data.details.size() <= 600
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLocalEvent(data, eventId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city', 'country',
+          'eventType', 'title', 'description', 'meetingSpot', 'dateLabel',
+          'timeLabel', 'maxAttendees', 'isFree', 'soloSafeVerified',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'cityId', 'city', 'country',
+          'eventType', 'title', 'description', 'meetingSpot', 'dateLabel',
+          'timeLabel', 'maxAttendees', 'isFree', 'soloSafeVerified',
+          'visibility', 'createdAt', 'updatedAt'
+        ])
+        && data.id is string && data.id == eventId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.country is string && data.country.size() >= 1 && data.country.size() <= 80
+        && data.eventType in ['walking_tour', 'festival', 'solo_meetup', 'cultural']
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 140
+        && data.description is string && data.description.size() >= 1 && data.description.size() <= 800
+        && data.meetingSpot is string && data.meetingSpot.size() >= 1 && data.meetingSpot.size() <= 160
+        && data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 40
+        && data.timeLabel is string && data.timeLabel.size() >= 1 && data.timeLabel.size() <= 40
+        && data.maxAttendees is number && data.maxAttendees >= 2 && data.maxAttendees <= 500
+        && data.isFree is bool
+        && data.soloSafeVerified is bool
+        && data.visibility == 'public'
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLocalEventRsvp(data, eventId, rsvpUid) {
+      return data.keys().hasAll(['uid', 'eventId', 'displayName', 'visibility', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'eventId', 'displayName', 'visibility', 'createdAt'])
+        && data.uid is string && data.uid == rsvpUid && data.uid == request.auth.uid && isValidId(data.uid)
+        && data.eventId is string && data.eventId == eventId && isValidId(data.eventId)
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidWildlifeSighting(data, sightingId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'authorRole', 'cityId', 'city',
+          'species', 'locationZone', 'countObserved', 'notes', 'safetyTip',
+          'observedAtLabel', 'lat', 'lng', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'authorRole', 'cityId', 'city',
+          'species', 'locationZone', 'countObserved', 'notes', 'safetyTip',
+          'observedAtLabel', 'lat', 'lng', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == sightingId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.authorRole in ['ranger', 'guide', 'traveler']
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.species is string && data.species.size() >= 1 && data.species.size() <= 120
+        && data.locationZone is string && data.locationZone.size() >= 1 && data.locationZone.size() <= 140
+        && data.countObserved is number && data.countObserved >= 1 && data.countObserved <= 500
+        && data.notes is string && data.notes.size() <= 400
+        && data.safetyTip is string && data.safetyTip.size() <= 240
+        && data.observedAtLabel is string && data.observedAtLabel.size() >= 1 && data.observedAtLabel.size() <= 40
+        && data.lat is number && data.lat >= -90 && data.lat <= 90
+        && data.lng is number && data.lng >= -180 && data.lng <= 180
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    function isValidLivePriceReport(data, reportId) {
+      return data.keys().hasAll([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'category', 'itemName', 'paidUsd', 'localPriceLabel',
+          'verdict', 'notes', 'visibility', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'authorUid', 'authorName', 'cityId', 'city',
+          'category', 'itemName', 'paidUsd', 'localPriceLabel',
+          'verdict', 'notes', 'visibility', 'createdAt'
+        ])
+        && data.id is string && data.id == reportId && isValidId(data.id)
+        && data.authorUid is string && data.authorUid == request.auth.uid && isValidId(data.authorUid)
+        && data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 120
+        && data.cityId is string && data.cityId.size() >= 1 && data.cityId.size() <= 64
+        && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
+        && data.category in ['taxi', 'food', 'tour', 'souvenir', 'sim', 'ticket']
+        && data.itemName is string && data.itemName.size() >= 1 && data.itemName.size() <= 140
+        && data.paidUsd is number && data.paidUsd > 0 && data.paidUsd <= 100000
+        && data.localPriceLabel is string && data.localPriceLabel.size() >= 1 && data.localPriceLabel.size() <= 60
+        && data.verdict in ['fair', 'bargain', 'overcharged']
+        && data.notes is string && data.notes.size() <= 400
+        && data.visibility == 'public'
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow create: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId) && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Preferences & Security / Privacy Controls
+          incoming().diff(existing()).affectedKeys().hasOnly(['preferredLanguage', 'preferredTheme', 'currentCityId', 'displayName', 'photoURL', 'offlineModeEnabled', 'hideBalances', 'dailySpendLimitUsd', 'lowBalanceAlertUsd', 'appLockTimeout', 'lastKnownDeviceLabel', 'accessibilityPrefs', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['hideBalances', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['dailySpendLimitUsd', 'lowBalanceAlertUsd', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['appLockTimeout', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['lastKnownDeviceLabel', 'updatedAt']) ||
+          // Action: Accessibility Prefs Only or Data Ownership Reset
+          incoming().diff(existing()).affectedKeys().hasOnly(['accessibilityPrefs', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['referralCode', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['referredByCode', 'referralCreditsUsd', 'rewardsPoints', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'offlineModeEnabled', 'accessibilityPrefs', 'updatedAt']) ||
+          // Action: Update Wallet / Savings / Yield Balances
+          incoming().diff(existing()).affectedKeys().hasOnly(['walletBalanceUsd', 'savingsBalanceUsd', 'lastYieldClaimMs', 'rewardsPoints', 'updatedAt']) ||
+          // Action: Update Rewards Points & Optional Wallet Checkout
+          incoming().diff(existing()).affectedKeys().hasOnly(['rewardsPoints', 'walletBalanceUsd', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['rewardsPoints', 'updatedAt']) ||
+          // Action: Update Membership Subscription or $5/mo Hotels Insider Pass
+          incoming().diff(existing()).affectedKeys().hasOnly(['subscriptionTier', 'subscriptionBillingCycle', 'subscriptionExpiresAtMs', 'hotelInsiderExpiresAtMs', 'subscriptionAutoRenew', 'walletBalanceUsd', 'updatedAt'])
+        );
+
+      match /private/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidPrivateSecurity(incoming(), userId)
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidPrivateSecurity(incoming(), userId)
+          && incoming().uid == existing().uid
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'twoFactorEnabled', 'totpSecret', 'mpesaPhone', 'paypalEmail',
+            'upgradePayoutChannel', 'paymentPinEnabled', 'paymentPinHash',
+            'pinUpdatedAtMs', 'accountPasswordHash', 'passwordUpdatedAtMs',
+            'biometricEnabled', 'biometricCredentials', 'updatedAt'
+          ]);
+      }
+
+      match /bookings/{bookingId} {
+        allow get: if isValidId(userId) && isValidId(bookingId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(bookingId) && isOwner(userId)
+          && isValidBooking(incoming(), userId, bookingId)
+          && incoming().status == 'confirmed'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(bookingId)
+          && isValidBooking(incoming(), userId, bookingId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin() ||
+            (
+              isOwner(userId) && existing().status == 'confirmed'
+              && incoming().status == 'completed'
+              && incoming().escrowStatus == 'released'
+              && incoming().payoutStatus == 'paid'
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'checkedInAtMs', 'payoutStatus', 'escrowStatus', 'escrowReleasedAtMs', 'updatedAt'
+              ])
+            ) ||
+            (
+              isOwner(userId) && existing().status == 'confirmed'
+              && incoming().status == 'cancelled'
+              && (!incoming().keys().hasAny(['payoutStatus']) || incoming().payoutStatus == 'pending')
+              && (!incoming().keys().hasAny(['escrowStatus']) || incoming().escrowStatus in ['refunded', 'rebooked'])
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'status', 'refundedAtMs', 'escrowStatus', 'guaranteeClaimStatus', 'guaranteeNote', 'updatedAt'
+              ])
+            ) ||
+            (isOwner(userId) && existing().status == 'confirmed' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'checkedInAtMs', 'refundedAtMs', 'updatedAt'])) ||
+            (isOwner(userId) && existing().status in ['confirmed', 'completed'] && incoming().diff(existing()).affectedKeys().hasOnly(['partnerBehaviorRating', 'partnerBehaviorNote', 'updatedAt']))
+          );
+      }
+
+      match /transactions/{txId} {
+        allow get: if isValidId(userId) && isValidId(txId) && (isOwner(userId) || isAdmin());
+        allow list: if isOwner(userId) || isAdmin();
+        allow create: if isValidId(userId) && isValidId(txId) && isOwner(userId)
+          && isValidPlaceTransaction(incoming(), userId, txId)
+          && incoming().createdAt == request.time;
+      }
+
+      match /activities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+          && isValidTourActivity(incoming(), userId, activityId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(activityId) && isOwner(userId)
+          && isValidTourActivity(incoming(), userId, activityId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status != 'completed'
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'targetTimestampMs', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId);
+      }
+
+      match /messages/{messageId} {
+        allow get: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(messageId) && isOwner(userId)
+          && isValidTravelMessage(incoming(), userId, messageId)
+          && incoming().createdAt == request.time;
+        allow update: if isValidId(userId) && isValidId(messageId) && isOwner(userId)
+          && isValidTravelMessage(incoming(), userId, messageId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().threadId == existing().threadId
+          && incoming().counterpartName == existing().counterpartName
+          && incoming().counterpartRole == existing().counterpartRole
+          && incoming().city == existing().city
+          && incoming().phone == existing().phone
+          && incoming().sender == existing().sender
+          && incoming().body == existing().body
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['read']);
+        allow delete: if isValidId(userId) && isValidId(messageId) && isOwner(userId);
+      }
+
+      match /trip_plans/{planId} {
+        allow get: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(planId) && isOwner(userId)
+          && isValidTripPlan(incoming(), userId, planId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(planId) && isOwner(userId);
+      }
+
+      match /visited_places/{visitId} {
+        allow get: if isValidId(userId) && isValidId(visitId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(visitId) && isOwner(userId)
+          && isValidVisitedPlace(incoming(), userId, visitId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(visitId) && isOwner(userId)
+          && isValidVisitedPlace(incoming(), userId, visitId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'placeName', 'category', 'cityId', 'city', 'country',
+            'visitedDate', 'rating', 'reviewNote', 'wouldRecommend', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(visitId) && isOwner(userId);
+      }
+
+      match /budgets/{budgetId} {
+        allow get: if isValidId(userId) && isValidId(budgetId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(budgetId) && isOwner(userId)
+          && isValidTripBudget(incoming(), userId, budgetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(budgetId) && isOwner(userId)
+          && isValidTripBudget(incoming(), userId, budgetId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().categoryKey == existing().categoryKey
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'label', 'limitUsd', 'manualSpentUsd', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(budgetId) && isOwner(userId);
+      }
+
+      match /travel_documents/{docId} {
+        allow get: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidTravelDocument(incoming(), userId, docId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(docId) && isOwner(userId)
+          && isValidTravelDocument(incoming(), userId, docId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'docType', 'title', 'provider', 'referenceCode', 'city',
+            'validFrom', 'validUntil', 'seatOrRoom', 'emergencyPhone',
+            'notes', 'privacyMasked', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(docId) && isOwner(userId);
+      }
+
+      match /trip_checklists/{checklistId} {
+        allow get: if isValidId(userId) && isValidId(checklistId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(checklistId) && isOwner(userId)
+          && isValidTripChecklist(incoming(), userId, checklistId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(checklistId) && isOwner(userId)
+          && isValidTripChecklist(incoming(), userId, checklistId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'category', 'city', 'isReusable', 'items', 'timesReused', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(checklistId) && isOwner(userId);
+      }
+
+      match /split_groups/{groupId} {
+        allow get: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(groupId) && isOwner(userId)
+          && isValidSplitGroup(incoming(), userId, groupId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(groupId) && isOwner(userId)
+          && isValidSplitGroup(incoming(), userId, groupId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'cityId', 'baseCurrency', 'memberNames', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(groupId) && isOwner(userId);
+      }
+
+      match /split_expenses/{expenseId} {
+        allow get: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(expenseId) && isOwner(userId)
+          && isValidSplitExpense(incoming(), userId, expenseId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId)/split_groups/$(incoming().groupId));
+        allow update: if isValidId(userId) && isValidId(expenseId) && isOwner(userId)
+          && isValidSplitExpense(incoming(), userId, expenseId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().groupId == existing().groupId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['settled']);
+        allow delete: if isValidId(userId) && isValidId(expenseId) && isOwner(userId);
+      }
+
+      match /journal_entries/{entryId} {
+        allow get: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(entryId) && isOwner(userId)
+          && isValidTravelJournalEntry(incoming(), userId, entryId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(entryId) && isOwner(userId)
+          && isValidTravelJournalEntry(incoming(), userId, entryId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'caption', 'highlights', 'photoPresetKey', 'rating', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(entryId) && isOwner(userId);
+      }
+
+      match /passport_stamps/{stampId} {
+        allow get: if isValidId(userId) && isValidId(stampId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(stampId) && isOwner(userId)
+          && isValidPassportStamp(incoming(), userId, stampId)
+          && incoming().createdAt == request.time;
+        allow delete: if isValidId(userId) && isValidId(stampId) && isOwner(userId);
+      }
+
+      match /quest_progress/{questId} {
+        allow get: if isValidId(userId) && isValidId(questId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(questId) && isOwner(userId)
+          && isValidQuestProgress(incoming(), userId, questId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(questId) && isOwner(userId)
+          && isValidQuestProgress(incoming(), userId, questId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().questId == existing().questId
+          && incoming().questType == existing().questType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['completed', 'answerGiven', 'photoNote', 'pointsEarned', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(questId) && isOwner(userId);
+      }
+
+      match /price_alerts/{alertId} {
+        allow get: if isValidId(userId) && isValidId(alertId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) && isValidId(alertId) && isOwner(userId)
+          && isValidPriceAlert(incoming(), userId, alertId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId) && isValidId(alertId) && isOwner(userId)
+          && isValidPriceAlert(incoming(), userId, alertId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().listingId == existing().listingId
+          && incoming().listingType == existing().listingType
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'currentPriceUsd', 'targetPriceUsd', 'active', 'triggered',
+            'triggeredAtMs', 'dismissedAlert', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(alertId) && isOwner(userId);
+      }
+    }
+
+    match /admin_commissions/{commissionId} {
+      allow get: if isValidId(commissionId) && (isAdmin() || (isVerifiedUser() && resource.data.payerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.payerUid == request.auth.uid);
+      allow create: if isValidId(commissionId) && isVerifiedUser()
+        && isValidAdminCommission(incoming(), commissionId)
+        && incoming().status == 'credited'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(commissionId)
+        && incoming().keys().hasAll(['id', 'sourceType', 'sourceSite', 'bookingTitle', 'payerUid', 'grossAmountUsd', 'commissionUsd', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'sourceType', 'sourceSite', 'bookingTitle', 'payerUid', 'grossAmountUsd', 'commissionUsd', 'status', 'commissionCategory', 'partnerId', 'bookingId', 'createdAt'])
+        && incoming().id == existing().id
+        && incoming().payerUid == existing().payerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && (
+          (isAdmin() && incoming().status in ['credited', 'settled', 'reversed']) ||
+          (isVerifiedUser() && existing().payerUid == request.auth.uid && existing().status == 'credited' && incoming().status == 'reversed')
+        );
+    }
+
+    match /mpesa_withdrawals/{withdrawalId} {
+      allow get: if isValidId(withdrawalId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(withdrawalId) && isAdmin()
+        && isValidMpesaWithdrawal(incoming(), withdrawalId)
+        && incoming().createdAt == request.time;
+    }
+
+    match /paypal_payouts/{payoutId} {
+      allow get: if isValidId(payoutId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(payoutId) && isAdmin()
+        && isValidPayPalPayout(incoming(), payoutId)
+        && incoming().createdAt == request.time;
+    }
+
+    match /community_posts/{postId} {
+      allow get: if isValidId(postId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(postId) && isVerifiedUser()
+        && isValidCommunityPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(postId) && isVerifiedUser()
+        && isValidCommunityPost(incoming(), postId)
+        && existing().authorUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['topic', 'title', 'body', 'meetupSpot', 'hideExactLocation', 'updatedAt']);
+      allow delete: if isValidId(postId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /replies/{replyId} {
+        allow get: if isValidId(postId) && isValidId(replyId) && isVerifiedUser() && existing().visibility == 'public';
+        allow list: if isValidId(postId) && isVerifiedUser() && resource.data.visibility == 'public';
+        allow create: if isValidId(postId) && isValidId(replyId) && isVerifiedUser()
+          && isValidCommunityReply(incoming(), postId, replyId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/community_posts/$(postId));
+        allow delete: if isValidId(postId) && isValidId(replyId) && isVerifiedUser()
+          && (existing().authorUid == request.auth.uid || isAdmin());
+      }
+
+      match /likes/{likerUid} {
+        allow get: if isValidId(postId) && isValidId(likerUid) && isVerifiedUser() && existing().visibility == 'public';
+        allow list: if isValidId(postId) && isVerifiedUser() && resource.data.visibility == 'public';
+        allow create: if isValidId(postId) && isValidId(likerUid) && isOwner(likerUid)
+          && isValidCommunityLike(incoming(), postId, likerUid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/community_posts/$(postId));
+        allow delete: if isValidId(postId) && isValidId(likerUid) && isOwner(likerUid);
+      }
+    }
+
+    match /{path=**}/replies/{replyId} {
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+    }
+
+    match /{path=**}/likes/{likerUid} {
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+    }
+
+    match /lounge_messages/{msgId} {
+      allow get: if isValidId(msgId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(msgId) && isVerifiedUser()
+        && isValidLoungeMessage(incoming(), msgId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(msgId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /business_profiles/{businessId} {
+      allow get: if isValidId(businessId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(businessId) && isVerifiedUser()
+        && isValidBusinessProfile(incoming(), businessId)
+        && incoming().ownerUid == request.auth.uid
+        && (!incoming().keys().hasAny(['verificationStatus']) || incoming().verificationStatus == 'pending')
+        && (!incoming().keys().hasAny(['payoutStatus']) || incoming().payoutStatus == 'pending')
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(businessId) && isVerifiedUser()
+        && isValidBusinessProfile(incoming(), businessId)
+        && incoming().id == existing().id
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'verificationStatus', 'payoutStatus', 'customCommissionRate',
+              'rating', 'reviewCount', 'updatedAt'
+            ])
+          ) ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'companyName', 'category', 'cityId', 'city', 'country',
+              'tagline', 'description', 'contactEmail', 'contactPhone',
+              'websiteUrl', 'coverImageKey', 'ownerName',
+              'listingPriceUsd', 'availabilityOpen', 'communityTourismBadge',
+              'communityGivebackNote', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isValidId(businessId) && isVerifiedUser()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /business_posts/{postId} {
+      allow get: if isValidId(postId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(postId) && isVerifiedUser()
+        && isValidBusinessPost(incoming(), postId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && exists(/databases/$(database)/documents/business_profiles/$(incoming().businessId))
+        && get(/databases/$(database)/documents/business_profiles/$(incoming().businessId)).data.ownerUid == request.auth.uid;
+      allow update: if isValidId(postId) && isVerifiedUser()
+        && isValidBusinessPost(incoming(), postId)
+        && existing().ownerUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().businessId == existing().businessId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'postKind', 'title', 'body', 'promoCode', 'offerPriceUsd',
+          'ctaLabel', 'imageKey', 'adStatus', 'sponsoredTier', 'updatedAt'
+        ]);
+      allow delete: if isValidId(postId) && isVerifiedUser()
+        && (existing().ownerUid == request.auth.uid || isAdmin());
+
+      match /comments/{commentId} {
+        allow get: if isValidId(postId) && isValidId(commentId) && isVerifiedUser() && existing().visibility == 'public';
+        allow list: if isValidId(postId) && isVerifiedUser() && resource.data.visibility == 'public';
+        allow create: if isValidId(postId) && isValidId(commentId) && isVerifiedUser()
+          && isValidBusinessComment(incoming(), postId, commentId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/business_posts/$(postId))
+          && incoming().businessId == get(/databases/$(database)/documents/business_posts/$(postId)).data.businessId
+          && incoming().ownerUid == get(/databases/$(database)/documents/business_posts/$(postId)).data.ownerUid
+          && (
+            incoming().authorRole != 'owner' ||
+            get(/databases/$(database)/documents/business_posts/$(postId)).data.ownerUid == request.auth.uid
+          );
+        allow delete: if isValidId(postId) && isValidId(commentId) && isVerifiedUser()
+          && (
+            existing().authorUid == request.auth.uid ||
+            existing().ownerUid == request.auth.uid ||
+            isAdmin()
+          );
+      }
+    }
+
+    match /{path=**}/comments/{commentId} {
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+    }
+
+    match /wifi_hotspots/{spotId} {
+      allow get: if isValidId(spotId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(spotId) && isVerifiedUser()
+        && isValidWifiHotspot(incoming(), spotId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(spotId) && isVerifiedUser()
+        && isValidWifiHotspot(incoming(), spotId)
+        && existing().authorUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['ssid', 'password', 'hasPassword', 'downloadMbps', 'uploadMbps', 'pingMs', 'notes', 'updatedAt']);
+      allow delete: if isValidId(spotId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /wifi_speed_reports/{reportId} {
+      allow get: if isValidId(reportId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && isValidWifiSpeedReport(incoming(), reportId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(reportId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /crowd_alerts/{alertId} {
+      allow get: if isValidId(alertId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(alertId) && isVerifiedUser()
+        && isValidCrowdAlert(incoming(), alertId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(alertId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /local_events/{eventId} {
+      allow get: if isValidId(eventId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(eventId) && isVerifiedUser()
+        && isValidLocalEvent(incoming(), eventId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(eventId) && isVerifiedUser()
+        && isValidLocalEvent(incoming(), eventId)
+        && existing().authorUid == request.auth.uid
+        && incoming().id == existing().id
+        && incoming().authorUid == existing().authorUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'meetingSpot', 'dateLabel', 'timeLabel', 'maxAttendees', 'updatedAt']);
+      allow delete: if isValidId(eventId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+
+      match /rsvps/{rsvpUid} {
+        allow get: if isValidId(eventId) && isValidId(rsvpUid) && isVerifiedUser() && existing().visibility == 'public';
+        allow list: if isValidId(eventId) && isVerifiedUser() && resource.data.visibility == 'public';
+        allow create: if isValidId(eventId) && isValidId(rsvpUid) && isOwner(rsvpUid)
+          && isValidLocalEventRsvp(incoming(), eventId, rsvpUid)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/local_events/$(eventId));
+        allow delete: if isValidId(eventId) && isValidId(rsvpUid) && isOwner(rsvpUid);
+      }
+    }
+
+    match /{path=**}/rsvps/{rsvpUid} {
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+    }
+
+    match /wildlife_sightings/{sightingId} {
+      allow get: if isValidId(sightingId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(sightingId) && isVerifiedUser()
+        && isValidWildlifeSighting(incoming(), sightingId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(sightingId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /price_reports/{reportId} {
+      allow get: if isValidId(reportId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && isValidLivePriceReport(incoming(), reportId)
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(reportId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /community_stories/{storyId} {
+      allow get: if isValidId(storyId) && isVerifiedUser() && existing().visibility == 'public';
+      allow list: if isVerifiedUser() && resource.data.visibility == 'public';
+      allow create: if isValidId(storyId) && isVerifiedUser()
+        && incoming().keys().hasAll(['id', 'authorUid', 'authorName', 'cityId', 'city', 'caption', 'gradientKey', 'expiresAtMs', 'visibility', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'authorUid', 'authorName', 'authorPhotoURL', 'cityId', 'city', 'caption', 'badgeText', 'gradientKey', 'expiresAtMs', 'visibility', 'createdAt'])
+        && incoming().id is string && incoming().id == storyId && isValidId(incoming().id)
+        && incoming().authorUid is string && incoming().authorUid == request.auth.uid && isValidId(incoming().authorUid)
+        && incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 120
+        && (!incoming().keys().hasAny(['authorPhotoURL']) || (incoming().authorPhotoURL is string && incoming().authorPhotoURL.size() <= 500))
+        && incoming().cityId is string && incoming().cityId.size() >= 1 && incoming().cityId.size() <= 64
+        && incoming().city is string && incoming().city.size() >= 1 && incoming().city.size() <= 80
+        && incoming().caption is string && incoming().caption.size() >= 1 && incoming().caption.size() <= 200
+        && (!incoming().keys().hasAny(['badgeText']) || (incoming().badgeText is string && incoming().badgeText.size() <= 32))
+        && incoming().gradientKey in ['sunset', 'emerald', 'midnight', 'amber', 'ocean']
+        && incoming().expiresAtMs is number && incoming().expiresAtMs > 0
+        && incoming().visibility == 'public'
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(storyId) && isVerifiedUser()
+        && (existing().authorUid == request.auth.uid || isAdmin());
+    }
+
+    match /moderation_reports/{reportId} {
+      allow get: if isValidId(reportId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(reportId) && isVerifiedUser()
+        && incoming().keys().hasAll(['id', 'reporterUid', 'reporterName', 'targetType', 'targetId', 'targetAuthorUid', 'targetAuthorName', 'reason', 'status', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'reporterUid', 'reporterName', 'targetType', 'targetId', 'targetAuthorUid', 'targetAuthorName', 'reason', 'status', 'createdAt'])
+        && incoming().id is string && incoming().id == reportId && isValidId(incoming().id)
+        && incoming().reporterUid is string && incoming().reporterUid == request.auth.uid && isValidId(incoming().reporterUid)
+        && incoming().reporterName is string && incoming().reporterName.size() >= 1 && incoming().reporterName.size() <= 120
+        && incoming().targetType in ['community_post', 'user_account']
+        && incoming().targetId is string && isValidId(incoming().targetId)
+        && incoming().targetAuthorUid is string && isValidId(incoming().targetAuthorUid)
+        && incoming().targetAuthorName is string && incoming().targetAuthorName.size() >= 1 && incoming().targetAuthorName.size() <= 120
+        && incoming().reason is string && incoming().reason.size() >= 1 && incoming().reason.size() <= 240
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(reportId) && isAdmin()
+        && incoming().id == existing().id
+        && incoming().reporterUid == existing().reporterUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        && incoming().status in ['open', 'resolved', 'dismissed'];
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    match /owner_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(logId) && isAdmin()
+        && incoming().keys().hasAll(['id', 'adminUid', 'actionType', 'summary', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'adminUid', 'actionType', 'summary', 'targetId', 'deviceLabel', 'createdAt'])
+        && incoming().id is string && incoming().id == logId && isValidId(incoming().id)
+        && incoming().adminUid is string && incoming().adminUid == request.auth.uid && isValidId(incoming().adminUid)
+        && incoming().actionType in ['payout', 'partner_verify', 'moderation', 'feature_switch', 'security_alert', 'config_change']
+        && incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 300
+        && (!incoming().keys().hasAny(['targetId']) || (incoming().targetId is string && incoming().targetId.size() <= 128))
+        && (!incoming().keys().hasAny(['deviceLabel']) || (incoming().deviceLabel is string && incoming().deviceLabel.size() <= 160))
+        && incoming().createdAt == request.time;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /owner_earnings/{entryId} {
+      allow get: if isValidId(entryId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(entryId) && isAdmin()
+        && incoming().keys().hasAll(['id', 'adminUid', 'source', 'status', 'paymentMethod', 'originalCurrency', 'originalAmount', 'grossUsd', 'netUsd', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'adminUid', 'source', 'status', 'paymentMethod', 'originalCurrency', 'originalAmount', 'grossUsd', 'gatewayFeeUsd', 'netUsd', 'country', 'referenceCode', 'adCampaignId', 'createdAt'])
+        && incoming().id == entryId && isValidId(incoming().id)
+        && incoming().adminUid == request.auth.uid && isValidId(incoming().adminUid)
+        && incoming().source in ['booking_commission', 'member_subscription', 'video_panel_ad', 'market_sales_commission', 'tip', 'featured_listing', 'pay_in_chat_booking', 'custom_other']
+        && incoming().status in ['confirmed', 'pending', 'failed', 'refunded']
+        && incoming().paymentMethod in ['mpesa', 'card', 'paypal', 'wallet', 'bank']
+        && incoming().originalCurrency is string && incoming().originalCurrency.size() >= 3 && incoming().originalCurrency.size() <= 8
+        && incoming().originalAmount is number && incoming().originalAmount > 0 && incoming().originalAmount <= 50000000
+        && incoming().grossUsd is number && incoming().grossUsd >= 0 && incoming().grossUsd <= 10000000
+        && incoming().netUsd is number && incoming().netUsd >= 0 && incoming().netUsd <= 10000000
+        && (!incoming().keys().hasAny(['adCampaignId']) || (incoming().adCampaignId is string && isValidId(incoming().adCampaignId)))
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(entryId) && isAdmin()
+        && incoming().id == existing().id
+        && incoming().adminUid == existing().adminUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'netUsd'])
+        && incoming().status in ['confirmed', 'pending', 'failed', 'refunded'];
+      allow delete: if isValidId(entryId) && isAdmin();
+    }
+
+    match /owner_dashboard_prefs/{adminUid} {
+      allow get: if isValidId(adminUid) && isAdmin() && isOwner(adminUid);
+      allow list: if isAdmin();
+      allow create: if isValidId(adminUid) && isAdmin() && isOwner(adminUid)
+        && incoming().keys().hasAll(['id', 'adminUid', 'monthlyGoalUsd', 'yearlyGoalUsd', 'displayCurrency', 'updatedAt'])
+        && incoming().keys().hasOnly(['id', 'adminUid', 'monthlyGoalUsd', 'yearlyGoalUsd', 'displayCurrency', 'accentColor', 'updatedAt'])
+        && incoming().id == adminUid
+        && incoming().adminUid == request.auth.uid
+        && incoming().monthlyGoalUsd is number && incoming().monthlyGoalUsd > 0 && incoming().monthlyGoalUsd <= 10000000
+        && incoming().yearlyGoalUsd is number && incoming().yearlyGoalUsd > 0 && incoming().yearlyGoalUsd <= 100000000
+        && incoming().displayCurrency is string && incoming().displayCurrency.size() >= 3 && incoming().displayCurrency.size() <= 8
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(adminUid) && isAdmin() && isOwner(adminUid)
+        && incoming().id == existing().id
+        && incoming().adminUid == existing().adminUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['monthlyGoalUsd', 'yearlyGoalUsd', 'displayCurrency', 'accentColor', 'updatedAt']);
+      allow delete: if isValidId(adminUid) && isAdmin() && isOwner(adminUid);
+    }
+
+    match /owner_financial_notifications/{notifId} {
+      allow get: if isValidId(notifId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(notifId) && isAdmin()
+        && incoming().keys().hasAll(['id', 'adminUid', 'triggerType', 'title', 'message', 'read', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'adminUid', 'triggerType', 'title', 'message', 'read', 'createdAt'])
+        && incoming().id == notifId && isValidId(incoming().id)
+        && incoming().adminUid == request.auth.uid && isValidId(incoming().adminUid)
+        && incoming().triggerType in ['payment_failed', 'refund_processed', 'partner_payout_due', 'withdrawal_completed', 'unusual_transaction', 'ad_payment_received']
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 160
+        && incoming().message is string && incoming().message.size() >= 1 && incoming().message.size() <= 400
+        && incoming().read is bool
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(notifId) && isAdmin()
+        && incoming().id == existing().id
+        && incoming().adminUid == existing().adminUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['read'])
+        && incoming().read is bool;
+      allow delete: if isValidId(notifId) && isAdmin();
+    }
+
+    match /video_panel_ads/{adId} {
+      allow get: if isValidId(adId) && isVerifiedUser() && (existing().visibility == 'public' || existing().partnerUid == request.auth.uid || isAdmin());
+      allow list: if isVerifiedUser() && (resource.data.visibility == 'public' || isAdmin());
+      allow create: if isValidId(adId) && isVerifiedUser()
+        && incoming().keys().hasAll(['id', 'partnerUid', 'partnerName', 'title', 'city', 'country', 'budgetUsd', 'status', 'visibility', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'partnerUid', 'partnerName', 'title', 'city', 'country', 'budgetUsd', 'impressions', 'clicks', 'videoUrl', 'status', 'visibility', 'createdAt'])
+        && incoming().id == adId && isValidId(incoming().id)
+        && incoming().partnerUid == request.auth.uid && isValidId(incoming().partnerUid)
+        && incoming().partnerName is string && incoming().partnerName.size() >= 1 && incoming().partnerName.size() <= 120
+        && incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140
+        && incoming().city is string && incoming().city.size() >= 1 && incoming().city.size() <= 80
+        && incoming().country is string && incoming().country.size() >= 1 && incoming().country.size() <= 80
+        && incoming().budgetUsd is number && incoming().budgetUsd >= 5 && incoming().budgetUsd <= 500000
+        && (!incoming().keys().hasAny(['impressions']) || (incoming().impressions is number && incoming().impressions >= 0 && incoming().impressions <= 100000000))
+        && (!incoming().keys().hasAny(['clicks']) || (incoming().clicks is number && incoming().clicks >= 0 && incoming().clicks <= 100000000))
+        && (!incoming().keys().hasAny(['videoUrl']) || (incoming().videoUrl is string && incoming().videoUrl.size() <= 240))
+        && incoming().status in ['active', 'paused', 'pending', 'completed']
+        && incoming().visibility == 'public'
+        && incoming().createdAt == request.time;
+      allow update: if isValidId(adId) && isVerifiedUser()
+        && (existing().partnerUid == request.auth.uid || isAdmin())
+        && incoming().id == existing().id
+        && incoming().partnerUid == existing().partnerUid
+        && incoming().visibility == existing().visibility
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'videoUrl'])
+        && (!incoming().keys().hasAny(['videoUrl']) || (incoming().videoUrl is string && incoming().videoUrl.size() <= 240))
+        && incoming().status in ['active', 'paused', 'pending', 'completed'];
+      allow delete: if isValidId(adId) && isVerifiedUser() && (existing().partnerUid == request.auth.uid || isAdmin());
+    }
+  }
+}

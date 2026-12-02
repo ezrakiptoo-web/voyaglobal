@@ -1,0 +1,90 @@
+{
+  "id": "santorini",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Greece",
+  "countryCode": "GR",
+  "region": "Cyclades",
+  "city": "Santorini",
+  "timezone": "Europe/Athens",
+  "currencyCode": "EUR",
+  "coordinates": {
+    "lat": 36.3932,
+    "lng": 25.4615
+  },
+  "airportIata": "JTR",
+  "airportName": "Santorini National Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    5,
+    6,
+    9,
+    10
+  ],
+  "bestSeason": "May – June & September – October",
+  "overview": "Volcanic Cycladic island perched atop an Aegean caldera with whitewashed cliffside suites and Bronze Age excavations.",
+  "knownFor": "Caldera cliff hike from Fira to Oia, Akrotiri ruins, and Assyrtiko volcanic wines.",
+  "highlights": [
+    "Fira to Oia Caldera Trail",
+    "Akrotiri Excavations",
+    "Red & Perissa Volcanic Beaches",
+    "Amoudi Bay Seafood"
+  ],
+  "topPlaces": [
+    {
+      "id": "santorini-poi-1",
+      "name": "Akrotiri Archaeological Site",
+      "categoryLabel": "Ancient Minoan City",
+      "description": "Preserved Bronze Age settlement under bioclimatic roof.",
+      "hours": "08:00 - 19:00",
+      "phone": "+30 2286 081 939",
+      "coordinates": {
+        "lat": 36.3517,
+        "lng": 25.4034
+      },
+      "avgCostUsd": 14
+    },
+    {
+      "id": "santorini-poi-2",
+      "name": "Oia Byzantine Castle Overlook",
+      "categoryLabel": "Scenic Viewpoint",
+      "description": "Iconic blue-domed caldera cliffside walk.",
+      "hours": "24 Hours",
+      "phone": "+30 2286 071 000",
+      "coordinates": {
+        "lat": 36.4611,
+        "lng": 25.3731
+      },
+      "avgCostUsd": 0
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Pyrgos Village Bell Tower",
+      "area": "Central Island",
+      "whyGo": "Quiet medieval hillside labyrinth with 360-degree caldera views.",
+      "bestTime": "17:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Santorini Fava & Tomato Keftedes",
+      "description": "Sun-dried yellow split pea purée and cherry-tomato fritters.",
+      "avgPriceUsd": 14
+    }
+  ],
+  "safetyNotes": "Respect pedestrian-only roofs in Oia; do not climb private cave-house domes.",
+  "localEtiquette": "Walk or take sea taxis rather than riding donkeys up steep Fira stairs.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 120,
+    "midHotelNight": 310,
+    "streetMeal": 12,
+    "airportTransfer": 34,
+    "dayPass": 18
+  },
+  "photoKey": "hotel_resort",
+  "photoCaption": "Aegean volcanic caldera overlooking white Cycladic cliffs"
+}

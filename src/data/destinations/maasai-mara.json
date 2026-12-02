@@ -1,0 +1,107 @@
+{
+  "id": "maasai-mara",
+  "status": "live",
+  "continent": "Africa",
+  "country": "Kenya",
+  "countryCode": "KE",
+  "region": "Rift Valley",
+  "city": "Maasai Mara",
+  "timezone": "Africa/Nairobi",
+  "currencyCode": "KES",
+  "coordinates": {
+    "lat": -1.4061,
+    "lng": 35.1432
+  },
+  "airportIata": "MRE",
+  "airportName": "Keekorok & Mara Serena Airstrips",
+  "discoveryTags": [
+    "featured_home",
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9,
+    10,
+    1,
+    2
+  ],
+  "bestSeason": "July – October (Great Migration)",
+  "overview": "Endless golden grasslands of southwestern Kenya hosting the Great Wildebeest Migration and community-owned wildlife conservancies.",
+  "knownFor": "Big Five dawn balloon safaris, Mara River crossings, and Maasai-stewarded private conservancies.",
+  "highlights": [
+    "Mara River Crossing Points",
+    "Sunrise Hot Air Balloon Safari",
+    "Olare Motorogi Conservancy",
+    "Maasai Cultural Manyattas"
+  ],
+  "topPlaces": [
+    {
+      "id": "maasai-mara-poi-1",
+      "name": "Mara Triangle Reserve",
+      "categoryLabel": "National Reserve",
+      "description": "Scenic Oloololo Escarpment overlooking river crossings.",
+      "hours": "06:30 - 18:00",
+      "phone": "+254 714 555 201",
+      "coordinates": {
+        "lat": -1.4667,
+        "lng": 34.9667
+      },
+      "avgCostUsd": 100
+    },
+    {
+      "id": "maasai-mara-poi-2",
+      "name": "Olare Motorogi Conservancy",
+      "categoryLabel": "Conservancy",
+      "description": "Low-density big cat tracking and night game drives.",
+      "hours": "24 Hours (Guests)",
+      "phone": "+254 722 800 310",
+      "coordinates": {
+        "lat": -1.3667,
+        "lng": 35.2011
+      },
+      "avgCostUsd": 130
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Oloololo Escarpment Rim",
+      "area": "Western Mara",
+      "whyGo": "Panoramic sunset overlook above the entire savannah basin.",
+      "bestTime": "17:15"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Bush Breakfast & Chilled Mango",
+      "description": "Freshly baked sourdough and Kenyan tea under acacia shade.",
+      "avgPriceUsd": 18
+    }
+  ],
+  "safetyNotes": "Never exit safari Land Cruisers without guide clearance; observe 25m wildlife distance rules.",
+  "localEtiquette": "Always ask permission before photographing Maasai elders or homesteads.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 110,
+    "midHotelNight": 295,
+    "streetMeal": 14,
+    "airportTransfer": 45,
+    "dayPass": 100
+  },
+  "photoKey": "safari_villa",
+  "photoCaption": "Acacia plains across Maasai Mara Reserve",
+  "festivals": [
+    {
+      "id": "ev-mara-migration",
+      "title": "Peak Mara River Crossing Season",
+      "monthLabel": "August",
+      "datesLabel": "Jul 15 – Oct 15",
+      "crowdLevel": "Peak",
+      "priceImpactPct": 38,
+      "summary": "Peak migration camps book 3–6 months in advance.",
+      "cityId": "maasai-mara",
+      "countryCode": "KE"
+    }
+  ]
+}

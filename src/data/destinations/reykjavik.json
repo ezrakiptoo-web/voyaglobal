@@ -1,0 +1,92 @@
+{
+  "id": "reykjavik",
+  "status": "live",
+  "continent": "Europe",
+  "country": "Iceland",
+  "countryCode": "IS",
+  "region": "Capital Region",
+  "city": "Reykjavik",
+  "timezone": "Atlantic/Reykjavik",
+  "currencyCode": "ISK",
+  "coordinates": {
+    "lat": 64.1466,
+    "lng": -21.9426
+  },
+  "airportIata": "KEF",
+  "airportName": "Keflavík International Airport",
+  "discoveryTags": [
+    "trending",
+    "hidden_gem"
+  ],
+  "bestMonths": [
+    6,
+    7,
+    8,
+    9,
+    2,
+    3
+  ],
+  "bestSeason": "June – August (Midnight Sun) & Sep – Mar (Aurora)",
+  "overview": "Geothermal Nordic capital fueled by renewable energy, gateway to black-sand glaciers, waterfalls, and Northern Lights.",
+  "knownFor": "Hallgrímskirkja, Sky Lagoon geothermal pools, Golden Circle geysers, and Aurora skies.",
+  "highlights": [
+    "Hallgrímskirkja Tower",
+    "Sky Lagoon & Neighborhood Baths",
+    "Golden Circle Day Loop",
+    "Perlan Ice Cave Exhibit"
+  ],
+  "topPlaces": [
+    {
+      "id": "reykjavik-poi-1",
+      "name": "Hallgrímskirkja",
+      "categoryLabel": "Architectural Landmark",
+      "description": "Basalt-column inspired cathedral towering above Rainbow Street.",
+      "hours": "09:00 - 17:00",
+      "phone": "+354 510 1000",
+      "coordinates": {
+        "lat": 64.1417,
+        "lng": -21.9266
+      },
+      "avgCostUsd": 10
+    },
+    {
+      "id": "reykjavik-poi-2",
+      "name": "Sky Lagoon Geothermal Spa",
+      "categoryLabel": "Geothermal Wellness",
+      "description": "Oceanfront infinity mineral pool carved into lava cliff.",
+      "hours": "09:00 - 22:00",
+      "phone": "+354 527 6800",
+      "coordinates": {
+        "lat": 64.1157,
+        "lng": -21.9437
+      },
+      "avgCostUsd": 78
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Grótta Lighthouse Tidal Path",
+      "area": "Seltjarnarnes",
+      "whyGo": "10-minute drive from downtown for clear Northern Lights horizons.",
+      "bestTime": "22:30"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Icelandic Lamb Soup (Kjötsúpa) & Rye Bread",
+      "description": "Hearty root-vegetable broth served with geothermal-baked rúgbrauð.",
+      "avgPriceUsd": 18
+    }
+  ],
+  "safetyNotes": "Check road.is and safetravel.is daily for sudden Arctic wind advisories.",
+  "localEtiquette": "Thorough naked shower without swimwear is mandatory before entering all pools.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 145,
+    "midHotelNight": 295,
+    "streetMeal": 19,
+    "airportTransfer": 34,
+    "dayPass": 78
+  },
+  "photoKey": "hotel_suite",
+  "photoCaption": "Geothermal steam rising beneath volcanic Nordic peaks"
+}

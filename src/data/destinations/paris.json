@@ -1,0 +1,91 @@
+{
+  "id": "paris",
+  "status": "live",
+  "continent": "Europe",
+  "country": "France",
+  "countryCode": "FR",
+  "region": "Île-de-France",
+  "city": "Paris",
+  "timezone": "Europe/Paris",
+  "currencyCode": "EUR",
+  "coordinates": {
+    "lat": 48.8566,
+    "lng": 2.3522
+  },
+  "airportIata": "CDG",
+  "airportName": "Paris Charles de Gaulle Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    4,
+    5,
+    6,
+    9,
+    10
+  ],
+  "bestSeason": "April – June & September – October",
+  "overview": "City of Light pairing Haussmannian boulevards, Impressionist ateliers, riverfront bookstalls, and neighborhood boulangeries.",
+  "knownFor": "Louvre, Eiffel Tower, Musée d’Orsay, and artisan pâtisserie craftsmanship.",
+  "highlights": [
+    "Musée du Louvre",
+    "Eiffel Tower & Trocadéro",
+    "Le Marais & Place des Vosges",
+    "Montmartre Sacré-Cœur"
+  ],
+  "topPlaces": [
+    {
+      "id": "paris-poi-1",
+      "name": "Musée du Louvre",
+      "categoryLabel": "Museum",
+      "description": "Timed-entry masterpiece wings spanning antiquity to Renaissance.",
+      "hours": "09:00 - 18:00",
+      "phone": "+33 1 40 20 53 17",
+      "coordinates": {
+        "lat": 48.8606,
+        "lng": 2.3376
+      },
+      "avgCostUsd": 24
+    },
+    {
+      "id": "paris-poi-2",
+      "name": "Musée d’Orsay",
+      "categoryLabel": "Art Museum",
+      "description": "Beaux-Arts railway station showcasing Monet and Van Gogh.",
+      "hours": "09:30 - 18:00",
+      "phone": "+33 1 40 49 48 14",
+      "coordinates": {
+        "lat": 48.86,
+        "lng": 2.3266
+      },
+      "avgCostUsd": 18
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Coulée Verte René-Dumont",
+      "area": "Bastille (12th)",
+      "whyGo": "Elevated garden viaduct above Haussmann rooftops.",
+      "bestTime": "09:30 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Butter Croissant & Steak Frites",
+      "description": "Warm AOP butter viennoiserie and classic bistro peppercorn steak.",
+      "avgPriceUsd": 19
+    }
+  ],
+  "safetyNotes": "Reserve Louvre and Eiffel slots online; guard pockets inside RER B airport trains.",
+  "localEtiquette": "Always open every shop or café interaction with Bonjour.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 135,
+    "midHotelNight": 285,
+    "streetMeal": 14,
+    "airportTransfer": 42,
+    "dayPass": 24
+  },
+  "photoKey": "hotel_suite",
+  "photoCaption": "Classic Haussmannian Parisian rooftops at golden hour"
+}

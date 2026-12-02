@@ -1,0 +1,91 @@
+{
+  "id": "bangkok",
+  "status": "live",
+  "continent": "Asia",
+  "country": "Thailand",
+  "countryCode": "TH",
+  "region": "Central Thailand",
+  "city": "Bangkok",
+  "timezone": "Asia/Bangkok",
+  "currencyCode": "THB",
+  "coordinates": {
+    "lat": 13.7563,
+    "lng": 100.5018
+  },
+  "airportIata": "BKK",
+  "airportName": "Suvarnabhumi Airport",
+  "discoveryTags": [
+    "trending",
+    "best_this_month"
+  ],
+  "bestMonths": [
+    11,
+    12,
+    1,
+    2,
+    3
+  ],
+  "bestSeason": "November – February",
+  "overview": "Electric Chao Phraya river metropolis of gilded temples, elevated Skytrain lines, Michelin street-food alleys, and night markets.",
+  "knownFor": "Grand Palace, Wat Arun river spire, Talat Noi street art, and street-food vitality.",
+  "highlights": [
+    "Grand Palace & Wat Pho",
+    "Wat Arun Sunset Ferry",
+    "Chatuchak Weekend Market",
+    "Yaowarat Chinatown Food Walk"
+  ],
+  "topPlaces": [
+    {
+      "id": "bangkok-poi-1",
+      "name": "Wat Pho (Reclining Buddha)",
+      "categoryLabel": "Temple Sanctuary",
+      "description": "Birthplace of traditional Thai massage & gilded stupas.",
+      "hours": "08:00 - 19:30",
+      "phone": "+66 2 226 0335",
+      "coordinates": {
+        "lat": 13.7465,
+        "lng": 100.4933
+      },
+      "avgCostUsd": 9
+    },
+    {
+      "id": "bangkok-poi-2",
+      "name": "Jim Thompson House Museum",
+      "categoryLabel": "Heritage Home",
+      "description": "Teak courtyard oasis showcasing Thai silk craftsmanship.",
+      "hours": "10:00 - 17:00",
+      "phone": "+66 2 216 7368",
+      "coordinates": {
+        "lat": 13.7493,
+        "lng": 100.5284
+      },
+      "avgCostUsd": 7
+    }
+  ],
+  "hiddenGems": [
+    {
+      "name": "Talat Noi Riverside Quarter",
+      "area": "Chinatown South",
+      "whyGo": "18th-century shrines, antique alleyways, and quiet espresso lofts.",
+      "bestTime": "09:00 AM"
+    }
+  ],
+  "localFood": [
+    {
+      "dish": "Pad Kra Pao & Mango Sticky Rice",
+      "description": "Holy basil wok-fry and sweet coconut glutinous rice.",
+      "avgPriceUsd": 4
+    }
+  ],
+  "safetyNotes": "Ignore strangers claiming Grand Palace is closed for holidays — verify directly at main gate.",
+  "localEtiquette": "Cover shoulders and knees inside temples; never point feet toward Buddha statues.",
+  "typicalPricesUsd": {
+    "budgetStayNight": 45,
+    "midHotelNight": 135,
+    "streetMeal": 3,
+    "airportTransfer": 16,
+    "dayPass": 12
+  },
+  "photoKey": "tokyo_loft",
+  "photoCaption": "Chao Phraya river ferries glowing at twilight"
+}
