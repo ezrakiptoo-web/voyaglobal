@@ -26,8 +26,10 @@ export class ErrorBoundary extends Component<
     };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo): void {
-    console.error('VoyaGlobal UI ErrorBoundary caught:', error, info);
+  componentDidCatch(error: Error, _info: ErrorInfo): void {
+    if (import.meta.env.DEV) {
+      console.error('NaviaGlobal UI ErrorBoundary caught:', error?.message || 'Unexpected error');
+    }
   }
 
   private handleReload = () => {

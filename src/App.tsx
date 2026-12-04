@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   onAuthStateChanged,
   reauthenticateWithPopup,
@@ -25,13 +25,17 @@ import {
 import {
   AlertTriangle,
   ArrowLeftRight,
+  Camera,
   Eye,
   EyeOff,
   Globe,
+  Headphones,
   KeyRound,
   Languages,
+  LifeBuoy,
   Lock,
   LogOut,
+  Luggage,
   MessageSquare,
   Moon,
   Plus,
@@ -39,10 +43,15 @@ import {
   Share2,
   ShieldCheck,
   Sun,
+  Tag,
   WifiOff,
+  Users,
+  Smartphone,
+  ShieldAlert,
+  BookOpen,
+  Building2,
 } from 'lucide-react';
 import {
-  ADMIN_EMAIL,
   OperationType,
   auth,
   db,
@@ -164,14 +173,19 @@ import {
   writeAutoSettleAllOwnerRevenue,
 } from './utils/mpesa';
 import {
-  OWNER_PAYPAL_EMAIL,
   isValidPayPalEmail,
   syncPayPalOwnerConfig,
 } from './utils/paypal';
 import { getCurrentDeviceLabel } from './utils/webauthn';
 import { AuthGate, type LoginEntryRole } from './components/AuthGate';
-import { TopNavBar } from './components/TopNavBar';
-import { ExploreMarketplace } from './components/ExploreMarketplace';
+import {
+  TopNavBar,
+  type TravelerFeatureShortcut,
+} from './components/TopNavBar';
+import {
+  ExploreMarketplace,
+  type MarketplaceSection,
+} from './components/ExploreMarketplace';
 import {
   MapsNavigator,
   readEcoCarbonStats,
@@ -185,7 +199,9 @@ import {
   getBudgetWarnings,
 } from './components/BudgetNotifications';
 import { PriceDropNotifications } from './components/PriceDropNotifications';
-import { AdminSettlements } from './components/AdminSettlements';
+const AdminSettlements = lazy(() =>
+  import('./components/AdminSettlements').then((m) => ({ default: m.AdminSettlements }))
+);
 import { TourTimerPanel } from './components/TourTimerPanel';
 import { AiConciergeDrawer } from './components/AiConciergeDrawer';
 import { RescueSosModal } from './components/RescueSosModal';
@@ -218,9 +234,15 @@ import {
   type TravelAddOnPass,
 } from './components/MonetizationHub';
 import {
+  readEncryptedOfflineDocVault,
   readOfflineDocVault,
   writeOfflineDocVault,
 } from './components/DocumentVault';
+import {
+  generateSecureId,
+  generateSecureToken,
+  parseValidatedQueryParams,
+} from './utils/securityValidation';
 import {
   readOfflineTripChecklists,
   writeOfflineTripChecklists,
@@ -251,6 +273,7 @@ import { BookingsManagerModal } from './components/BookingsManagerModal';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import {
   CoveredHub,
+  type CoveredPillar,
   type CoveredPurchasePayload,
 } from './components/CoveredHub';
 import type {
@@ -276,6 +299,10 @@ import { TravelerProfileHub } from './components/TravelerProfileHub';
 import { SmartItineraryBuilder } from './components/SmartItineraryBuilder';
 import { SustainabilityDashboard } from './components/SustainabilityDashboard';
 import { PublicTripShareView } from './components/PublicTripShareView';
+import { PublicInvestorView } from './components/PublicInvestorView';
+import { PublicBagTagFoundView } from './components/PublicBagTagFoundView';
+import { BudgetGuardBanner } from './components/BudgetGuardBanner';
+import { TripCountdownMemoriesPanel } from './components/TripCountdownMemoriesPanel';
 import {
   SafetyCheckInPromptModal,
   type ActiveSafetyCheckInSession,
@@ -301,16 +328,50 @@ import {
 } from './modules/messageCenter/messageCenterStore';
 import { TravelVaultHub } from './modules/travelVault/TravelVaultHub';
 import { VideoPanelHub } from './components/VideoPanelHub';
+import { GlobalEsimHub } from './components/GlobalEsimHub';
+import { OfflineEmergencyCard } from './components/OfflineEmergencyCard';
+import { VisaEntryTippingGuide } from './components/VisaEntryTippingGuide';
+import { PartnerOnboardingModal } from './components/PartnerOnboardingModal';
+import { LegalTrustModals, type LegalDocType } from './components/LegalTrustModals';
+import { NaviaRewardsReferralWidget } from './components/NaviaRewardsReferralWidget';
 import type {
   OwnerPaymentChannel,
   OwnerRevenueSourceKey,
+  SessionRoleResponse,
   VaultShareCardPayload,
 } from './types';
+
+function getOrCreateClientDeviceToken(): string {
+  if (typeof window === 'undefined') return 'ssr-device';
+  const key = 'vg_device_token_v1';
+  const existing = window.localStorage.getItem(key);
+  if (existing && existing.trim().length >= 12) return existing.trim();
+  const generated = generateSecureId('dev');
+  window.localStorage.setItem(key, generated);
+  return generated;
+}
+
+function isRestrictedOwnerUrl(loc: Location): boolean {
+  const p = loc.pathname.toLowerCase();
+  if (/^\/(owner|admin|earnings|settlements|payouts)(\/|$)/.test(p)) {
+    return true;
+  }
+  const params = new URLSearchParams(loc.search);
+  const tabParam = (params.get('tab') || params.get('view') || '').toLowerCase();
+  if (['admin', 'owner', 'earnings', 'settlements', 'payouts'].includes(tabParam)) {
+    return true;
+  }
+  const h = loc.hash.replace(/^#\/?/, '').toLowerCase();
+  if (['admin', 'owner', 'earnings', 'settlements', 'payouts'].includes(h)) {
+    return true;
+  }
+  return false;
+}
 
 class UserActionError extends Error {}
 
 function makeId(prefix: string): string {
-  return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  return generateSecureId(prefix);
 }
 
 function mapPaymentMethodToOwnerChannel(method?: string): OwnerPaymentChannel {
@@ -332,13 +393,30 @@ function toMs(val: unknown): number {
 export default function App() {
   const [publicTripShareToken, setPublicTripShareToken] = useState<string | null>(() => {
     if (typeof window === 'undefined') return null;
-    const params = new URLSearchParams(window.location.search);
-    const tok = params.get('tripShare');
-    if (tok && /^[A-Za-z0-9_-]{20,64}$/.test(tok.trim())) {
-      return tok.trim();
+    return parseValidatedQueryParams(window.location.search, window.location.pathname)
+      .tripShareToken;
+  });
+  const [publicInvestorToken, setPublicInvestorToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseValidatedQueryParams(window.location.search, window.location.pathname)
+      .investorToken;
+  });
+  const [publicBagTagToken, setPublicBagTagToken] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return parseValidatedQueryParams(window.location.search, window.location.pathname)
+      .bagTagToken;
+  });
+  const [pendingInviteCode] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    const clean = parseValidatedQueryParams(
+      window.location.search,
+      window.location.pathname
+    ).inviteCode;
+    if (clean) {
+      sessionStorage.setItem('vg_pending_invite_code', clean);
+      return clean;
     }
-    const pathMatch = /^\/share\/([A-Za-z0-9_-]{20,64})$/.exec(window.location.pathname);
-    return pathMatch ? pathMatch[1] : null;
+    return sessionStorage.getItem('vg_pending_invite_code');
   });
   const [authReady, setAuthReady] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -367,9 +445,8 @@ export default function App() {
 
   const initialCallRoomCode = useMemo(() => {
     if (typeof window === 'undefined') return null;
-    const raw = new URLSearchParams(window.location.search).get('callRoom');
-    const cleaned = raw ? raw.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, '') : '';
-    return cleaned || null;
+    return parseValidatedQueryParams(window.location.search, window.location.pathname)
+      .callRoomCode;
   }, []);
 
   const [language, setLanguage] = useState('en');
@@ -414,9 +491,12 @@ export default function App() {
     listingType: PriceAlertListingType;
     nonce: number;
   } | null>(null);
-  const [myTripsSubView, setMyTripsSubView] = useState<'itinerary' | 'sustainability'>(
-    'itinerary'
-  );
+  const [myTripsSubView, setMyTripsSubView] = useState<
+    'itinerary' | 'sustainability' | 'esim' | 'emergency' | 'visa_tipping' | 'rewards'
+  >('itinerary');
+  const [walletInitialTab, setWalletInitialTab] = useState<'wallet' | 'splitter'>('wallet');
+  const [partnerOnboardingOpen, setPartnerOnboardingOpen] = useState(false);
+  const [legalDocModal, setLegalDocModal] = useState<LegalDocType | null>(null);
   const [mapBookTarget, setMapBookTarget] = useState<{
     title: string;
     section?: 'stays' | 'hotels' | 'mobility' | 'aviation';
@@ -427,6 +507,12 @@ export default function App() {
   const [travelDocuments, setTravelDocuments] = useState<TravelDocumentRecord[]>([]);
   const [tripChecklists, setTripChecklists] = useState<TripChecklistRecord[]>([]);
   const [fieldKitInitialView, setFieldKitInitialView] = useState<FieldKitSubView>('wifi');
+  const [exploreInitialSection, setExploreInitialSection] = useState<MarketplaceSection | undefined>(undefined);
+  const [coveredInitialPillar, setCoveredInitialPillar] = useState<CoveredPillar>('before');
+  const [messageCenterInitialTab, setMessageCenterInitialTab] = useState<
+    'chats' | 'bookings' | 'support' | 'notifications'
+  >('chats');
+  const [trustBadgeDefaultOpen, setTrustBadgeDefaultOpen] = useState(false);
   const [wifiHotspots, setWifiHotspots] = useState<WifiHotspotRecord[]>([]);
   const [wifiSpeedReports, setWifiSpeedReports] = useState<WifiSpeedReportRecord[]>([]);
   const [crowdAlerts, setCrowdAlerts] = useState<CrowdAlertRecord[]>([]);
@@ -462,6 +548,9 @@ export default function App() {
   const [appLocked, setAppLocked] = useState(false);
   const [pageHidden, setPageHidden] = useState(false);
   const [newDeviceAlert, setNewDeviceAlert] = useState<string | null>(null);
+  const [sessionRole, setSessionRole] = useState<SessionRoleResponse | null>(null);
+  const [autoLogoutCountdownSec, setAutoLogoutCountdownSec] = useState<number | null>(null);
+  const lastActivityMsRef = useRef<number>(Date.now());
   const [featureSwitches, setFeatureSwitches] = useState<FeatureSwitchesState>(() => {
     const defaults: FeatureSwitchesState = {
       aiConcierge: true,
@@ -692,12 +781,42 @@ export default function App() {
     [security?.paymentPinEnabled, security?.paymentPinHash]
   );
 
+  const refreshSessionRole = useCallback(async (firebaseUser: User | null) => {
+    if (!firebaseUser) {
+      setSessionRole(null);
+      return null;
+    }
+    try {
+      const token = await firebaseUser.getIdToken();
+      const deviceToken = getOrCreateClientDeviceToken();
+      const res = await fetch('/api/auth/session-role', {
+        headers: {
+          Authorization: `Bearer ${token}`,
+          'x-device-token': deviceToken,
+        },
+        cache: 'no-store',
+      });
+      if (!res.ok) {
+        setSessionRole(null);
+        return null;
+      }
+      const data = (await res.json()) as SessionRoleResponse;
+      setSessionRole(data);
+      if (data.isOwner && data.newDeviceAlert) {
+        const msg = `New phone/laptop sign-in detected on ${data.newDeviceAlert.deviceLabel} (IP ${data.newDeviceAlert.ipMasked}).`;
+        setNewDeviceAlert(msg);
+        setGlobalNotice(msg);
+      }
+      return data;
+    } catch {
+      setSessionRole(null);
+      return null;
+    }
+  }, []);
+
   const isAdmin = useMemo(() => {
-    return Boolean(
-      user?.emailVerified &&
-        user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
-    );
-  }, [user]);
+    return Boolean(user?.emailVerified && sessionRole?.isOwner === true);
+  }, [user, sessionRole]);
 
   useEffect(() => {
     if (!isAdmin && activeTab === 'admin') {
@@ -708,31 +827,128 @@ export default function App() {
     }
   }, [isAdmin, activeTab, roleMode]);
 
+  // Block direct address / query / hash navigation to /owner, /admin, /earnings for non-owners
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const enforceAddressGuard = () => {
+      if (isRestrictedOwnerUrl(window.location) && !isAdmin) {
+        window.history.replaceState(null, '', '/');
+        setActiveTab((prev) => (prev === 'admin' ? 'home' : prev));
+      }
+    };
+    enforceAddressGuard();
+    window.addEventListener('popstate', enforceAddressGuard);
+    window.addEventListener('hashchange', enforceAddressGuard);
+    return () => {
+      window.removeEventListener('popstate', enforceAddressGuard);
+      window.removeEventListener('hashchange', enforceAddressGuard);
+    };
+  }, [isAdmin]);
+
+  const handleNavigateTab = useCallback(
+    (nextTab: AppTab) => {
+      if (nextTab === 'admin') {
+        if (!isAdmin) return;
+        if (sessionRole?.twoStepRequired && !sessionRole?.twoStepVerified) {
+          setSecurityMode('challenge');
+          setChallengeLabel('Verify 2-Step Code to Open Private Owner Bar & Earnings');
+          setPendingAction(() => async () => {
+            await refreshSessionRole(auth.currentUser);
+            setActiveTab('admin');
+          });
+          setSecurityModalOpen(true);
+          return;
+        }
+      }
+      if (nextTab !== 'explore') setExploreInitialSection(undefined);
+      if (nextTab !== 'profile') setTrustBadgeDefaultOpen(false);
+      if (nextTab !== 'messages') setMessageCenterInitialTab('chats');
+      if (nextTab !== 'covered') setCoveredInitialPillar('before');
+      setActiveTab(nextTab);
+    },
+    [isAdmin, sessionRole?.twoStepRequired, sessionRole?.twoStepVerified, refreshSessionRole]
+  );
+
+  const handleOpenTravelerFeature = useCallback((feature: TravelerFeatureShortcut) => {
+    setExploreInitialSection(feature === 'photographers' ? 'photographers' : undefined);
+    setTrustBadgeDefaultOpen(feature === 'trust_badge');
+    setMessageCenterInitialTab(feature === 'human_concierge' ? 'support' : 'chats');
+    setCoveredInitialPillar(feature === 'insurance_claim' ? 'responsible' : 'before');
+
+    switch (feature) {
+      case 'price_lens':
+        setFieldKitInitialView('price_lens');
+        setActiveTab('fieldkit');
+        break;
+      case 'bag_tag':
+        setVaultInitialView('emergency');
+        setActiveTab('vault');
+        break;
+      case 'photographers':
+        setActiveTab('explore');
+        break;
+      case 'trust_badge':
+        setActiveTab('profile');
+        break;
+      case 'budget_guard':
+        setActiveTab('wallet');
+        break;
+      case 'insurance_claim':
+        setActiveTab('covered');
+        break;
+      case 'human_concierge':
+        setActiveTab('messages');
+        break;
+      case 'trip_memories':
+        setActiveTab('mytrips');
+        break;
+      case 'group_splitter':
+        setWalletInitialTab('splitter');
+        setActiveTab('wallet');
+        break;
+      case 'emergency_card':
+        setVaultInitialView('emergency');
+        setActiveTab('vault');
+        break;
+      case 'esim_hub':
+        setFieldKitInitialView('wifi');
+        setActiveTab('fieldkit');
+        break;
+      case 'visa_tipping':
+        setActiveTab('destination');
+        break;
+      case 'partner_onboard':
+        setPartnerOnboardingOpen(true);
+        break;
+    }
+  }, []);
+
   const handleChangeRoleMode = useCallback(
     (nextRole: UserRoleMode) => {
       if (nextRole === 'admin' && !isAdmin) return;
       setRoleMode(nextRole);
       if (nextRole === 'partner') {
-        setActiveTab('business');
+        handleNavigateTab('business');
       } else if (nextRole === 'admin') {
-        setActiveTab('admin');
+        handleNavigateTab('admin');
       } else if (activeTab === 'admin' || activeTab === 'business') {
-        setActiveTab('explore');
+        handleNavigateTab('explore');
       }
     },
-    [isAdmin, activeTab]
+    [isAdmin, activeTab, handleNavigateTab]
   );
 
   const activeUpgradeChannel: 'paypal' | 'mpesa' =
     security?.upgradePayoutChannel === 'paypal' ? 'paypal' : 'mpesa';
   const activeOwnerPaypalEmail =
-    security?.paypalEmail && isValidPayPalEmail(security.paypalEmail)
+    isAdmin && security?.paypalEmail && isValidPayPalEmail(security.paypalEmail)
       ? security.paypalEmail
-      : OWNER_PAYPAL_EMAIL;
+      : '';
   const activeOwnerMpesaPhone = useMemo(() => {
+    if (!isAdmin) return '';
     const raw = security?.mpesaPhone || '';
     const norm = normalizeMpesaPhoneInput(raw);
-    if (isAdmin && norm.valid && !norm.isSampleDefault) {
+    if (norm.valid && !norm.isSampleDefault) {
       return norm.displayPhone;
     }
     return '';
@@ -759,6 +975,19 @@ export default function App() {
   }, [messages, user?.uid, selectedCityId, bookings, activeTab]);
 
   const budgetWarnings = useMemo(() => getBudgetWarnings(budgets), [budgets]);
+
+  const bagTagPassActive = useMemo(() => {
+    const inBookings = bookings.some(
+      (b) =>
+        b.status !== 'cancelled' &&
+        (b.category === 'travel_pass' || /bag tag/i.test(b.itemTitle || ''))
+    );
+    const inTx = transactions.some(
+      (t) =>
+        t.type === 'addon_purchase' && /bag tag/i.test(t.merchantOrPlace || '')
+    );
+    return inBookings || inTx;
+  }, [bookings, transactions]);
 
   useEffect(() => {
     for (const w of budgetWarnings) {
@@ -981,8 +1210,13 @@ export default function App() {
         setOwnerAuditLogs([]);
         setAppLocked(false);
         setNewDeviceAlert(null);
+        setSessionRole(null);
+        setAutoLogoutCountdownSec(null);
         return;
       }
+
+      const roleResult = await refreshSessionRole(firebaseUser);
+      const userIsOwnerAdmin = Boolean(firebaseUser.emailVerified && roleResult?.isOwner === true);
 
       const userRef = doc(db, 'users', firebaseUser.uid);
       try {
@@ -998,7 +1232,7 @@ export default function App() {
             walletBalanceUsd: 1200,
             savingsBalanceUsd: 600,
             rewardsPoints: 250,
-            referralCode: `VG-${firebaseUser.uid.slice(0, 6).toUpperCase()}`,
+            referralCode: `NAVIA-${firebaseUser.uid.slice(0, 6).toUpperCase()}`,
             createdAt: serverTimestamp(),
             updatedAt: serverTimestamp(),
           };
@@ -1009,24 +1243,15 @@ export default function App() {
       }
 
       const secRef = doc(db, 'users', firebaseUser.uid, 'private', 'security');
-      const userIsOwnerAdmin =
-        Boolean(firebaseUser.emailVerified) &&
-        firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
       try {
         const secSnap = await getDoc(secRef);
         if (!secSnap.exists()) {
           await setDoc(secRef, {
             uid: firebaseUser.uid,
-            email: (firebaseUser.email || 'traveler@voyaglobal.app').slice(0, 200),
+            email: (firebaseUser.email || 'traveler@naviaglobal.app').slice(0, 200),
             twoFactorEnabled: false,
             totpSecret: generateBase32Secret(),
-            mpesaPhone: userIsOwnerAdmin ? '' : '+254712345678',
-            ...(userIsOwnerAdmin
-              ? {
-                  paypalEmail: OWNER_PAYPAL_EMAIL,
-                  upgradePayoutChannel: 'mpesa',
-                }
-              : {}),
+            mpesaPhone: '',
             updatedAt: serverTimestamp(),
           });
         } else {
@@ -1038,28 +1263,15 @@ export default function App() {
             normExistingPhone.valid && !normExistingPhone.isSampleDefault
               ? normExistingPhone.displayPhone
               : '';
-          const needsOwnerInit =
-            userIsOwnerAdmin &&
-            (!existingSec.paypalEmail || !existingSec.upgradePayoutChannel);
-
-          const nextPaypal = existingSec.paypalEmail || OWNER_PAYPAL_EMAIL;
+          const nextPaypal =
+            typeof existingSec.paypalEmail === 'string' ? existingSec.paypalEmail : '';
           const nextChannel: 'paypal' | 'mpesa' =
             existingSec.upgradePayoutChannel === 'paypal' ? 'paypal' : 'mpesa';
 
-          if (
-            !existingSec.totpSecret ||
-            typeof existingSec.twoFactorEnabled !== 'boolean' ||
-            needsOwnerInit
-          ) {
+          if (!existingSec.totpSecret || typeof existingSec.twoFactorEnabled !== 'boolean') {
             await updateDoc(secRef, {
               twoFactorEnabled: Boolean(existingSec.twoFactorEnabled),
               totpSecret: existingSec.totpSecret || generateBase32Secret(),
-              ...(needsOwnerInit
-                ? {
-                    paypalEmail: nextPaypal,
-                    upgradePayoutChannel: nextChannel,
-                  }
-                : {}),
               updatedAt: serverTimestamp(),
             });
           }
@@ -1069,7 +1281,7 @@ export default function App() {
               upgradePayoutChannel: nextChannel,
             }).catch(() => {});
           }
-          if (userIsOwnerAdmin && nextChannel === 'paypal') {
+          if (userIsOwnerAdmin && nextChannel === 'paypal' && isValidPayPalEmail(nextPaypal)) {
             void syncPayPalOwnerConfig({
               paypalEmail: nextPaypal,
               upgradePayoutChannel: 'paypal',
@@ -1084,9 +1296,11 @@ export default function App() {
         );
       }
 
-      // Check URL ?ref= for app download site commission attribution
-      const params = new URLSearchParams(window.location.search);
-      const refPartner = params.get('ref');
+      // Check URL ?ref= for app download site commission attribution (Zod-validated)
+      const refPartner = parseValidatedQueryParams(
+        window.location.search,
+        window.location.pathname
+      ).refPartner;
       if (refPartner && !sessionStorage.getItem('vg_ref_logged')) {
         sessionStorage.setItem('vg_ref_logged', '1');
         const commId = makeId('comm');
@@ -1408,145 +1622,6 @@ export default function App() {
         handleFirestoreError(err, OperationType.LIST, `users/${user.uid}/activities`)
     );
 
-    const userIsAdmin =
-      user.emailVerified && user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-    const commQuery = userIsAdmin
-      ? query(collection(db, 'admin_commissions'), orderBy('createdAt', 'desc'))
-      : query(
-          collection(db, 'admin_commissions'),
-          where('payerUid', '==', user.uid),
-          orderBy('createdAt', 'desc')
-        );
-
-    const unsubComm = onSnapshot(
-      commQuery,
-      (snap) => {
-        setCommissions(
-          snap.docs.map((docSnap) => {
-            const d = docSnap.data();
-            return {
-              id: d.id,
-              sourceType: d.sourceType,
-              sourceSite: d.sourceSite,
-              bookingTitle: d.bookingTitle,
-              payerUid: d.payerUid,
-              grossAmountUsd: Number(d.grossAmountUsd),
-              commissionUsd: Number(d.commissionUsd),
-              status: d.status,
-              createdAtMs: toMs(d.createdAt),
-              ...(typeof d.commissionCategory === 'string'
-                ? { commissionCategory: d.commissionCategory as CommissionCategoryKey }
-                : {}),
-              ...(typeof d.partnerId === 'string' ? { partnerId: d.partnerId } : {}),
-              ...(typeof d.bookingId === 'string' ? { bookingId: d.bookingId } : {}),
-            };
-          })
-        );
-      },
-      (err) => handleFirestoreError(err, OperationType.LIST, 'admin_commissions')
-    );
-
-    let unsubWithdrawals = () => {};
-    let unsubPaypalPayouts = () => {};
-    let unsubModerationReports = () => {};
-    let unsubOwnerAuditLogs = () => {};
-    if (userIsAdmin) {
-      unsubWithdrawals = onSnapshot(
-        query(collection(db, 'mpesa_withdrawals'), orderBy('createdAt', 'desc')),
-        (snap) => {
-          setWithdrawals(
-            snap.docs.map((docSnap) => {
-              const d = docSnap.data();
-              return {
-                id: d.id,
-                adminUid: d.adminUid,
-                mpesaNumber: d.mpesaNumber,
-                amountUsd: Number(d.amountUsd),
-                amountKes: Number(d.amountKes),
-                receiptCode: d.receiptCode,
-                status: d.status,
-                createdAtMs: toMs(d.createdAt),
-              };
-            })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'mpesa_withdrawals')
-      );
-
-      unsubPaypalPayouts = onSnapshot(
-        query(collection(db, 'paypal_payouts'), orderBy('createdAt', 'desc')),
-        (snap) => {
-          setPaypalPayouts(
-            snap.docs.map((docSnap) => {
-              const d = docSnap.data();
-              return {
-                id: d.id,
-                adminUid: d.adminUid,
-                paypalEmail: d.paypalEmail,
-                amountUsd: Number(d.amountUsd),
-                receiptCode: d.receiptCode,
-                sourceTitle: d.sourceTitle,
-                mode:
-                  d.mode === 'paypal_live' || d.mode === 'paypal_sandbox'
-                    ? d.mode
-                    : 'local_validation',
-                status: d.status,
-                createdAtMs: toMs(d.createdAt),
-              };
-            })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'paypal_payouts')
-      );
-
-      unsubModerationReports = onSnapshot(
-        query(collection(db, 'moderation_reports'), orderBy('createdAt', 'desc')),
-        (snap) => {
-          setModerationReports(
-            snap.docs.map((docSnap) => {
-              const d = docSnap.data();
-              return {
-                id: d.id,
-                reporterUid: d.reporterUid,
-                reporterName: d.reporterName,
-                targetType: d.targetType === 'user_account' ? 'user_account' : 'community_post',
-                targetId: d.targetId,
-                targetAuthorUid: d.targetAuthorUid,
-                targetAuthorName: d.targetAuthorName,
-                reason: d.reason,
-                status:
-                  d.status === 'resolved' || d.status === 'dismissed' ? d.status : 'open',
-                createdAtMs: toMs(d.createdAt),
-              };
-            })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'moderation_reports')
-      );
-
-      unsubOwnerAuditLogs = onSnapshot(
-        query(collection(db, 'owner_audit_logs'), orderBy('createdAt', 'desc')),
-        (snap) => {
-          setOwnerAuditLogs(
-            snap.docs.map((docSnap) => {
-              const d = docSnap.data();
-              return {
-                id: d.id,
-                adminUid: d.adminUid,
-                actionType: d.actionType,
-                summary: d.summary,
-                targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
-                deviceLabel: typeof d.deviceLabel === 'string' ? d.deviceLabel : undefined,
-                createdAtMs: toMs(d.createdAt),
-              };
-            })
-          );
-        },
-        (err) => handleFirestoreError(err, OperationType.LIST, 'owner_audit_logs')
-      );
-    }
-
     const unsubMessages = onSnapshot(
       query(
         collection(db, 'users', user.uid, 'messages'),
@@ -1858,10 +1933,12 @@ export default function App() {
         )
     );
 
-    const cachedDocs = readOfflineDocVault(user.uid);
-    if (cachedDocs.length > 0) {
-      setTravelDocuments(cachedDocs);
-    }
+    readOfflineDocVault(user.uid);
+    void readEncryptedOfflineDocVault(user.uid).then((cachedDocs) => {
+      if (cachedDocs.length > 0) {
+        setTravelDocuments((prev) => (prev.length > 0 ? prev : cachedDocs));
+      }
+    });
 
     const unsubTravelDocs = onSnapshot(
       query(
@@ -2524,13 +2601,220 @@ export default function App() {
       unsubBusinesses();
       unsubBusinessPosts();
       unsubBusinessComments();
+    };
+  }, [authReady, user]);
+
+  // Dedicated server-role-gated listeners for Owner commissions, payouts, moderation & audit logs
+  useEffect(() => {
+    if (!authReady || !user) return;
+    const commQuery = isAdmin
+      ? query(collection(db, 'admin_commissions'), orderBy('createdAt', 'desc'))
+      : query(
+          collection(db, 'admin_commissions'),
+          where('payerUid', '==', user.uid)
+        );
+
+    const unsubComm = onSnapshot(
+      commQuery,
+      (snap) => {
+        const mapped = snap.docs.map((docSnap) => {
+          const d = docSnap.data();
+          return {
+            id: d.id,
+            sourceType: d.sourceType,
+            sourceSite: d.sourceSite,
+            bookingTitle: d.bookingTitle,
+            payerUid: d.payerUid,
+            grossAmountUsd: Number(d.grossAmountUsd),
+            commissionUsd: Number(d.commissionUsd),
+            status: d.status,
+            createdAtMs: toMs(d.createdAt),
+            ...(typeof d.commissionCategory === 'string'
+              ? { commissionCategory: d.commissionCategory as CommissionCategoryKey }
+              : {}),
+            ...(typeof d.partnerId === 'string' ? { partnerId: d.partnerId } : {}),
+            ...(typeof d.bookingId === 'string' ? { bookingId: d.bookingId } : {}),
+          };
+        });
+        mapped.sort((a, b) => b.createdAtMs - a.createdAtMs);
+        setCommissions(mapped);
+      },
+      (err) => handleFirestoreError(err, OperationType.LIST, 'admin_commissions')
+    );
+
+    let unsubWithdrawals = () => {};
+    let unsubPaypalPayouts = () => {};
+    let unsubModerationReports = () => {};
+    let unsubOwnerAuditLogs = () => {};
+
+    if (isAdmin) {
+      unsubWithdrawals = onSnapshot(
+        query(collection(db, 'mpesa_withdrawals'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setWithdrawals(
+            snap.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: d.id,
+                adminUid: d.adminUid,
+                mpesaNumber: d.mpesaNumber,
+                amountUsd: Number(d.amountUsd),
+                amountKes: Number(d.amountKes),
+                receiptCode: d.receiptCode,
+                status: d.status,
+                createdAtMs: toMs(d.createdAt),
+              };
+            })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'mpesa_withdrawals')
+      );
+
+      unsubPaypalPayouts = onSnapshot(
+        query(collection(db, 'paypal_payouts'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setPaypalPayouts(
+            snap.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: d.id,
+                adminUid: d.adminUid,
+                paypalEmail: d.paypalEmail,
+                amountUsd: Number(d.amountUsd),
+                receiptCode: d.receiptCode,
+                sourceTitle: d.sourceTitle,
+                mode:
+                  d.mode === 'paypal_live' || d.mode === 'paypal_sandbox'
+                    ? d.mode
+                    : 'local_validation',
+                status: d.status,
+                createdAtMs: toMs(d.createdAt),
+              };
+            })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'paypal_payouts')
+      );
+
+      unsubModerationReports = onSnapshot(
+        query(collection(db, 'moderation_reports'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setModerationReports(
+            snap.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: d.id,
+                reporterUid: d.reporterUid,
+                reporterName: d.reporterName,
+                targetType: d.targetType === 'user_account' ? 'user_account' : 'community_post',
+                targetId: d.targetId,
+                targetAuthorUid: d.targetAuthorUid,
+                targetAuthorName: d.targetAuthorName,
+                reason: d.reason,
+                status:
+                  d.status === 'resolved' || d.status === 'dismissed' ? d.status : 'open',
+                createdAtMs: toMs(d.createdAt),
+              };
+            })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'moderation_reports')
+      );
+
+      unsubOwnerAuditLogs = onSnapshot(
+        query(collection(db, 'owner_audit_logs'), orderBy('createdAt', 'desc')),
+        (snap) => {
+          setOwnerAuditLogs(
+            snap.docs.map((docSnap) => {
+              const d = docSnap.data();
+              return {
+                id: d.id,
+                adminUid: d.adminUid,
+                actionType: d.actionType,
+                summary: d.summary,
+                targetId: typeof d.targetId === 'string' ? d.targetId : undefined,
+                deviceLabel: typeof d.deviceLabel === 'string' ? d.deviceLabel : undefined,
+                createdAtMs: toMs(d.createdAt),
+              };
+            })
+          );
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'owner_audit_logs')
+      );
+    } else {
+      setWithdrawals([]);
+      setPaypalPayouts([]);
+      setModerationReports([]);
+      setOwnerAuditLogs([]);
+    }
+
+    return () => {
       unsubComm();
       unsubWithdrawals();
       unsubPaypalPayouts();
       unsubModerationReports();
       unsubOwnerAuditLogs();
     };
-  }, [authReady, user]);
+  }, [authReady, user, isAdmin]);
+
+  // Automatic Inactivity Log-Out (strict server-configured timeout for Owner & privileged helpers)
+  useEffect(() => {
+    const minutes = Number(sessionRole?.autoLogoutMinutes || 0);
+    if (!user || minutes <= 0) {
+      setAutoLogoutCountdownSec(null);
+      return;
+    }
+
+    const totalMs = minutes * 60 * 1000;
+    lastActivityMsRef.current = Date.now();
+
+    const bumpActivity = () => {
+      lastActivityMsRef.current = Date.now();
+      setAutoLogoutCountdownSec((prev) => (prev !== null ? null : prev));
+    };
+
+    const events = ['pointerdown', 'keydown', 'touchstart', 'scroll'] as const;
+    for (const ev of events) {
+      window.addEventListener(ev, bumpActivity, { passive: true });
+    }
+
+    let loggingOut = false;
+    const ticker = window.setInterval(() => {
+      if (loggingOut) return;
+      const elapsed = Date.now() - lastActivityMsRef.current;
+      const remainingSec = Math.ceil((totalMs - elapsed) / 1000);
+      if (remainingSec <= 0) {
+        loggingOut = true;
+        setAutoLogoutCountdownSec(null);
+        void (async () => {
+          try {
+            const tok = await user.getIdToken();
+            await fetch('/api/owner/security/auto-logout-event', {
+              method: 'POST',
+              headers: { Authorization: `Bearer ${tok}` },
+            });
+          } catch {
+            // Non-blocking audit log
+          }
+          setActiveTab('home');
+          setRoleMode('tourist');
+          setSessionRole(null);
+          await signOut(auth);
+        })();
+      } else if (remainingSec <= 30) {
+        setAutoLogoutCountdownSec(remainingSec);
+      } else {
+        setAutoLogoutCountdownSec((prev) => (prev !== null ? null : prev));
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(ticker);
+      for (const ev of events) {
+        window.removeEventListener(ev, bumpActivity);
+      }
+    };
+  }, [user, sessionRole?.autoLogoutMinutes]);
 
   const logOwnerAudit = useCallback(
     async (
@@ -2651,6 +2935,22 @@ export default function App() {
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Sign-in cancelled or blocked.');
+    }
+  };
+
+  const handleAwardBonusPoints = async (points: number, reason: string) => {
+    if (!user || !profile) return;
+    const cleanPts = Math.max(1, Math.round(points));
+    try {
+      const livePts = Number(profile.rewardsPoints ?? 250);
+      const nextPts = Math.min(10000000, livePts + cleanPts);
+      await updateDoc(doc(db, 'users', user.uid), {
+        rewardsPoints: nextPts,
+        updatedAt: serverTimestamp(),
+      });
+      setGlobalNotice(`+${cleanPts.toLocaleString()} Navia Points credited for ${reason}!`);
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
     }
   };
 
@@ -3105,6 +3405,79 @@ export default function App() {
     }
   };
 
+  const handleRedeemPointsForVipConcierge = async (
+    pointsCost = 500,
+    days = 7
+  ) => {
+    if (!user || !profile) return;
+    const pts = Math.max(100, Math.floor(Number(pointsCost)));
+    const availablePts = Number(profile.rewardsPoints ?? 250);
+    if (pts > availablePts) {
+      throw new UserActionError(
+        `Need ${pts.toLocaleString()} Navia Points for VIP Concierge (${availablePts.toLocaleString()} available).`
+      );
+    }
+    const txId = makeId('tx');
+    const usdEquiv = Number((pts / 100).toFixed(2));
+    setTxInFlightLabel(`Activating ${days}-Day VIP Concierge Pass...`);
+    try {
+      const res = await runTransaction(db, async (tx) => {
+        const userRef = doc(db, 'users', user.uid);
+        const userSnap = await tx.get(userRef);
+        const liveData = userSnap.exists() ? userSnap.data() : {};
+        const livePts = Number(liveData?.rewardsPoints ?? profile.rewardsPoints ?? 250);
+        const liveExpiryMs = Number(
+          liveData?.subscriptionExpiresAtMs ?? profile.subscriptionExpiresAtMs ?? 0
+        );
+        if (pts > livePts) {
+          throw new UserActionError(
+            `Need ${pts.toLocaleString()} Navia Points for VIP Concierge (${livePts.toLocaleString()} available).`
+          );
+        }
+        const nextPts = Math.max(0, livePts - pts);
+        const nextExpiryMs =
+          Math.max(Date.now(), Number.isFinite(liveExpiryMs) ? liveExpiryMs : 0) +
+          days * 86400000;
+
+        tx.update(userRef, {
+          rewardsPoints: nextPts,
+          updatedAt: serverTimestamp(),
+        });
+        tx.set(doc(db, 'users', user.uid, 'transactions', txId), {
+          id: txId,
+          userId: user.uid,
+          type: 'points_conversion',
+          merchantOrPlace: `VIP Concierge Pass (${days}d Points Upgrade)`,
+          city: 'Global',
+          amountUsd: usdEquiv,
+          direction: 'debit',
+          reference: `VIP-${Date.now().toString().slice(-6)}`,
+          notes: `Redeemed ${pts.toLocaleString()} Navia Points for ${days}-day VIP Concierge & 2% cashback`.slice(
+            0,
+            240
+          ),
+          createdAt: serverTimestamp(),
+        });
+        return { nextPts, nextExpiryMs };
+      });
+
+      await updateDoc(doc(db, 'users', user.uid), {
+        subscriptionTier: 'vip',
+        subscriptionExpiresAtMs: res.nextExpiryMs,
+        updatedAt: serverTimestamp(),
+      });
+
+      setGlobalNotice(
+        `VIP Concierge activated for ${days} days! ${pts.toLocaleString()} pts redeemed · ${res.nextPts.toLocaleString()} pts remaining.`
+      );
+    } catch (err) {
+      if (err instanceof UserActionError) throw err;
+      handleFirestoreError(err, OperationType.WRITE, `users/${user.uid}`);
+    } finally {
+      setTxInFlightLabel(null);
+    }
+  };
+
   const handleSaveMpesaPhone = async (mpesaPhone: string) => {
     if (!user) return;
     const cleanPhone = mpesaPhone.trim().slice(0, 32);
@@ -3119,7 +3492,7 @@ export default function App() {
       });
       setGlobalNotice(
         cleanPhone
-          ? `M-Pesa account (${cleanPhone}) connected to your VoyaGlobal profile.`
+          ? `M-Pesa account (${cleanPhone}) connected to your NaviaGlobal profile.`
           : 'Linked M-Pesa phone number disconnected.'
       );
     } catch (err) {
@@ -3150,7 +3523,7 @@ export default function App() {
       setGlobalNotice(
         payload.upgradePayoutChannel === 'mpesa'
           ? `M-Pesa Daraja (${cleanPhone}) connected. Upgrade payments will now route to M-Pesa Daraja.`
-          : `M-Pesa number (${cleanPhone}) saved. Active upgrade destination remains PayPal (${activeOwnerPaypalEmail}).`
+          : `M-Pesa number (${cleanPhone}) saved. Active upgrade destination remains PayPal${activeOwnerPaypalEmail ? ` (${activeOwnerPaypalEmail})` : ''}.`
       );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, path);
@@ -3162,7 +3535,7 @@ export default function App() {
     writeAutoSettleAllOwnerRevenue(next);
     setGlobalNotice(
       next
-        ? `Auto-Route All enabled: upgrades, booking commissions, ad boosts & referrals now route automatically to M-Pesa Daraja (${activeOwnerMpesaPhone}).`
+        ? `Auto-Route All enabled: upgrades, booking commissions, ad boosts & referrals now route automatically to M-Pesa Daraja${activeOwnerMpesaPhone ? ` (${activeOwnerMpesaPhone})` : ''}.`
         : 'Upgrades & travel passes still auto-route; booking and referral commissions will pool in Available for Settlement for manual withdrawal.'
     );
   };
@@ -3190,7 +3563,7 @@ export default function App() {
       setGlobalNotice(
         payload.upgradePayoutChannel === 'paypal'
           ? `PayPal account (${cleanEmail}) connected. Upgrade payments will now route to PayPal.`
-          : `Active upgrade payout channel switched to M-Pesa Daraja (${activeOwnerMpesaPhone}).`
+          : `Active upgrade payout channel switched to M-Pesa Daraja${activeOwnerMpesaPhone ? ` (${activeOwnerMpesaPhone})` : ''}.`
       );
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, path);
@@ -3296,14 +3669,26 @@ export default function App() {
           );
         }
 
+        const isFirstBookingReferralEligible =
+          bookings.filter((b) => b.status !== 'cancelled').length === 0 &&
+          typeof liveData?.referredByCode === 'string' &&
+          liveData.referredByCode.trim().length >= 3 &&
+          !transactions.some((t) => t.reference?.startsWith('REF1ST-'));
+        const firstBookingBonusUsd = isFirstBookingReferralEligible ? 5 : 0;
+        const firstBookingBonusPts = isFirstBookingReferralEligible ? 250 : 0;
+
         const walletDelta =
           (payload.paymentMethod === 'wallet' ? -payload.amountUsd : 0) +
-          cashbackUsd;
+          cashbackUsd +
+          firstBookingBonusUsd;
         const pointsAwarded = Math.max(
           25,
           Math.min(500, Math.round(payload.amountUsd))
         );
-        const nextPoints = Math.min(10000000, livePoints + pointsAwarded);
+        const nextPoints = Math.min(
+          10000000,
+          livePoints + pointsAwarded + firstBookingBonusPts
+        );
         const nextWallet = Number(Math.max(0, liveWallet + walletDelta).toFixed(2));
         const userPatch: Record<string, unknown> = {
           rewardsPoints: nextPoints,
@@ -3313,6 +3698,26 @@ export default function App() {
           userPatch.walletBalanceUsd = nextWallet;
         }
         tx.update(userRef, userPatch);
+
+        if (isFirstBookingReferralEligible) {
+          const refTxId = makeId('tx');
+          const inviterCode = String(liveData.referredByCode).trim().toUpperCase();
+          tx.set(doc(db, 'users', user.uid, 'transactions', refTxId), {
+            id: refTxId,
+            userId: user.uid,
+            type: 'referral_reward',
+            merchantOrPlace: `First-Booking Referral Bonus (${inviterCode})`.slice(0, 160),
+            city: payload.city.slice(0, 80),
+            amountUsd: 5,
+            direction: 'credit',
+            reference: `REF1ST-${inviterCode}`.slice(0, 64),
+            notes: `Unlocked +$5.00 wallet credit & +250 Navia Points for you and ${inviterCode} on first booking`.slice(
+              0,
+              240
+            ),
+            createdAt: serverTimestamp(),
+          });
+        }
 
         const localHr = new Date().getHours();
         const isLateMobility =
@@ -3390,7 +3795,7 @@ export default function App() {
         const commPayload: Record<string, unknown> = {
           id: commId,
           sourceType: 'booking_commission',
-          sourceSite: 'VoyaGlobal Booking Engine',
+          sourceSite: 'NaviaGlobal Booking Engine',
           bookingTitle: payload.itemTitle.slice(0, 160),
           payerUid: user.uid,
           grossAmountUsd: payload.amountUsd,
@@ -3411,6 +3816,8 @@ export default function App() {
           nextWallet,
           actualDelta: Number((nextWallet - liveWallet).toFixed(2)),
           isLateMobility,
+          pointsAwarded,
+          isFirstBookingReferralEligible,
         };
       });
 
@@ -3510,11 +3917,15 @@ export default function App() {
       }
 
       setGlobalNotice(
-        `Reservation confirmed (${refCode}) via ${methodNote}. Funds held in Escrow ($${partnerShareUsd.toFixed(
+        `Reservation confirmed (${refCode}) via ${methodNote}. +${txResult.pointsAwarded} Navia Points earned! Funds held in Escrow ($${partnerShareUsd.toFixed(
           2
         )} partner net released after check-in).${
           cashbackUsd >= 0.01
             ? ` +$${cashbackUsd.toFixed(2)} ${tier.toUpperCase()} cashback added to Wallet.`
+            : ''
+        }${
+          txResult.isFirstBookingReferralEligible
+            ? ' First-booking referral bonus unlocked: +$5.00 wallet credit & +250 pts!'
             : ''
         }${txResult.isLateMobility ? ' Late-ride Safety Check-In armed.' : ''}`
       );
@@ -3691,7 +4102,7 @@ export default function App() {
     setTxInFlightLabel(
       resolution === 'refund'
         ? 'Issuing Money-Back Guarantee refund...'
-        : 'Rebooking Voya Verified backup...'
+        : 'Rebooking Navia Verified backup...'
     );
     try {
       if (resolution === 'refund') {
@@ -3735,7 +4146,7 @@ export default function App() {
             amountUsd: booking.amountUsd,
             direction: 'credit',
             reference: claimRef.slice(0, 64),
-            notes: `Voya Verified no-show Money-Back Guarantee for ${booking.placeName}`.slice(0, 240),
+            notes: `Navia Verified no-show Money-Back Guarantee for ${booking.placeName}`.slice(0, 240),
             createdAt: serverTimestamp(),
           });
 
@@ -3766,7 +4177,7 @@ export default function App() {
           `Money-Back Guarantee (${claimRef}): $${booking.amountUsd.toFixed(2)} refunded from escrow to your App Wallet.`
         );
       } else {
-        // Auto-Rebook with an available Voya Verified backup in the same city
+        // Auto-Rebook with an available Navia Verified backup in the same city
         const cityMatch = booking.city.toLowerCase();
         const backupHotel =
           HOTEL_LISTINGS.find(
@@ -3843,7 +4254,7 @@ export default function App() {
             escrowStatus: 'held',
             voyaVerified: true,
             guaranteeClaimStatus: 'rebooked',
-            guaranteeNote: `Priority Voya Verified Rebook (${claimRef} · $0 Extra)`.slice(0, 240),
+            guaranteeNote: `Priority Navia Verified Rebook (${claimRef} · $0 Extra)`.slice(0, 240),
             rebookedFromBookingId: booking.id,
             cancellationPolicy:
               'Guarantee Replacement Booking · Escrow protected until check-in confirmation.',
@@ -3963,8 +4374,12 @@ export default function App() {
             payerUid: user?.uid || 'traveler',
             referenceCode,
             preferredChannel: activeUpgradeChannel,
-            targetPaypalEmail: activeOwnerPaypalEmail,
-            targetMpesaPhone: activeOwnerMpesaPhone,
+            ...(isAdmin && activeOwnerPaypalEmail
+              ? { targetPaypalEmail: activeOwnerPaypalEmail }
+              : {}),
+            ...(isAdmin && activeOwnerMpesaPhone
+              ? { targetMpesaPhone: activeOwnerMpesaPhone }
+              : {}),
           }),
         });
         if (res.ok) {
@@ -3980,11 +4395,15 @@ export default function App() {
           };
           const channel: 'paypal' | 'mpesa' =
             data.channel === 'paypal' ? 'paypal' : 'mpesa';
+          const fallbackLabel =
+            channel === 'paypal' ? 'NaviaGlobal Verified Merchant' : 'Owner M-Pesa Daraja';
           const recipient =
             data.recipient ||
-            (channel === 'paypal'
-              ? data.paypalEmail || activeOwnerPaypalEmail
-              : data.mpesaNumber || activeOwnerMpesaPhone);
+            (isAdmin
+              ? channel === 'paypal'
+                ? data.paypalEmail || activeOwnerPaypalEmail || fallbackLabel
+                : data.mpesaNumber || activeOwnerMpesaPhone || fallbackLabel
+              : fallbackLabel);
           const paypalMode: 'paypal_live' | 'paypal_sandbox' | 'local_validation' =
             data.mode === 'paypal_live' || data.mode === 'paypal_sandbox'
               ? data.mode
@@ -3992,8 +4411,8 @@ export default function App() {
           return {
             channel,
             recipient,
-            paypalEmail: data.paypalEmail || activeOwnerPaypalEmail,
-            mpesaNumber: data.mpesaNumber || activeOwnerMpesaPhone,
+            paypalEmail: isAdmin ? data.paypalEmail || activeOwnerPaypalEmail : '',
+            mpesaNumber: isAdmin ? data.mpesaNumber || activeOwnerMpesaPhone : '',
             amountUsd: Number(data.amountUsd ?? amountUsd),
             amountKes: Number(data.amountKes ?? Math.round(amountUsd * 129.5)),
             receiptCode: data.receiptCode || referenceCode,
@@ -4003,21 +4422,22 @@ export default function App() {
       } catch {
         // Fallback below preserves upgrade activation & settlement record if network drops
       }
+      const fallbackRecipient =
+        activeUpgradeChannel === 'paypal'
+          ? (isAdmin && activeOwnerPaypalEmail) || 'NaviaGlobal Verified Merchant'
+          : (isAdmin && activeOwnerMpesaPhone) || 'Owner M-Pesa Daraja';
       return {
         channel: activeUpgradeChannel,
-        recipient:
-          activeUpgradeChannel === 'paypal'
-            ? activeOwnerPaypalEmail
-            : activeOwnerMpesaPhone,
-        paypalEmail: activeOwnerPaypalEmail,
-        mpesaNumber: activeOwnerMpesaPhone,
+        recipient: fallbackRecipient,
+        paypalEmail: isAdmin ? activeOwnerPaypalEmail : '',
+        mpesaNumber: isAdmin ? activeOwnerMpesaPhone : '',
         amountUsd: Number(amountUsd.toFixed(2)),
         amountKes: Math.round(amountUsd * 129.5),
         receiptCode: referenceCode,
         paypalMode: 'local_validation' as const,
       };
     },
-    [user, activeUpgradeChannel, activeOwnerPaypalEmail, activeOwnerMpesaPhone]
+    [user, isAdmin, activeUpgradeChannel, activeOwnerPaypalEmail, activeOwnerMpesaPhone]
   );
 
   const handleToggleAutoRenew = async (next: boolean) => {
@@ -4062,7 +4482,7 @@ export default function App() {
       if (payload.amountUsd > 0 && !payload.skipPin) {
         checkDailySpendLimit(payload.amountUsd);
         const confirmed = await requestPaymentPinConfirmation({
-          title: `Upgrade to VoyaGlobal ${payload.tier.toUpperCase()}`,
+          title: `Upgrade to NaviaGlobal ${payload.tier.toUpperCase()}`,
           amountUsd: payload.amountUsd,
           subtitle: `${payload.billingCycle} plan · ${payload.paymentSummary}`,
           fundingSourceLabel:
@@ -4086,13 +4506,13 @@ export default function App() {
           ? payload.autoRenew
           : profile.subscriptionAutoRenew ?? true;
 
-      const planTitle = `VoyaGlobal ${
+      const planTitle = `NaviaGlobal ${
         payload.tier === 'vip' ? 'Global VIP Concierge' : 'Plus'
       } (${payload.billingCycle})`;
       let destSummary =
         activeUpgradeChannel === 'paypal'
-          ? `PayPal ${activeOwnerPaypalEmail}`
-          : `M-Pesa Daraja ${activeOwnerMpesaPhone}`;
+          ? 'NaviaGlobal Verified Merchant'
+          : 'Owner M-Pesa Daraja';
       let payout: Awaited<ReturnType<typeof routeUpgradePayoutToOwner>> | null = null;
       if (payload.amountUsd > 0) {
         payout = await routeUpgradePayoutToOwner(
@@ -4102,8 +4522,8 @@ export default function App() {
         );
         destSummary =
           payout.channel === 'paypal'
-            ? `PayPal ${payout.recipient}`
-            : `M-Pesa Daraja ${payout.recipient}`;
+            ? `PayPal (${payout.recipient})`
+            : `M-Pesa Daraja (${payout.recipient})`;
       }
 
       const txId = makeId('tx');
@@ -4251,7 +4671,7 @@ export default function App() {
         setGlobalNotice(
           payload.tier === 'free'
             ? 'Membership switched to Free Traveler.'
-            : `Upgraded automatically to VoyaGlobal ${payload.tier.toUpperCase()} (${payload.billingCycle}). Payment routed to ${destSummary}.`
+            : `Upgraded automatically to NaviaGlobal ${payload.tier.toUpperCase()} (${payload.billingCycle}). Payment routed to ${destSummary}.`
         );
       } catch (err) {
         if (err instanceof UserActionError) throw err;
@@ -4294,7 +4714,7 @@ export default function App() {
       if (!payload.skipPin) {
         checkDailySpendLimit(monthlyFeeUsd);
         const confirmed = await requestPaymentPinConfirmation({
-          title: 'VoyaGlobal Hotels Insider ($5/mo)',
+          title: 'NaviaGlobal Hotels Insider ($5/mo)',
           amountUsd: monthlyFeeUsd,
           subtitle: payload.paymentSummary,
           fundingSourceLabel:
@@ -4312,7 +4732,7 @@ export default function App() {
       const expiresAtMs = Date.now() + 30 * 86400000;
       const txId = makeId('tx');
       const commId = makeId('cm');
-      const title = 'VoyaGlobal Hotels Insider Monthly Access ($5/mo)';
+      const title = 'NaviaGlobal Hotels Insider Monthly Access ($5/mo)';
       const payout = await routeUpgradePayoutToOwner(
         monthlyFeeUsd,
         title,
@@ -4427,6 +4847,33 @@ export default function App() {
           });
         }
 
+        void user
+          .getIdToken()
+          .then((idTok) =>
+            fetch('/api/revenue-events/ingest', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idTok}`,
+              },
+              body: JSON.stringify({
+                source: 'member_subscription' as OwnerRevenueSourceKey,
+                status: 'confirmed',
+                paymentMethod: mapPaymentMethodToOwnerChannel(payload.paymentMethod),
+                originalCurrency: 'USD',
+                originalAmount: monthlyFeeUsd,
+                country: 'Global',
+                city: activeCity.city,
+                partnerName: `Hotels Insider · ${destSummary}`,
+                memberName: profile.displayName || user.displayName || 'Traveler',
+                referenceCode: payload.receiptCode,
+                description: title,
+                payoutDue: false,
+              }),
+            })
+          )
+          .catch(() => {});
+
         setGlobalNotice(
           `Hotels Insider ($5.00/mo) upgraded automatically (${payload.receiptCode}). Payment routed to ${destSummary}.`
         );
@@ -4519,12 +4966,26 @@ export default function App() {
           );
         }
 
+        const livePoints = Number(
+          (userSnap.exists() ? userSnap.data()?.rewardsPoints : undefined) ??
+            profile.rewardsPoints ??
+            250
+        );
+        const addOnPoints = Math.max(25, Math.round(payload.pass.priceUsd * 5));
+        const nextPoints = Math.min(10000000, livePoints + addOnPoints);
+
         const computedWallet = Number(
           Math.max(0, liveWallet - payload.pass.priceUsd).toFixed(2)
         );
         if (payload.paymentMethod === 'wallet') {
           tx.update(userRef, {
             walletBalanceUsd: computedWallet,
+            rewardsPoints: nextPoints,
+            updatedAt: serverTimestamp(),
+          });
+        } else {
+          tx.update(userRef, {
+            rewardsPoints: nextPoints,
             updatedAt: serverTimestamp(),
           });
         }
@@ -4534,7 +4995,7 @@ export default function App() {
           userId: user.uid,
           category: 'travel_pass',
           itemTitle: payload.pass.title.slice(0, 160),
-          placeName: 'VoyaGlobal Travel Pass Network',
+          placeName: 'NaviaGlobal Travel Pass Network',
           city: cityObj.city.slice(0, 80),
           country: cityObj.country.slice(0, 80),
           placePhone: '+1 800 555 0199',
@@ -4618,6 +5079,35 @@ export default function App() {
         await updateDoc(doc(db, 'admin_commissions', commId), {
           status: 'settled',
         });
+      }
+
+      if (commissionUsd > 0) {
+        void user
+          .getIdToken()
+          .then((idTok) =>
+            fetch('/api/revenue-events/ingest', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idTok}`,
+              },
+              body: JSON.stringify({
+                source: 'custom_other' as OwnerRevenueSourceKey,
+                status: 'confirmed',
+                paymentMethod: mapPaymentMethodToOwnerChannel(payload.paymentMethod),
+                originalCurrency: 'USD',
+                originalAmount: commissionUsd,
+                country: cityObj.country,
+                city: cityObj.city,
+                partnerName: 'NaviaGlobal Travel Passes',
+                memberName: profile.displayName || user.displayName || 'Traveler',
+                referenceCode: payload.receiptCode,
+                description: `Travel Add-On (${payload.pass.id === 'addon-bag-tag' ? 'Navia Bag Tag Pass' : payload.pass.title})`,
+                payoutDue: false,
+              }),
+            })
+          )
+          .catch(() => {});
       }
 
       setGlobalNotice(
@@ -4762,7 +5252,7 @@ export default function App() {
 
   const handleDepositWallet = async (
     amountUsd: number,
-    methodLabel = 'VoyaGlobal Wallet Top-Up',
+    methodLabel = 'NaviaGlobal Wallet Top-Up',
     notes = 'In-app USD deposit',
     directToSavings = false
   ) => {
@@ -5361,7 +5851,7 @@ export default function App() {
           id: txId,
           userId: user.uid,
           type: 'yield_payout',
-          merchantOrPlace: 'VoyaGlobal Savings Passive Yield',
+          merchantOrPlace: 'NaviaGlobal Savings Passive Yield',
           city: 'Global',
           amountUsd: cleanYield,
           direction: 'credit',
@@ -5813,7 +6303,7 @@ export default function App() {
         status: 'open',
         createdAt: serverTimestamp(),
       });
-      setGlobalNotice('Report submitted to VoyaGlobal moderation team.');
+      setGlobalNotice('Report submitted to NaviaGlobal moderation team.');
     } catch (err) {
       handleFirestoreError(
         err,
@@ -6487,7 +6977,7 @@ export default function App() {
     const todayIso = new Date().toISOString().slice(0, 10);
 
     const cleanTitle = payload.title.trim().slice(0, 160) || 'Travel Document';
-    const cleanProvider = payload.provider.trim().slice(0, 140) || 'VoyaGlobal Partner';
+    const cleanProvider = payload.provider.trim().slice(0, 140) || 'NaviaGlobal Partner';
     const cleanRef = payload.referenceCode.trim().slice(0, 80) || 'VG-PASS';
     const cleanCity = payload.city.trim().slice(0, 80) || activeCity.city;
     const cleanValidFrom = payload.validFrom.trim().slice(0, 32) || todayIso;
@@ -6661,7 +7151,7 @@ export default function App() {
               ? 'Comprehensive City Pass & Coverage'
               : 'Priority Boarding · Terminal Verified',
         emergencyPhone: b.placePhone.slice(0, 40),
-        notes: `Imported from VoyaGlobal booking ($${b.amountUsd.toFixed(2)}) in ${b.city}, ${b.country}`.slice(
+        notes: `Imported from NaviaGlobal booking ($${b.amountUsd.toFixed(2)}) in ${b.city}, ${b.country}`.slice(
           0,
           800
         ),
@@ -6862,8 +7352,8 @@ export default function App() {
       downloadMbps: Math.min(10000, Math.max(0, Number(payload.downloadMbps) || 0)),
       uploadMbps: Math.min(10000, Math.max(0, Number(payload.uploadMbps) || 0)),
       pingMs: Math.min(5000, Math.max(1, Math.round(Number(payload.pingMs) || 20))),
-      lat: Number((cityObj.center.lat + (Math.random() - 0.5) * 0.02).toFixed(5)),
-      lng: Number((cityObj.center.lng + (Math.random() - 0.5) * 0.02).toFixed(5)),
+      lat: Number((cityObj.center.lat + ((cityObj.center.lat * 1000) % 7 - 3) * 0.002).toFixed(5)),
+      lng: Number((cityObj.center.lng + ((cityObj.center.lng * 1000) % 7 - 3) * 0.002).toFixed(5)),
       visibility: 'public',
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -6951,21 +7441,21 @@ export default function App() {
 
     const txId = makeId('tx');
     const commId = makeId('cm');
-    const activationCode = `ESIM-${cityObj.id.slice(0, 3).toUpperCase()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)
-      .toUpperCase()}`;
+    const activationCode = `ESIM-${cityObj.id.slice(0, 3).toUpperCase()}-${generateSecureToken(6)}`;
     const commissionUsd = Number(Math.max(0.25, plan.priceUsd * 0.12).toFixed(2));
 
     setTxInFlightLabel(`Activating eSIM for ${cityObj.city}...`);
     try {
+      const esimPoints = Math.max(25, Math.round(plan.priceUsd * 5));
       const nextWallet = await runTransaction(db, async (tx) => {
         const userRef = doc(db, 'users', user.uid);
         const userSnap = await tx.get(userRef);
+        const liveData = userSnap.exists() ? userSnap.data() : {};
         const liveWallet = Number(
-          (userSnap.exists() ? userSnap.data()?.walletBalanceUsd : undefined) ??
-            profile.walletBalanceUsd ??
-            0
+          liveData?.walletBalanceUsd ?? profile.walletBalanceUsd ?? 0
+        );
+        const livePoints = Number(
+          liveData?.rewardsPoints ?? profile.rewardsPoints ?? 250
         );
         if (liveWallet < plan.priceUsd) {
           throw new UserActionError(
@@ -6977,6 +7467,7 @@ export default function App() {
         );
         tx.update(userRef, {
           walletBalanceUsd: computedWallet,
+          rewardsPoints: Math.min(10000000, livePoints + esimPoints),
           updatedAt: serverTimestamp(),
         });
         tx.set(doc(db, 'users', user.uid, 'transactions', txId), {
@@ -7015,7 +7506,39 @@ export default function App() {
         nextWallet,
         undefined
       );
-      setGlobalNotice(`eSIM activated (${activationCode}) for ${cityObj.city}.`);
+
+      if (commissionUsd > 0) {
+        void user
+          .getIdToken()
+          .then((idTok) =>
+            fetch('/api/revenue-events/ingest', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idTok}`,
+              },
+              body: JSON.stringify({
+                source: 'booking_commission' as OwnerRevenueSourceKey,
+                status: 'confirmed',
+                paymentMethod: 'wallet',
+                originalCurrency: 'USD',
+                originalAmount: commissionUsd,
+                country: cityObj.country,
+                city: cityObj.city,
+                partnerName: 'NaviaGlobal eSIM & Connectivity Hub',
+                memberName: profile.displayName || user.displayName || 'Traveler',
+                referenceCode: activationCode,
+                description: `eSIM Data Pack (${plan.carrier} · ${plan.dataLabel})`,
+                payoutDue: false,
+              }),
+            })
+          )
+          .catch(() => {});
+      }
+
+      setGlobalNotice(
+        `eSIM activated (${activationCode}) for ${cityObj.city} · +${esimPoints} Navia Points earned!`
+      );
       return { activationCode };
     } catch (err) {
       if (err instanceof UserActionError) throw err;
@@ -7641,8 +8164,8 @@ export default function App() {
     const cleanCompany = payload.companyName.trim().slice(0, 140);
     const cleanTagline = payload.tagline.trim().slice(0, 180);
     const cleanDescription = payload.description.trim().slice(0, 1000);
-    const rawEmail = (payload.contactEmail || user.email || 'partner@voyaglobal.app').trim();
-    const cleanEmail = (rawEmail.length >= 3 ? rawEmail : 'partner@voyaglobal.app').slice(0, 200);
+    const rawEmail = (payload.contactEmail || user.email || 'partner@naviaglobal.app').trim();
+    const cleanEmail = (rawEmail.length >= 3 ? rawEmail : 'partner@naviaglobal.app').slice(0, 200);
     const rawPhone = (payload.contactPhone || '+1 800 555 0199').trim();
     const cleanPhone = (rawPhone.length >= 3 ? rawPhone : '+1 800 555 0199').slice(0, 40);
     const cleanOwnerName = (
@@ -7725,8 +8248,8 @@ export default function App() {
     const cleanCompany = payload.companyName.trim().slice(0, 140);
     const cleanTagline = payload.tagline.trim().slice(0, 180);
     const cleanDescription = payload.description.trim().slice(0, 1000);
-    const rawEmail = (payload.contactEmail || user.email || 'partner@voyaglobal.app').trim();
-    const cleanEmail = (rawEmail.length >= 3 ? rawEmail : 'partner@voyaglobal.app').slice(0, 200);
+    const rawEmail = (payload.contactEmail || user.email || 'partner@naviaglobal.app').trim();
+    const cleanEmail = (rawEmail.length >= 3 ? rawEmail : 'partner@naviaglobal.app').slice(0, 200);
     const rawPhone = (payload.contactPhone || '+1 800 555 0199').trim();
     const cleanPhone = (rawPhone.length >= 3 ? rawPhone : '+1 800 555 0199').slice(0, 40);
     const cleanOwnerName = (
@@ -7906,7 +8429,7 @@ export default function App() {
           tx.set(doc(db, 'admin_commissions', commId), {
             id: commId,
             sourceType: 'addon_purchase',
-            sourceSite: 'VoyaGlobal Business Ads',
+            sourceSite: 'NaviaGlobal Business Ads',
             bookingTitle: `Featured Ad · ${cleanTitle}`.slice(0, 160),
             payerUid: user.uid,
             grossAmountUsd: boostFeeUsd,
@@ -8873,7 +9396,7 @@ export default function App() {
           userId: user.uid,
           docType: 'transit_ticket',
           title: payload.title.slice(0, 160),
-          provider: 'VoyaGlobal Trip Pass',
+          provider: 'NaviaGlobal Trip Pass',
           referenceCode: payload.receiptCode.slice(0, 80),
           city: cityObj.city.slice(0, 80),
           validFrom,
@@ -8920,6 +9443,35 @@ export default function App() {
           txRes.nextWallet,
           undefined
         );
+      }
+
+      if (commissionUsd > 0) {
+        void user
+          .getIdToken()
+          .then((idTok) =>
+            fetch('/api/revenue-events/ingest', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${idTok}`,
+              },
+              body: JSON.stringify({
+                source: 'custom_other' as OwnerRevenueSourceKey,
+                status: 'confirmed',
+                paymentMethod: mapPaymentMethodToOwnerChannel(payload.paymentMethod),
+                originalCurrency: 'USD',
+                originalAmount: commissionUsd,
+                country: cityObj.country,
+                city: cityObj.city,
+                partnerName: 'NaviaGlobal Trip Passes',
+                memberName: profile.displayName || user.displayName || 'Traveler',
+                referenceCode: payload.receiptCode,
+                description: `${payload.days}-Day Trip Pass · ${payload.title}`,
+                payoutDue: false,
+              }),
+            })
+          )
+          .catch(() => {});
       }
 
       setGlobalNotice(
@@ -9016,12 +9568,12 @@ export default function App() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `voyaglobal-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `naviaglobal-data-export-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    setGlobalNotice('Downloaded your VoyaGlobal personal data archive (JSON).');
+    setGlobalNotice('Downloaded your NaviaGlobal personal data archive (JSON).');
   };
 
   const handleDeleteUserAccountData = async () => {
@@ -9030,7 +9582,7 @@ export default function App() {
       if (typeof window !== 'undefined') {
         const keys = Object.keys(window.localStorage);
         for (const key of keys) {
-          if (key.startsWith('vg_') || key.startsWith('voyaglobal_')) {
+          if (key.startsWith('vg_') || key.startsWith('voyaglobal_') || key.startsWith('naviaglobal_')) {
             window.localStorage.removeItem(key);
           }
         }
@@ -9084,7 +9636,7 @@ export default function App() {
         counterpartRole: 'stay_host',
         city: biz.city,
         phone: biz.contactPhone || '+1 800 555 0199',
-        body: `Hello ${biz.companyName}, I viewed your campaign on VoyaGlobal in ${biz.city} and would like more information.`,
+        body: `Hello ${biz.companyName}, I viewed your campaign on NaviaGlobal in ${biz.city} and would like more information.`,
         history: [],
       });
     }
@@ -9314,11 +9866,15 @@ export default function App() {
       const hub = GLOBAL_CITIES.find((c) => c.id === safetyCheckIn.cityId) || GLOBAL_CITIES[0];
       const contactName =
         typeof window !== 'undefined'
-          ? localStorage.getItem('vg_sos_contact_name') || 'Emergency Contact'
+          ? sessionStorage.getItem('vg_sos_contact_name') ||
+            localStorage.getItem('vg_sos_contact_name') ||
+            'Emergency Contact'
           : 'Emergency Contact';
       const contactPhone =
         typeof window !== 'undefined'
-          ? localStorage.getItem('vg_sos_contact_phone') || ''
+          ? sessionStorage.getItem('vg_sos_contact_phone') ||
+            localStorage.getItem('vg_sos_contact_phone') ||
+            ''
           : '';
       let receiptCode = `ESC-${Date.now().toString().slice(-5)}`;
       if (user) {
@@ -9387,11 +9943,47 @@ export default function App() {
     );
   }
 
+  // Expiring read-only Investor View (strictly non-PII, non-payout metrics)
+  if (publicInvestorToken) {
+    return (
+      <PublicInvestorView
+        token={publicInvestorToken}
+        onExitToMainApp={() => {
+          setPublicInvestorToken(null);
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('investorView');
+            if (url.pathname.startsWith('/investor/')) url.pathname = '/';
+            window.history.replaceState({}, '', url.toString());
+          }
+        }}
+      />
+    );
+  }
+
+  // Zero-PII Navia Bag Tag QR Scan View for finders
+  if (publicBagTagToken) {
+    return (
+      <PublicBagTagFoundView
+        token={publicBagTagToken}
+        onExitToMainApp={() => {
+          setPublicBagTagToken(null);
+          if (typeof window !== 'undefined') {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('bagTag');
+            if (url.pathname.startsWith('/bag/')) url.pathname = '/';
+            window.history.replaceState({}, '', url.toString());
+          }
+        }}
+      />
+    );
+  }
+
   if (!authReady) {
     return (
       <div className="min-h-screen bg-transparent flex items-center justify-center">
         <div className="text-sm font-medium text-neutral-700 dark:text-orange-300">
-          Initializing secure VoyaGlobal session...
+          Initializing secure NaviaGlobal session...
         </div>
       </div>
     );
@@ -9460,7 +10052,8 @@ export default function App() {
       {/* Organized 5-Group Top Navigation & Active Section Sub-Tabs */}
       <TopNavBar
         activeTab={activeTab}
-        onSelectTab={setActiveTab}
+        onSelectTab={handleNavigateTab}
+        onOpenTravelerFeature={handleOpenTravelerFeature}
         isAdmin={isAdmin}
         unreadMessagesCount={unreadMessagesCount}
         travelDocsCount={travelDocuments.length}
@@ -9787,6 +10380,55 @@ export default function App() {
             </div>
           )}
 
+        {autoLogoutCountdownSec !== null && autoLogoutCountdownSec > 0 && (
+          <div className="p-3.5 rounded-xl border border-rose-400 dark:border-rose-500/45 bg-rose-50 dark:bg-rose-950/50 flex flex-wrap items-center justify-between gap-3 text-xs text-rose-950 dark:text-rose-100">
+            <div className="flex items-center gap-2 font-semibold">
+              <Lock className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+              <span>
+                Security Auto-Logout: Inactive session will sign out in{' '}
+                <strong className="font-mono">{autoLogoutCountdownSec}s</strong>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => {
+                lastActivityMsRef.current = Date.now();
+                setAutoLogoutCountdownSec(null);
+              }}
+              className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold cursor-pointer"
+            >
+              Stay Signed In
+            </button>
+          </div>
+        )}
+
+        {isAdmin && newDeviceAlert && (
+          <div className="p-3.5 rounded-xl border border-amber-400 dark:border-amber-500/45 bg-amber-50 dark:bg-amber-950/40 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950 dark:text-amber-100">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
+              <span>
+                <strong>New Device Login Alert:</strong> {newDeviceAlert}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => handleNavigateTab('admin')}
+                className="px-3 py-1 rounded-md bg-amber-600 hover:bg-amber-500 text-white font-semibold cursor-pointer"
+              >
+                Review Security
+              </button>
+              <button
+                type="button"
+                onClick={() => setNewDeviceAlert(null)}
+                className="underline cursor-pointer"
+              >
+                Dismiss
+              </button>
+            </div>
+          </div>
+        )}
+
         <BudgetNotifications
           warnings={budgetWarnings}
           dismissedSignatures={dismissedBudgetWarnings}
@@ -9940,6 +10582,19 @@ export default function App() {
           onDeleteActivity={handleDeleteActivity}
         />
 
+        {/* Real-time Budget Guard Alert Banner (Wallet + Bookings) */}
+        <BudgetGuardBanner
+          compact
+          dailySpendLimitUsd={profile?.dailySpendLimitUsd}
+          budgets={budgets}
+          bookings={bookings}
+          transactions={transactions}
+          onUpdateDailyLimit={(limitUsd) =>
+            handleSaveWalletGuards({ dailySpendLimitUsd: limitUsd })
+          }
+          onOpenWalletBudgets={() => setActiveTab('wallet')}
+        />
+
         {/* Active Tab Viewport */}
         {activeTab === 'home' && (
           <HomeDashboard
@@ -9948,6 +10603,8 @@ export default function App() {
             recentlyViewedCityIds={recentlyViewedCityIds}
             tripPlans={tripPlans}
             bookings={bookings}
+            visitedPlaces={visitedPlaces}
+            journalEntries={journalEntries}
             localEvents={localEvents}
             passportStamps={passportStamps}
             rewardsPoints={profile?.rewardsPoints ?? 250}
@@ -9957,6 +10614,10 @@ export default function App() {
             onSelectCity={handleSelectCity}
             onNavigateTab={setActiveTab}
             onOpenAiGuide={() => setActiveTab('aiguide')}
+            onOpenFieldKit={(view) => {
+              setFieldKitInitialView(view);
+              setActiveTab('fieldkit');
+            }}
             onDirectionsTo={handleDirectionsTo}
           />
         )}
@@ -9968,6 +10629,7 @@ export default function App() {
               languageName={langObj.label}
               onSelectCity={handleSelectCity}
               onOpenConciergeDrawer={() => setConciergeOpen(true)}
+              onOpenHumanConcierge={() => handleOpenTravelerFeature('human_concierge')}
               onSaveToTripPlans={handleSaveTripPlan}
               onLogScannedReceipt={handleLogScannedReceipt}
               onDirectionsTo={handleDirectionsTo}
@@ -10105,6 +10767,129 @@ export default function App() {
               </div>
             </div>
 
+            <BudgetGuardBanner
+              compact={false}
+              dailySpendLimitUsd={profile?.dailySpendLimitUsd}
+              budgets={budgets}
+              bookings={bookings}
+              transactions={transactions}
+              onUpdateDailyLimit={(limitUsd) =>
+                handleSaveWalletGuards({ dailySpendLimitUsd: limitUsd })
+              }
+              onOpenWalletBudgets={() => setActiveTab('wallet')}
+            />
+
+            <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A]/85 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-display text-sm font-bold text-[#0B1D3A] dark:text-white">
+                  Traveler Protection &amp; Smart Extras
+                </h2>
+                <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                  All global tools connected to your Navia wallet &amp; multi-currency settings
+                </span>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('price_lens')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Tag className="w-4 h-4 text-[#0D9488] shrink-0" />
+                  <span className="truncate">Price Lens</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('bag_tag')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Luggage className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="truncate">Navia Bag Tag</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('photographers')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Camera className="w-4 h-4 text-indigo-500 shrink-0" />
+                  <span className="truncate">Photographers</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('trust_badge')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <ShieldCheck className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="truncate">Trust Badge</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('insurance_claim')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <LifeBuoy className="w-4 h-4 text-red-500 shrink-0" />
+                  <span className="truncate">Claim Helper</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('human_concierge')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Headphones className="w-4 h-4 text-teal-500 shrink-0" />
+                  <span className="truncate">Human VIP</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleOpenTravelerFeature('group_splitter')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Users className="w-4 h-4 text-sky-500 shrink-0" />
+                  <span className="truncate">Group Splitter</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMyTripsSubView('esim')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Smartphone className="w-4 h-4 text-[#0D9488] shrink-0" />
+                  <span className="truncate">Global eSIM</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMyTripsSubView('emergency')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <ShieldAlert className="w-4 h-4 text-rose-500 shrink-0" />
+                  <span className="truncate">Offline Card</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMyTripsSubView('visa_tipping')}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <BookOpen className="w-4 h-4 text-indigo-500 shrink-0" />
+                  <span className="truncate">Visa &amp; Plugs</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPartnerOnboardingOpen(true)}
+                  className="px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-[#0D9488] bg-slate-50 dark:bg-[#061021] text-left flex items-center gap-2 text-xs font-semibold text-[#0B1D3A] dark:text-white cursor-pointer"
+                >
+                  <Building2 className="w-4 h-4 text-amber-500 shrink-0" />
+                  <span className="truncate">List Service</span>
+                </button>
+              </div>
+            </section>
+
+            <TripCountdownMemoriesPanel
+              tripPlans={tripPlans}
+              bookings={bookings}
+              visitedPlaces={visitedPlaces}
+              journalEntries={journalEntries}
+              onSelectCity={handleSelectCity}
+              onNavigateTab={setActiveTab}
+              onOpenBagTag={() => handleOpenTravelerFeature('bag_tag')}
+            />
+
             <div className="inline-flex flex-wrap gap-1 p-1 rounded-xl bg-slate-100 dark:bg-[#0B1D3A] border border-slate-200 dark:border-slate-800">
               <button
                 type="button"
@@ -10126,7 +10911,51 @@ export default function App() {
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                Sustainability &amp; CO₂ Dashboard
+                Sustainability &amp; CO₂
+              </button>
+              <button
+                type="button"
+                onClick={() => setMyTripsSubView('esim')}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  myTripsSubView === 'esim'
+                    ? 'bg-[#0D9488] text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Global eSIM Hub
+              </button>
+              <button
+                type="button"
+                onClick={() => setMyTripsSubView('emergency')}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  myTripsSubView === 'emergency'
+                    ? 'bg-rose-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Offline Safety Card
+              </button>
+              <button
+                type="button"
+                onClick={() => setMyTripsSubView('visa_tipping')}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  myTripsSubView === 'visa_tipping'
+                    ? 'bg-indigo-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Visa &amp; Plugs Guide
+              </button>
+              <button
+                type="button"
+                onClick={() => setMyTripsSubView('rewards')}
+                className={`px-4 py-2 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                  myTripsSubView === 'rewards'
+                    ? 'bg-amber-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                Rewards &amp; Referrals
               </button>
             </div>
 
@@ -10138,6 +10967,46 @@ export default function App() {
                 ecoCarbonSavedKg={ecoCarbonSavedKg}
                 onAddEcoCarbonSaved={handleAddEcoCarbonSaved}
                 onSaveToTripPlans={handleSaveTripPlan}
+              />
+            ) : myTripsSubView === 'esim' ? (
+              <GlobalEsimHub
+                selectedCityId={selectedCityId}
+                currentUserUid={user.uid}
+                walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+                isOnline={isOnline}
+                onPurchaseEsim={handlePurchaseEsim}
+                onOpenWalletDeposit={() => setActiveTab('wallet')}
+              />
+            ) : myTripsSubView === 'emergency' ? (
+              <OfflineEmergencyCard
+                selectedCityId={selectedCityId}
+                userId={user.uid}
+                travelerName={profile?.displayName || user.displayName || 'Traveler'}
+                isOnline={isOnline}
+                onDirectionsTo={handleDirectionsTo}
+              />
+            ) : myTripsSubView === 'visa_tipping' ? (
+              <VisaEntryTippingGuide
+                selectedCityId={selectedCityId}
+                onSelectCity={handleSelectCity}
+                onAskNaviaAi={() => setActiveTab('aiguide')}
+              />
+            ) : myTripsSubView === 'rewards' ? (
+              <NaviaRewardsReferralWidget
+                currentUserUid={user.uid}
+                currentUserName={profile?.displayName || user.displayName || 'Traveler'}
+                rewardsPoints={profile?.rewardsPoints ?? 250}
+                walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+                referralCode={profile?.referralCode}
+                referredByCode={profile?.referredByCode}
+                referralCreditsUsd={profile?.referralCreditsUsd ?? 0}
+                subscriptionTier={profile?.subscriptionTier || 'free'}
+                bookingsCount={bookings.filter((b) => b.status !== 'cancelled').length}
+                initialInviteCode={pendingInviteCode}
+                onRedeemPointsToWallet={handleConvertPointsToWallet}
+                onRedeemVipConcierge={handleRedeemPointsForVipConcierge}
+                onClaimReferralCode={handleClaimReferralCode}
+                onAwardBonusPoints={handleAwardBonusPoints}
               />
             ) : (
               <>
@@ -10208,9 +11077,20 @@ export default function App() {
             questProgress={questProgress}
             visitedPlaces={visitedPlaces}
             rewardsPoints={profile?.rewardsPoints ?? 250}
+            walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+            referralCode={profile?.referralCode}
+            referredByCode={profile?.referredByCode}
+            referralCreditsUsd={profile?.referralCreditsUsd ?? 0}
+            subscriptionTier={profile?.subscriptionTier || 'free'}
+            bookingsCount={bookings.filter((b) => b.status !== 'cancelled').length}
+            initialInviteCode={pendingInviteCode}
             ecoCarbonSavedKg={ecoCarbonSavedKg}
             onEarnStamp={handleEarnPassportStamp}
             onSaveQuestProgress={handleSaveQuestProgress}
+            onRedeemPointsToWallet={handleConvertPointsToWallet}
+            onRedeemVipConcierge={handleRedeemPointsForVipConcierge}
+            onClaimReferralCode={handleClaimReferralCode}
+            onAwardBonusPoints={handleAwardBonusPoints}
             onSelectCity={handleSelectCity}
             onDirectionsTo={handleDirectionsTo}
             onNavigateTab={setActiveTab}
@@ -10227,9 +11107,20 @@ export default function App() {
             questProgress={questProgress}
             visitedPlaces={visitedPlaces}
             rewardsPoints={profile?.rewardsPoints ?? 250}
+            walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+            referralCode={profile?.referralCode}
+            referredByCode={profile?.referredByCode}
+            referralCreditsUsd={profile?.referralCreditsUsd ?? 0}
+            subscriptionTier={profile?.subscriptionTier || 'free'}
+            bookingsCount={bookings.filter((b) => b.status !== 'cancelled').length}
+            initialInviteCode={pendingInviteCode}
             ecoCarbonSavedKg={ecoCarbonSavedKg}
             onEarnStamp={handleEarnPassportStamp}
             onSaveQuestProgress={handleSaveQuestProgress}
+            onRedeemPointsToWallet={handleConvertPointsToWallet}
+            onRedeemVipConcierge={handleRedeemPointsForVipConcierge}
+            onClaimReferralCode={handleClaimReferralCode}
+            onAwardBonusPoints={handleAwardBonusPoints}
             onSelectCity={handleSelectCity}
             onDirectionsTo={handleDirectionsTo}
             onNavigateTab={setActiveTab}
@@ -10248,6 +11139,9 @@ export default function App() {
             budgets={budgets}
             crowdAlerts={crowdAlerts}
             priceAlerts={priceAlerts}
+            completedTripsCount={
+              bookings.filter((b) => b.status === 'confirmed').length + visitedPlaces.length
+            }
             selectedCityId={selectedCityId}
             onToggleFamilyMode={handleToggleFamilyMode}
             onUpdateAccessibilityPrefs={handleUpdateAccessibilityPrefs}
@@ -10262,6 +11156,12 @@ export default function App() {
             onOpenPinModal={() => openPinPasswordModal('pin')}
             onOpenSettingsModal={() => setSettingsOpen(true)}
             onExportData={handleExportUserData}
+            trustBadgeDefaultOpen={trustBadgeDefaultOpen}
+            initialInviteCode={pendingInviteCode}
+            onRedeemPointsToWallet={handleConvertPointsToWallet}
+            onRedeemVipConcierge={handleRedeemPointsForVipConcierge}
+            onClaimReferralCode={handleClaimReferralCode}
+            onAwardBonusPoints={handleAwardBonusPoints}
           />
         )}
 
@@ -10292,6 +11192,7 @@ export default function App() {
             onDeletePriceAlert={handleDeletePriceAlert}
             onSyncPriceAlertRates={handleSyncPriceAlertRates}
             mapBookTarget={mapBookTarget}
+            initialSection={exploreInitialSection}
             onConfirmBooking={handleConfirmBooking}
           />
         )}
@@ -10399,6 +11300,11 @@ export default function App() {
             security={security}
             documents={travelDocuments}
             bookings={bookings}
+            transactions={transactions}
+            travelerName={profile?.displayName || user.displayName || 'Traveler'}
+            completedTripsCount={
+              bookings.filter((b) => b.status === 'confirmed').length + visitedPlaces.length
+            }
             activeCityName={activeCity.city}
             selectedCityId={selectedCityId}
             isOnline={isOnline}
@@ -10410,10 +11316,13 @@ export default function App() {
             onSaveChecklist={handleSaveTripChecklist}
             onDeleteChecklist={handleDeleteTripChecklist}
             initialView={vaultInitialView}
+            bagTagPassActive={bagTagPassActive}
+            onOpenBagTagPass={() => setActiveTab('plans')}
             onShareDocInChat={(share) => {
               setPendingVaultShareCard(share);
               setActiveTab('messages');
             }}
+            onSimulateFinderScan={(tok) => setPublicBagTagToken(tok)}
             onNavigateTab={(t) => setActiveTab(t)}
           />
         )}
@@ -10423,9 +11332,13 @@ export default function App() {
             selectedCityId={selectedCityId}
             onSelectCity={handleSelectCity}
             currentUserUid={user.uid}
+            userName={profile?.displayName || user.displayName || 'Traveler'}
+            homeCountry={activeCity.country}
             isAdmin={isAdmin}
             isOnline={isOnline}
             walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+            bagTagPassActive={bagTagPassActive}
+            onOpenBagTagPass={() => setActiveTab('plans')}
             initialSubView={fieldKitInitialView}
             wifiHotspots={wifiHotspots}
             wifiSpeedReports={wifiSpeedReports}
@@ -10443,6 +11356,8 @@ export default function App() {
             onDeleteAlert={handleDeleteCrowdAlert}
             onLogScannedReceipt={handleLogScannedReceipt}
             onSaveToTripPlans={handleSaveTripPlan}
+            onLogPriceToCommunity={handleCreatePriceReport}
+            onSimulateFinderScan={(tok) => setPublicBagTagToken(tok)}
             onDirectionsTo={handleDirectionsTo}
           />
         )}
@@ -10461,6 +11376,8 @@ export default function App() {
             businesses={businesses}
             businessPosts={businessPosts}
             bookings={bookings}
+            transactions={transactions}
+            travelerName={profile?.displayName || user.displayName || 'Traveler'}
             wildlifeSightings={wildlifeSightings}
             livePriceReports={livePriceReports}
             onCreateWildlifeSighting={handleCreateWildlifeSighting}
@@ -10478,6 +11395,10 @@ export default function App() {
               setFieldKitInitialView(view);
               setActiveTab('fieldkit');
             }}
+            bagTagPassActive={bagTagPassActive}
+            onOpenBagTagPass={() => setActiveTab('plans')}
+            initialPillar={coveredInitialPillar}
+            onSimulateFinderScan={(tok) => setPublicBagTagToken(tok)}
             onOpenRescue={() => setRescueOpen(true)}
             onOpenVoiceAssistant={() => setConciergeOpen(true)}
           />
@@ -10489,10 +11410,13 @@ export default function App() {
             selectedCityId={selectedCityId}
             visitedPlaces={visitedPlaces}
             bookings={bookings}
+            tripPlans={tripPlans}
             savedRoutes={savedRoutesForJournal}
             journalEntries={journalEntries}
             passportStamps={passportStamps}
             ecoCarbonSavedKg={ecoCarbonSavedKg}
+            onSelectCity={handleSelectCity}
+            onNavigateTab={setActiveTab}
             onCreateJournalEntry={handleCreateJournalEntry}
             onDeleteJournalEntry={handleDeleteJournalEntry}
             onCreateVisitedPlace={handleCreateVisitedPlace}
@@ -10519,6 +11443,7 @@ export default function App() {
             payInChatEnabled={featureSwitches.payInChat}
             vaultEnabled={featureSwitches.travelVault}
             initialThreadId={preferredMessageThreadId}
+            initialInboxTab={messageCenterInitialTab}
             pendingVaultShareCard={pendingVaultShareCard}
             onConsumePendingVaultShare={() => setPendingVaultShareCard(null)}
             onSendLegacyDeskMessage={handleSendTravelMessage}
@@ -10740,6 +11665,7 @@ export default function App() {
             onCreateSplitExpense={handleCreateSplitExpense}
             onToggleSplitExpenseSettled={handleToggleSplitExpenseSettled}
             onDeleteSplitExpense={handleDeleteSplitExpense}
+            initialWalletTab={walletInitialTab}
           />
         )}
 
@@ -10794,7 +11720,7 @@ export default function App() {
             onToggleAutoRenew={handleToggleAutoRenew}
             onPurchaseAddOn={handlePurchaseAddOn}
             onSubscribeHotelInsider={handleSubscribeHotelInsider}
-            onOpenAdminRevenue={isAdmin ? () => setActiveTab('admin') : undefined}
+            onOpenAdminRevenue={isAdmin ? () => handleNavigateTab('admin') : undefined}
             onOpenHotels={() => setActiveTab('hotels')}
           />
         )}
@@ -11026,49 +11952,101 @@ export default function App() {
         )}
 
         {isAdmin && activeTab === 'admin' && (
-          <AdminSettlements
-            isAdmin={isAdmin}
-            adminEmail={ADMIN_EMAIL}
-            commissions={commissions}
-            withdrawals={withdrawals}
-            paypalPayouts={paypalPayouts}
-            businesses={businesses}
-            bookings={bookings}
-            onVerifyPartner={handleVerifyPartner}
-            onTogglePartnerPayout={handleTogglePartnerPayout}
-            savedMpesaPhone={security?.mpesaPhone || ''}
-            savedPaypalEmail={activeOwnerPaypalEmail}
-            upgradePayoutChannel={activeUpgradeChannel}
-            autoSettleAllOwnerRevenue={autoSettleAllOwnerRevenue}
-            onToggleAutoSettleAll={handleToggleAutoSettleAll}
-            language={language}
-            twoFactorEnabled={Boolean(security?.twoFactorEnabled)}
-            isOnline={isOnline}
-            pendingAdminOfflineUsd={pendingOfflineTotals.adminSettlementUsd}
-            onRequire2fa={handleRequire2fa}
-            onRecordAppDownload={handleRecordAppDownload}
-            onWithdrawMpesa={handleWithdrawMpesa}
-            onWithdrawPayPal={handleWithdrawPayPal}
-            onQueueOfflineAdminWithdraw={handleQueueOfflineAdminWithdraw}
-            onSaveMpesaPhone={handleSaveMpesaPhone}
-            onSaveMpesaConfig={isAdmin ? handleSaveMpesaConfig : undefined}
-            onSavePayPalConfig={handleSavePayPalConfig}
-            auditLogs={ownerAuditLogs}
-            moderationReports={moderationReports}
-            featureSwitches={featureSwitches}
-            newDeviceAlert={newDeviceAlert}
-            onDismissDeviceAlert={() => setNewDeviceAlert(null)}
-            onToggleFeatureSwitch={handleToggleFeatureSwitch}
-            onResolveModerationReport={handleResolveModerationReport}
-          />
+          <Suspense fallback={null}>
+            <AdminSettlements
+              isAdmin={isAdmin}
+              adminEmail={security?.email || user.email || ''}
+              commissions={commissions}
+              withdrawals={withdrawals}
+              paypalPayouts={paypalPayouts}
+              businesses={businesses}
+              bookings={bookings}
+              onVerifyPartner={handleVerifyPartner}
+              onTogglePartnerPayout={handleTogglePartnerPayout}
+              savedMpesaPhone={security?.mpesaPhone || ''}
+              savedPaypalEmail={activeOwnerPaypalEmail}
+              upgradePayoutChannel={activeUpgradeChannel}
+              autoSettleAllOwnerRevenue={autoSettleAllOwnerRevenue}
+              onToggleAutoSettleAll={handleToggleAutoSettleAll}
+              language={language}
+              twoFactorEnabled={Boolean(security?.twoFactorEnabled)}
+              isOnline={isOnline}
+              pendingAdminOfflineUsd={pendingOfflineTotals.adminSettlementUsd}
+              onRequire2fa={handleRequire2fa}
+              onRecordAppDownload={handleRecordAppDownload}
+              onWithdrawMpesa={handleWithdrawMpesa}
+              onWithdrawPayPal={handleWithdrawPayPal}
+              onQueueOfflineAdminWithdraw={handleQueueOfflineAdminWithdraw}
+              onSaveMpesaPhone={handleSaveMpesaPhone}
+              onSaveMpesaConfig={isAdmin ? handleSaveMpesaConfig : undefined}
+              onSavePayPalConfig={handleSavePayPalConfig}
+              auditLogs={ownerAuditLogs}
+              moderationReports={moderationReports}
+              featureSwitches={featureSwitches}
+              newDeviceAlert={newDeviceAlert}
+              onDismissDeviceAlert={() => setNewDeviceAlert(null)}
+              onToggleFeatureSwitch={handleToggleFeatureSwitch}
+              onResolveModerationReport={handleResolveModerationReport}
+              onSecuritySettingsUpdated={() => void refreshSessionRole(auth.currentUser)}
+            />
+          </Suspense>
         )}
       </main>
 
       {/* Quiet Footer */}
-      <footer className="border-t border-orange-200/70 dark:border-orange-500/20 bg-white/90 dark:bg-black/85 backdrop-blur-sm py-5 mt-12 pb-24 md:pb-5">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-neutral-500 dark:text-neutral-400">
-          <span>VoyaGlobal · Global Hospitality, Navigation, Aviation &amp; Settlement Platform</span>
-          <span>Signed in as {user.email}</span>
+      <footer className="border-t border-orange-200/70 dark:border-orange-500/20 bg-white/90 dark:bg-black/85 backdrop-blur-sm py-6 mt-12 pb-24 md:pb-6">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-neutral-500 dark:text-neutral-400">
+          <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 text-center sm:text-left">
+            <span className="font-semibold text-neutral-800 dark:text-neutral-200">NaviaGlobal</span>
+            <span className="hidden sm:inline">·</span>
+            <span>Global Hospitality, Navigation, Aviation &amp; Settlement Platform</span>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setLegalDocModal('terms')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              Terms of Service
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setLegalDocModal('privacy')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setLegalDocModal('refunds')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              Refund &amp; Escrow
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setLegalDocModal('support')}
+              className="hover:text-orange-600 dark:hover:text-orange-400 transition-colors cursor-pointer"
+            >
+              24/7 Global Desk
+            </button>
+            <span>·</span>
+            <button
+              type="button"
+              onClick={() => setPartnerOnboardingOpen(true)}
+              className="text-[#0D9488] font-semibold hover:underline cursor-pointer"
+            >
+              List Your Service
+            </button>
+          </div>
+
+          <div className="text-[11px] text-neutral-400 dark:text-neutral-500">
+            Signed in as {user.email}
+          </div>
         </div>
       </footer>
 
@@ -11187,12 +12165,12 @@ export default function App() {
         session={safetyCheckIn}
         trustedContactName={
           typeof window !== 'undefined'
-            ? localStorage.getItem('vg_sos_contact_name') || 'Emergency Contact'
+            ? sessionStorage.getItem('vg_sos_contact_name') || 'Emergency Contact'
             : 'Emergency Contact'
         }
         trustedContactPhone={
           typeof window !== 'undefined'
-            ? localStorage.getItem('vg_sos_contact_phone') || ''
+            ? sessionStorage.getItem('vg_sos_contact_phone') || ''
             : ''
         }
         activeShareUrl={activeTripShare?.url || null}
@@ -11259,6 +12237,7 @@ export default function App() {
         twoFactorEnabled={Boolean(security?.twoFactorEnabled)}
         totpSecret={security?.totpSecret || ''}
         mpesaPhone={security?.mpesaPhone || ''}
+        defaultTwoStepChannel={sessionRole?.twoStepChannel || 'email'}
         onClose={() => setSecurityModalOpen(false)}
         onSaveSecurity={handleSaveSecurity}
         onChallengePassed={pendingAction || undefined}
@@ -11301,9 +12280,7 @@ export default function App() {
         onOpenPinPasswordModal={openPinPasswordModal}
         savedMpesaPhone={security?.mpesaPhone || ''}
         onOpenMpesaConnect={() => setMpesaConnectOpen(true)}
-        savedPaypalEmail={
-          security?.paypalEmail || (isAdmin ? OWNER_PAYPAL_EMAIL : '')
-        }
+        savedPaypalEmail={isAdmin ? security?.paypalEmail || '' : ''}
         upgradePayoutChannel={activeUpgradeChannel}
         onOpenPayPalConnect={() => setPaypalConnectOpen(true)}
         accessibilityPrefs={profile?.accessibilityPrefs}
@@ -11331,9 +12308,7 @@ export default function App() {
       <PayPalConnectModal
         open={paypalConnectOpen}
         onClose={() => setPaypalConnectOpen(false)}
-        savedPaypalEmail={
-          security?.paypalEmail || (isAdmin ? OWNER_PAYPAL_EMAIL : '')
-        }
+        savedPaypalEmail={isAdmin ? security?.paypalEmail || '' : ''}
         upgradePayoutChannel={activeUpgradeChannel}
         isAdmin={isAdmin}
         onSavePayPalConfig={handleSavePayPalConfig}
@@ -11414,7 +12389,7 @@ export default function App() {
           <div className="text-center space-y-2 text-white">
             <Lock className="w-8 h-8 text-orange-400 mx-auto" />
             <div className="font-display text-base font-bold">
-              VoyaGlobal Privacy Shield Active
+              NaviaGlobal Privacy Shield Active
             </div>
             <div className="text-xs text-neutral-400">
               Wallet balances &amp; personal credentials hidden while switched away.
@@ -11422,6 +12397,45 @@ export default function App() {
           </div>
         </div>
       )}
+
+      <PartnerOnboardingModal
+        open={partnerOnboardingOpen}
+        onClose={() => setPartnerOnboardingOpen(false)}
+        currentUserUid={user.uid}
+        currentUserName={profile?.displayName || user.displayName || 'Partner'}
+        currentUserEmail={user.email || ''}
+        defaultMpesaPhone={security?.mpesaPhone || ''}
+        selectedCityId={selectedCityId}
+        onCompleteListing={async (payload) => {
+          await handleCreateBusiness({
+            companyName: payload.companyName,
+            category: payload.category,
+            cityId: payload.cityId,
+            tagline: payload.tagline,
+            description: payload.description,
+            contactEmail: payload.contactEmail,
+            contactPhone: payload.contactPhone,
+            coverImageKey: 'hotel_lobby',
+            listingPriceUsd: payload.listingPriceUsd,
+            termsAccepted: true,
+            availabilityOpen: true,
+          });
+          setPartnerOnboardingOpen(false);
+        }}
+      />
+
+      <LegalTrustModals
+        openDoc={legalDocModal}
+        onClose={() => setLegalDocModal(null)}
+        onOpenLiveConcierge={() => {
+          setLegalDocModal(null);
+          handleOpenTravelerFeature('human_concierge');
+        }}
+        onOpenRescue={() => {
+          setLegalDocModal(null);
+          setRescueOpen(true);
+        }}
+      />
 
       <AppLockOverlay
         locked={appLocked}

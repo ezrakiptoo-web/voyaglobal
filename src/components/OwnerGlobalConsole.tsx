@@ -260,7 +260,7 @@ export default function OwnerGlobalConsole({ bookings }: OwnerGlobalConsoleProps
       setNewCity('');
       setNewCountry('');
       await refreshGlobalPlatformData();
-      setStatusMsg(`${draft.city}, ${draft.country} is now LIVE globally across Explore, Hotels, Flights & Voya AI.`);
+      setStatusMsg(`${draft.city}, ${draft.country} is now LIVE globally across Explore, Hotels, Flights & Navia AI.`);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Publish failed.');
     } finally {
@@ -303,7 +303,7 @@ export default function OwnerGlobalConsole({ bookings }: OwnerGlobalConsoleProps
         },
       }),
     });
-    setStatusMsg('Saved global Voya Replay creator commission share and Layover Guarantee tier caps.');
+    setStatusMsg('Saved global Navia Replay creator commission share and Layover Guarantee tier caps.');
   };
 
   return (

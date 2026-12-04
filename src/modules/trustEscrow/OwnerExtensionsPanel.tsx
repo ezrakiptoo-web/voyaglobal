@@ -617,7 +617,7 @@ export function OwnerExtensionsPanel({ bookings }: OwnerExtensionsPanelProps) {
                     onClick={() =>
                       void handleOwnerSupportReply(
                         t.id,
-                        'Confirmed — Voya Booking Protection covers your case. Escrow settlement has been reviewed by the Owner Desk.'
+                        'Confirmed — Navia Booking Protection covers your case. Escrow settlement has been reviewed by the Owner Desk.'
                       )
                     }
                     className="px-2.5 py-1 rounded-lg bg-slate-200 dark:bg-slate-800 font-semibold cursor-pointer"

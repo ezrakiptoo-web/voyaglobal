@@ -7,6 +7,8 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   Flag,
   Globe,
@@ -52,13 +54,14 @@ import type {
 import { getT } from '../i18n/translations';
 import { MpesaAccountCard } from './MpesaAccountPanel';
 import { PayPalAccountCard } from './PayPalAccountPanel';
-import { OWNER_PAYPAL_EMAIL, isValidPayPalEmail } from '../utils/paypal';
+import { isValidPayPalEmail } from '../utils/paypal';
 import { auth } from '../firebase';
 import { safeParseResponseJson } from '../utils/safeFetch';
 import { OwnerExtensionsPanel } from '../modules/trustEscrow/OwnerExtensionsPanel';
 import OwnerGlobalConsole from './OwnerGlobalConsole';
 import { EarningsDashboard } from './EarningsDashboard';
 import { VideoAdvertisingPanel } from './VideoAdvertisingPanel';
+import { OwnerSecurityConsole } from './OwnerSecurityConsole';
 
 interface ReserveLedgerState {
   reserveBalanceUsd: number;
@@ -127,6 +130,7 @@ interface AdminSettlementsProps {
     paypalEmail: string;
     upgradePayoutChannel: 'paypal' | 'mpesa';
   }) => Promise<void>;
+  onSecuritySettingsUpdated?: () => void;
 }
 
 const FEATURE_SWITCH_LABELS: Record<FeatureSwitchKey, { title: string; subtitle: string }> = {
@@ -262,19 +266,17 @@ export function AdminSettlements({
   onSaveMpesaPhone,
   onSaveMpesaConfig,
   onSavePayPalConfig,
+  onSecuritySettingsUpdated,
 }: AdminSettlementsProps) {
   const t = getT(language);
-  const resolvedMpesa =
-    savedMpesaPhone && savedMpesaPhone !== '+254712345678'
-      ? savedMpesaPhone
-      : '';
+  const resolvedMpesa = savedMpesaPhone ? savedMpesaPhone.trim() : '';
   const resolvedMpesaLocal = resolvedMpesa.startsWith('+254')
     ? `0${resolvedMpesa.slice(4)}`
     : resolvedMpesa;
   const resolvedPaypal =
     savedPaypalEmail && isValidPayPalEmail(savedPaypalEmail)
       ? savedPaypalEmail
-      : OWNER_PAYPAL_EMAIL;
+      : '';
 
   const [payoutChannel, setPayoutChannel] = useState<'paypal' | 'mpesa'>(
     upgradePayoutChannel || 'mpesa'
@@ -292,7 +294,9 @@ export function AdminSettlements({
   const [reserveData, setReserveData] = useState<ReserveLedgerState | null>(null);
   const [reserveTopUpUsd, setReserveTopUpUsd] = useState('500');
   const [reserveBusy, setReserveBusy] = useState(false);
-  const [ownerBarView, setOwnerBarView] = useState<'earnings' | 'video_ads' | 'settlements'>('earnings');
+  const [ownerBarView, setOwnerBarView] = useState<'earnings' | 'video_ads' | 'settlements' | 'security'>('earnings');
+  const [hideAmounts, setHideAmounts] = useState(false);
+  const maskMoney = (text: string) => (hideAmounts ? '••••••' : text);
 
   const loadReserveState = async () => {
     try {
@@ -307,8 +311,47 @@ export function AdminSettlements({
   };
 
   useEffect(() => {
+    if (!isAdmin) return;
     void loadReserveState();
-  }, []);
+    let cancelled = false;
+    void (async () => {
+      try {
+        const token = await auth.currentUser?.getIdToken();
+        if (!token || cancelled) return;
+        const headers = { Authorization: `Bearer ${token}` };
+        const [payRes, secRes] = await Promise.all([
+          fetch('/api/owner/payout-settings', { headers, cache: 'no-store' }),
+          fetch('/api/owner/security/settings', { headers, cache: 'no-store' }),
+        ]);
+        if (payRes.ok) {
+          const payParsed = await safeParseResponseJson<{
+            payoutSettings?: { paypalEmail?: string; mpesaPhone?: string };
+          }>(payRes);
+          if (!cancelled && payParsed.data?.payoutSettings) {
+            if (payParsed.data.payoutSettings.paypalEmail && !resolvedPaypal) {
+              setPaypalEmailInput(payParsed.data.payoutSettings.paypalEmail);
+            }
+            if (payParsed.data.payoutSettings.mpesaPhone && !resolvedMpesa) {
+              setMpesaNumber(payParsed.data.payoutSettings.mpesaPhone);
+            }
+          }
+        }
+        if (secRes.ok) {
+          const secParsed = await safeParseResponseJson<{
+            securitySettings?: { hideAmountsDefault?: boolean };
+          }>(secRes);
+          if (!cancelled && secParsed.data?.securitySettings?.hideAmountsDefault) {
+            setHideAmounts(true);
+          }
+        }
+      } catch {
+        // Non-fatal hydration
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [isAdmin, resolvedMpesa, resolvedPaypal]);
 
   const handleTopUpReserve = async () => {
     const amount = Number(reserveTopUpUsd);
@@ -389,6 +432,7 @@ export function AdminSettlements({
       transport_drivers: { count: 0, gross: 0, commission: 0 },
       restaurants_experiences: { count: 0, gross: 0, commission: 0 },
       park_attraction_tickets: { count: 0, gross: 0, commission: 0 },
+      photographers_studios: { count: 0, gross: 0, commission: 0 },
     };
     for (const c of filteredCommissions) {
       if (c.status === 'reversed' || c.sourceType !== 'booking_commission') continue;
@@ -464,7 +508,7 @@ export function AdminSettlements({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `voyaglobal-commissions-${timeframe}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `naviaglobal-commissions-${timeframe}-${new Date().toISOString().slice(0, 10)}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -592,62 +636,90 @@ export function AdminSettlements({
     }
   };
 
+  if (!isAdmin) return null;
+
   return (
     <div className="space-y-6">
-      {isAdmin && (
-        <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
-          <div className="inline-flex flex-wrap rounded-lg border border-neutral-200 dark:border-neutral-800 p-0.5 bg-neutral-50 dark:bg-black text-xs">
-            <button
-              type="button"
-              onClick={() => setOwnerBarView('earnings')}
-              className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
-                ownerBarView === 'earnings'
-                  ? 'bg-[#0D9488] text-white'
-                  : 'text-neutral-600 dark:text-neutral-300'
-              }`}
-            >
-              Earnings Dashboard
-            </button>
-            <button
-              type="button"
-              onClick={() => setOwnerBarView('video_ads')}
-              className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
-                ownerBarView === 'video_ads'
-                  ? 'bg-[#EA580C] text-white'
-                  : 'text-neutral-600 dark:text-neutral-300'
-              }`}
-            >
-              Video Advertising
-            </button>
-            <button
-              type="button"
-              onClick={() => setOwnerBarView('settlements')}
-              className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
-                ownerBarView === 'settlements'
-                  ? 'bg-orange-600 text-white'
-                  : 'text-neutral-600 dark:text-neutral-300'
-              }`}
-            >
-              Settlements, Partners &amp; Governance
-            </button>
-          </div>
-          <span className="text-[11px] font-mono text-neutral-500 px-2">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950">
+        <div className="inline-flex flex-wrap rounded-lg border border-neutral-200 dark:border-neutral-800 p-0.5 bg-neutral-50 dark:bg-black text-xs">
+          <button
+            type="button"
+            onClick={() => setOwnerBarView('earnings')}
+            className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
+              ownerBarView === 'earnings'
+                ? 'bg-[#0D9488] text-white'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Earnings Dashboard
+          </button>
+          <button
+            type="button"
+            onClick={() => setOwnerBarView('video_ads')}
+            className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
+              ownerBarView === 'video_ads'
+                ? 'bg-[#EA580C] text-white'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Video Advertising
+          </button>
+          <button
+            type="button"
+            onClick={() => setOwnerBarView('settlements')}
+            className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
+              ownerBarView === 'settlements'
+                ? 'bg-orange-600 text-white'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Settlements, Partners &amp; Governance
+          </button>
+          <button
+            type="button"
+            onClick={() => setOwnerBarView('security')}
+            className={`px-4 py-2 rounded-md font-bold cursor-pointer ${
+              ownerBarView === 'security'
+                ? 'bg-neutral-900 dark:bg-teal-700 text-white'
+                : 'text-neutral-600 dark:text-neutral-300'
+            }`}
+          >
+            Security, Locks &amp; Roles
+          </button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2 px-1">
+          <button
+            type="button"
+            onClick={() => setHideAmounts((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer ${
+              hideAmounts
+                ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/35 text-amber-800 dark:text-amber-300'
+                : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black text-neutral-700 dark:text-neutral-300'
+            }`}
+            title="Mask financial amounts when viewing in public"
+          >
+            {hideAmounts ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
+            <span>{hideAmounts ? 'Show Amounts' : 'Hide Amounts'}</span>
+          </button>
+          <span className="text-[11px] font-mono text-neutral-500 px-1">
             Owner-Only Bar · {adminEmail}
           </span>
         </div>
-      )}
+      </div>
 
-      {isAdmin && ownerBarView === 'earnings' && (
+      {ownerBarView === 'earnings' && (
         <EarningsDashboard
           isAdmin={isAdmin}
           adminEmail={adminEmail}
-          savedMpesaPhone={savedMpesaPhone}
-          savedPaypalEmail={savedPaypalEmail}
+          savedMpesaPhone={mpesaNumber || savedMpesaPhone}
+          savedPaypalEmail={paypalEmailInput || savedPaypalEmail}
+          hideAmounts={hideAmounts}
+          onToggleHideAmounts={(next) => setHideAmounts(next)}
           onOpenVideoAdsPanel={() => setOwnerBarView('video_ads')}
         />
       )}
 
-      {isAdmin && ownerBarView === 'video_ads' && (
+      {ownerBarView === 'video_ads' && (
         <VideoAdvertisingPanel
           isAdmin={isAdmin}
           adminEmail={adminEmail}
@@ -655,7 +727,20 @@ export function AdminSettlements({
         />
       )}
 
-      {(!isAdmin || ownerBarView === 'settlements') && (
+      {ownerBarView === 'security' && (
+        <OwnerSecurityConsole
+          isAdmin={isAdmin}
+          adminEmail={adminEmail}
+          onSecuritySettingsUpdated={onSecuritySettingsUpdated}
+          onPayoutSettingsSynced={(synced) => {
+            if (synced.paypalEmail) setPaypalEmailInput(synced.paypalEmail);
+            if (synced.mpesaPhone) setMpesaNumber(synced.mpesaPhone);
+            setPayoutChannel(synced.upgradePayoutChannel);
+          }}
+        />
+      )}
+
+      {ownerBarView === 'settlements' && (
       <>
       {/* Header + Timeframe Filter + CSV Export */}
       <div className="p-6 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -667,125 +752,116 @@ export function AdminSettlements({
             {t.mpesaTitle}
           </h2>
           <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-            Designated Admin Account: <span className="font-mono">{adminEmail}</span>
+            Designated Owner Account: <span className="font-mono">{adminEmail}</span>
           </p>
         </div>
 
-        {isAdmin ? (
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <div className="inline-flex rounded-lg border border-neutral-200 dark:border-orange-500/25 p-0.5 bg-neutral-50 dark:bg-black text-xs">
-              {(
-                [
-                  { id: 'all', label: 'All Time' },
-                  { id: 'daily', label: 'Daily' },
-                  { id: 'weekly', label: 'Weekly' },
-                  { id: 'monthly', label: 'Monthly' },
-                ] as const
-              ).map((opt) => (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => setTimeframe(opt.id)}
-                  className={`px-2.5 py-1.5 rounded-md font-semibold whitespace-nowrap cursor-pointer ${
-                    timeframe === opt.id
-                      ? 'bg-orange-600 text-white'
-                      : 'text-neutral-600 dark:text-neutral-300'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              ))}
-            </div>
-            <button
-              type="button"
-              onClick={handleDownloadCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              <span>Download CSV Report</span>
-            </button>
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <div className="inline-flex rounded-lg border border-neutral-200 dark:border-orange-500/25 p-0.5 bg-neutral-50 dark:bg-black text-xs">
+            {(
+              [
+                { id: 'all', label: 'All Time' },
+                { id: 'daily', label: 'Daily' },
+                { id: 'weekly', label: 'Weekly' },
+                { id: 'monthly', label: 'Monthly' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                onClick={() => setTimeframe(opt.id)}
+                className={`px-2.5 py-1.5 rounded-md font-semibold whitespace-nowrap cursor-pointer ${
+                  timeframe === opt.id
+                    ? 'bg-orange-600 text-white'
+                    : 'text-neutral-600 dark:text-neutral-300'
+                }`}
+              >
+                {opt.label}
+              </button>
+            ))}
           </div>
-        ) : (
-          <div className="p-3 rounded-lg border border-orange-300 dark:border-orange-500/35 bg-orange-50 dark:bg-orange-950/40 text-xs text-orange-950 dark:text-orange-200 flex items-center gap-2 max-w-md">
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            <span>
-              You are viewing as a traveler. PayPal &amp; M-Pesa settlements and full platform commission logs are restricted to the verified admin ({adminEmail}).
-            </span>
-          </div>
-        )}
+          <button
+            type="button"
+            onClick={handleDownloadCsv}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
+          >
+            <FileSpreadsheet className="w-4 h-4" />
+            <span>Download CSV Report</span>
+          </button>
+        </div>
       </div>
 
       {/* KPI Metrics Row */}
-      {isAdmin && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/25 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Available for Settlement
-            </div>
-            <div className="font-mono text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
-              ${metrics.availableUsd.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono mt-1 tabular-nums">
-              {upgradePayoutChannel === 'mpesa'
-                ? `≈ KES ${Math.round(metrics.availableUsd * 129.5).toLocaleString()} (M-Pesa KES)`
-                : 'Global USD Settlement Vault'}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-              {autoSettleAllOwnerRevenue && upgradePayoutChannel === 'mpesa'
-                ? 'Auto-settling to M-Pesa Daraja'
-                : 'Ready to withdraw manually'}
-            </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/25 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            Available for Settlement
           </div>
-
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Booking Commissions
-            </div>
-            <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
-              ${metrics.totalBookingComm.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-              Stays, taxis, cars &amp; aviation
-            </div>
+          <div className="font-mono text-2xl font-bold text-orange-600 dark:text-orange-400 mt-1 tabular-nums">
+            {maskMoney(`$${metrics.availableUsd.toFixed(2)}`)}
           </div>
-
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Plans &amp; Travel Passes
-            </div>
-            <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
-              ${metrics.totalMonetizationRev.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-              Plus/VIP tiers &amp; digital passes
-            </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 font-mono mt-1 tabular-nums">
+            {upgradePayoutChannel === 'mpesa'
+              ? hideAmounts
+                ? '•••••• (M-Pesa KES)'
+                : `≈ KES ${Math.round(metrics.availableUsd * 129.5).toLocaleString()} (M-Pesa KES)`
+              : 'Global USD Settlement Vault'}
           </div>
-
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Site App Downloads
-            </div>
-            <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
-              ${metrics.totalDownloadComm.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-              Partner installs &amp; referrals
-            </div>
-          </div>
-
-          <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
-            <div className="text-xs text-neutral-500 dark:text-neutral-400">
-              Total Settled
-            </div>
-            <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
-              ${metrics.totalWithdrawn.toFixed(2)}
-            </div>
-            <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
-              {metrics.totalPayoutCount} completed payouts
-            </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+            {autoSettleAllOwnerRevenue && upgradePayoutChannel === 'mpesa'
+              ? 'Auto-settling to M-Pesa Daraja'
+              : 'Ready to withdraw manually'}
           </div>
         </div>
-      )}
+
+        <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            Booking Commissions
+          </div>
+          <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
+            {maskMoney(`$${metrics.totalBookingComm.toFixed(2)}`)}
+          </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+            Stays, taxis, cars &amp; aviation
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            Plans &amp; Travel Passes
+          </div>
+          <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
+            {maskMoney(`$${metrics.totalMonetizationRev.toFixed(2)}`)}
+          </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+            Plus/VIP tiers &amp; digital passes
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            Site App Downloads
+          </div>
+          <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
+            {maskMoney(`$${metrics.totalDownloadComm.toFixed(2)}`)}
+          </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+            Partner installs &amp; referrals
+          </div>
+        </div>
+
+        <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
+          <div className="text-xs text-neutral-500 dark:text-neutral-400">
+            Total Settled
+          </div>
+          <div className="font-mono text-2xl font-bold text-neutral-950 dark:text-white mt-1 tabular-nums">
+            {maskMoney(`$${metrics.totalWithdrawn.toFixed(2)}`)}
+          </div>
+          <div className="text-[11px] text-neutral-500 dark:text-neutral-400 mt-1">
+            {metrics.totalPayoutCount} completed payouts
+          </div>
+        </div>
+      </div>
 
       {/* Funded Guarantee Protection Reserve & Active Escrow Tracker */}
       {isAdmin && reserveData && (() => {
@@ -835,16 +911,16 @@ export function AdminSettlements({
               <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200 dark:border-neutral-800">
                 <div className="text-[11px] text-neutral-500">Funded Reserve Balance</div>
                 <div className="font-mono text-lg font-bold text-emerald-700 dark:text-emerald-400">
-                  ${reserveData.reserveBalanceUsd.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                  {maskMoney(`$${reserveData.reserveBalanceUsd.toLocaleString(undefined, { minimumFractionDigits: 2 })}`)}
                 </div>
                 <div className="text-[10px] text-neutral-500">
-                  {reserveData.fundedRatioPct}% of ${reserveData.reserveTargetUsd.toLocaleString()} target
+                  {reserveData.fundedRatioPct}% of {maskMoney(`$${reserveData.reserveTargetUsd.toLocaleString()}`)} target
                 </div>
               </div>
               <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200 dark:border-neutral-800">
                 <div className="text-[11px] text-neutral-500">Partner Escrow Held</div>
                 <div className="font-mono text-lg font-bold text-amber-600 dark:text-amber-400">
-                  ${activeEscrowHeldUsd.toFixed(2)}
+                  {maskMoney(`$${activeEscrowHeldUsd.toFixed(2)}`)}
                 </div>
                 <div className="text-[10px] text-neutral-500">
                   Released only on check-in
@@ -853,7 +929,7 @@ export function AdminSettlements({
               <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200 dark:border-neutral-800">
                 <div className="text-[11px] text-neutral-500">Commission Reserve Feed</div>
                 <div className="font-mono text-lg font-bold text-neutral-950 dark:text-white">
-                  ${reserveData.totalAllocatedFromCommissionsUsd.toFixed(2)}
+                  {maskMoney(`$${reserveData.totalAllocatedFromCommissionsUsd.toFixed(2)}`)}
                 </div>
                 <div className="text-[10px] text-neutral-500">
                   2.5% auto-funded per booking
@@ -865,7 +941,7 @@ export function AdminSettlements({
                   {reserveData.claimsCount} ({reserveData.rebooksCount} rebooks)
                 </div>
                 <div className="text-[10px] text-neutral-500">
-                  ${reserveData.totalClaimsPaidUsd.toFixed(2)} guarantee payouts
+                  {maskMoney(`$${reserveData.totalClaimsPaidUsd.toFixed(2)}`)} guarantee payouts
                 </div>
               </div>
             </div>
@@ -926,7 +1002,7 @@ export function AdminSettlements({
               {upgradePayoutChannel === 'paypal' ? (
                 <>
                   Auto-Route Active: All membership upgrades, Hotels Insider ($5/mo) passes, and travel add-ons route automatically into Owner PayPal{' '}
-                  <strong className="font-mono">{resolvedPaypal}</strong> and settle immediately.
+                  <strong className="font-mono">{paypalEmailInput || resolvedPaypal || 'Server-Configured PayPal'}</strong> and settle immediately.
                 </>
               ) : (
                 <>
@@ -936,7 +1012,9 @@ export function AdminSettlements({
                   <strong className="font-mono">
                     {resolvedMpesa
                       ? `${resolvedMpesaLocal} (${resolvedMpesa})`
-                      : 'Server-Configured Owner Line (connect below)'}
+                      : mpesaNumber
+                        ? mpesaNumber
+                        : 'Server-Configured Owner Line'}
                   </strong>
                   .
                 </>
@@ -954,7 +1032,7 @@ export function AdminSettlements({
                       upgradePayoutChannel: 'mpesa',
                     })
                   : onSavePayPalConfig({
-                      paypalEmail: resolvedPaypal,
+                      paypalEmail: resolvedPaypal || paypalEmailInput.trim(),
                       upgradePayoutChannel:
                         upgradePayoutChannel === 'paypal' ? 'mpesa' : 'paypal',
                     }))
@@ -963,7 +1041,7 @@ export function AdminSettlements({
             >
               {upgradePayoutChannel === 'paypal'
                 ? `Switch to M-Pesa Daraja${resolvedMpesaLocal ? ` (${resolvedMpesaLocal})` : ''}`
-                : `Switch to PayPal (${resolvedPaypal})`}
+                : `Switch to PayPal${resolvedPaypal || paypalEmailInput ? ` (${resolvedPaypal || paypalEmailInput})` : ''}`}
             </button>
           </div>
         </div>
@@ -974,7 +1052,7 @@ export function AdminSettlements({
           {upgradePayoutChannel === 'mpesa' ? (
             <>
               <MpesaAccountCard
-                savedPhone={resolvedMpesa}
+                savedPhone={resolvedMpesa || mpesaNumber}
                 isAdmin={true}
                 upgradePayoutChannel={upgradePayoutChannel}
                 autoSettleAllOwnerRevenue={autoSettleAllOwnerRevenue}
@@ -983,7 +1061,7 @@ export function AdminSettlements({
                 onSaveMpesaConfig={onSaveMpesaConfig}
               />
               <PayPalAccountCard
-                savedPaypalEmail={savedPaypalEmail || OWNER_PAYPAL_EMAIL}
+                savedPaypalEmail={savedPaypalEmail || paypalEmailInput}
                 upgradePayoutChannel={upgradePayoutChannel}
                 isAdmin={true}
                 onSavePayPalConfig={onSavePayPalConfig}
@@ -992,13 +1070,13 @@ export function AdminSettlements({
           ) : (
             <>
               <PayPalAccountCard
-                savedPaypalEmail={savedPaypalEmail || OWNER_PAYPAL_EMAIL}
+                savedPaypalEmail={savedPaypalEmail || paypalEmailInput}
                 upgradePayoutChannel={upgradePayoutChannel}
                 isAdmin={true}
                 onSavePayPalConfig={onSavePayPalConfig}
               />
               <MpesaAccountCard
-                savedPhone={resolvedMpesa}
+                savedPhone={resolvedMpesa || mpesaNumber}
                 isAdmin={true}
                 upgradePayoutChannel={upgradePayoutChannel}
                 autoSettleAllOwnerRevenue={autoSettleAllOwnerRevenue}
@@ -1065,7 +1143,7 @@ export function AdminSettlements({
                   type="email"
                   value={paypalEmailInput}
                   onChange={(e) => setPaypalEmailInput(e.target.value)}
-                  placeholder={OWNER_PAYPAL_EMAIL}
+                  placeholder="Private server-configured PayPal email"
                   required
                   disabled={!isAdmin}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100 font-mono"
@@ -1080,7 +1158,7 @@ export function AdminSettlements({
                   type="tel"
                   value={mpesaNumber}
                   onChange={(e) => setMpesaNumber(e.target.value)}
-                  placeholder="+254712345678 or 0712345678"
+                  placeholder="+254 7XX XXX XXX"
                   required
                   disabled={!isAdmin}
                   className="w-full px-3 py-2 text-sm rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100 font-mono"
@@ -1100,7 +1178,7 @@ export function AdminSettlements({
                     onClick={() => setWithdrawAmount(metrics.availableUsd.toFixed(2))}
                     className="text-[11px] font-mono font-semibold text-emerald-700 dark:text-emerald-400 hover:underline cursor-pointer"
                   >
-                    Withdraw All (${metrics.availableUsd.toFixed(2)})
+                    Withdraw All ({maskMoney(`$${metrics.availableUsd.toFixed(2)}`)})
                   </button>
                 )}
               </div>
@@ -1161,7 +1239,7 @@ export function AdminSettlements({
                       </div>
                     </div>
                     <div className="text-right font-mono font-bold text-blue-600 dark:text-blue-400 tabular-nums shrink-0">
-                      ${p.amountUsd.toFixed(2)}
+                      {maskMoney(`$${p.amountUsd.toFixed(2)}`)}
                     </div>
                   </div>
                 ))}
@@ -1189,11 +1267,11 @@ export function AdminSettlements({
                         </span>
                       </div>
                       <div className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                        {w.mpesaNumber} · KES {w.amountKes.toLocaleString()}
+                        {w.mpesaNumber} · {maskMoney(`KES ${w.amountKes.toLocaleString()}`)}
                       </div>
                     </div>
                     <div className="text-right font-mono font-bold text-orange-600 dark:text-orange-400 tabular-nums">
-                      ${w.amountUsd.toFixed(2)}
+                      {maskMoney(`$${w.amountUsd.toFixed(2)}`)}
                     </div>
                   </div>
                 ))}
@@ -1212,7 +1290,7 @@ export function AdminSettlements({
               </h3>
             </div>
             <p className="text-xs text-neutral-600 dark:text-neutral-400">
-              Distribute VoyaGlobal across partner websites, app directories, and airport arrival portals. Each verified app download credits a distribution commission to your Admin Earnings Pool.
+              Distribute NaviaGlobal across partner websites, app directories, and airport arrival portals. Each verified app download credits a distribution commission to your Admin Earnings Pool.
             </p>
 
             <div className="divide-y divide-neutral-100 dark:divide-orange-500/15">
@@ -1312,7 +1390,7 @@ export function AdminSettlements({
                           {c.status}
                         </td>
                         <td className="py-2.5 text-right font-mono font-semibold text-neutral-950 dark:text-neutral-100 tabular-nums">
-                          {c.status === 'reversed' ? '$0.00' : `+$${c.commissionUsd.toFixed(2)}`}
+                          {maskMoney(c.status === 'reversed' ? '$0.00' : `+$${c.commissionUsd.toFixed(2)}`)}
                         </td>
                       </tr>
                     ))}
@@ -1416,8 +1494,14 @@ export function AdminSettlements({
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={categoryChartData} margin={{ top: 4, right: 6, left: -18, bottom: 0 }}>
                     <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                    <YAxis tick={{ fontSize: 10 }} />
+                    <YAxis
+                      tick={{ fontSize: 10 }}
+                      tickFormatter={(val: number) => (hideAmounts ? '••' : `$${val}`)}
+                    />
                     <Tooltip
+                      formatter={(value: unknown) =>
+                        hideAmounts ? '••••••' : `$${Number(value ?? 0).toFixed(2)}`
+                      }
                       contentStyle={{
                         fontSize: '11px',
                         borderRadius: '8px',
@@ -1440,9 +1524,9 @@ export function AdminSettlements({
                         {COMMISSION_CATEGORY_LABELS[key]} ({row.count})
                       </span>
                       <span className="font-mono font-semibold text-neutral-950 dark:text-white tabular-nums">
-                        ${row.gross.toFixed(2)} ·{' '}
+                        {maskMoney(`$${row.gross.toFixed(2)}`)} ·{' '}
                         <span className="text-orange-600 dark:text-orange-400">
-                          +${row.commission.toFixed(2)}
+                          {maskMoney(`+$${row.commission.toFixed(2)}`)}
                         </span>
                       </span>
                     </div>
@@ -1561,12 +1645,12 @@ export function AdminSettlements({
                                 {b.city} · {b.placeName}
                               </div>
                             </td>
-                            <td className="py-2 pr-2 text-right">${b.amountUsd.toFixed(2)}</td>
+                            <td className="py-2 pr-2 text-right">{maskMoney(`$${b.amountUsd.toFixed(2)}`)}</td>
                             <td className="py-2 pr-2 text-right text-orange-600 dark:text-orange-400">
-                              ${b.commissionUsd.toFixed(2)}
+                              {maskMoney(`$${b.commissionUsd.toFixed(2)}`)}
                             </td>
                             <td className="py-2 pr-2 text-right text-emerald-600 dark:text-emerald-400">
-                              ${partnerNet.toFixed(2)}
+                              {maskMoney(`$${partnerNet.toFixed(2)}`)}
                             </td>
                             <td className="py-2 text-right font-sans uppercase text-[10px] font-bold">
                               <span
@@ -1644,8 +1728,8 @@ export function AdminSettlements({
                             {cityObj.city}, {cityObj.country}
                           </td>
                           <td className="py-2 pr-3 text-right">{cityBookings.length}</td>
-                          <td className="py-2 pr-3 text-right">${grossUsd.toFixed(0)}</td>
-                          <td className="py-2 pr-3 text-right">${avgUsd.toFixed(0)}</td>
+                          <td className="py-2 pr-3 text-right">{maskMoney(`$${grossUsd.toFixed(0)}`)}</td>
+                          <td className="py-2 pr-3 text-right">{maskMoney(`$${avgUsd.toFixed(0)}`)}</td>
                           <td className="py-2 text-right">
                             {ecoPartners} / {cityPartners.length}
                           </td>

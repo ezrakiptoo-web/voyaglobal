@@ -1,9 +1,9 @@
-const CACHE_VERSION = 'voyaglobal-shell-v2';
+const CACHE_VERSION = 'naviaglobal-shell-v1';
 const APP_SHELL_URLS = [
   '/',
   '/index.html',
   '/manifest.webmanifest',
-  '/voyaglobal-logo.svg',
+  '/naviaglobal-logo.svg',
   '/favicon.ico',
   '/pwa-192x192.png',
   '/pwa-512x512.png',

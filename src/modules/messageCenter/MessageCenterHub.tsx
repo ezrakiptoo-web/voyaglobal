@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sanitizeHttpUrl } from '../../utils/securityValidation';
 import {
   AlertTriangle,
   Archive,
@@ -46,6 +47,8 @@ import {
 } from 'lucide-react';
 import { TypingIndicator } from './TypingIndicator';
 import { useThreadRealtimeTyping } from './useThreadRealtimeTyping';
+import { TravelerTrustPill } from '../../components/TravelerTrustBadgeModal';
+import { HumanConciergePanel } from '../../components/HumanConciergePanel';
 import { GLOBAL_CITIES } from '../../data/globalData';
 import type {
   AppTab,
@@ -112,6 +115,7 @@ interface MessageCenterHubProps {
   payInChatEnabled?: boolean;
   vaultEnabled?: boolean;
   initialThreadId?: string | null;
+  initialInboxTab?: 'chats' | 'bookings' | 'support' | 'notifications';
   pendingVaultShareCard?: VaultShareCardPayload | null;
   onConsumePendingVaultShare?: () => void;
   onSendLegacyDeskMessage: (payload: {
@@ -170,6 +174,7 @@ export function MessageCenterHub({
   payInChatEnabled = true,
   vaultEnabled = true,
   initialThreadId,
+  initialInboxTab,
   pendingVaultShareCard,
   onConsumePendingVaultShare,
   onSendLegacyDeskMessage,
@@ -190,7 +195,14 @@ export function MessageCenterHub({
   const countryPayInChatOn = isCountryModuleEnabled(activeCity.country, 'payInChat');
   const countryVaultOn = isCountryModuleEnabled(activeCity.country, 'travelVault');
 
-  const [inboxTab, setInboxTab] = useState<'chats' | 'bookings' | 'support' | 'notifications'>('chats');
+  const [inboxTab, setInboxTab] = useState<'chats' | 'bookings' | 'support' | 'notifications'>(
+    initialInboxTab || 'chats'
+  );
+  useEffect(() => {
+    if (initialInboxTab) {
+      setInboxTab(initialInboxTab);
+    }
+  }, [initialInboxTab]);
   const [conversations, setConversations] = useState<ChatConversationRecord[]>(() =>
     loadConversations(userId, selectedCityId, bookings)
   );
@@ -943,7 +955,7 @@ export function MessageCenterHub({
           excerpt: reportModalMsg.body,
         }),
       });
-      setNotice('Message reported to Voya Owner Safety Queue. Only this reported excerpt was shared.');
+      setNotice('Message reported to Navia Owner Safety Queue. Only this reported excerpt was shared.');
       setReportModalMsg(null);
     } catch {
       setNotice('Report saved for moderation.');
@@ -960,7 +972,7 @@ export function MessageCenterHub({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `voya-chat-${activeConversation.id}.json`;
+    a.download = `navia-chat-${activeConversation.id}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setNotice('Exported chat archive to JSON.');
@@ -1027,7 +1039,7 @@ export function MessageCenterHub({
         setNewTicketSubject('');
         setNewTicketBody('');
         setNewTicketScreenshotName('');
-        setNotice('Support request sent directly to the Voya Owner Desk.');
+        setNotice('Support request sent directly to the Navia Owner Desk.');
       }
     } catch {
       setNotice('Unable to send support ticket right now.');
@@ -1068,7 +1080,7 @@ export function MessageCenterHub({
           Message Center Temporarily Paused for {activeCity.country}
         </h2>
         <p className="text-xs text-slate-500">
-          Safety alerts, SOS, and active booking support remain open. Switch country or contact Voya Support.
+          Safety alerts, SOS, and active booking support remain open. Switch country or contact Navia Support.
         </p>
       </div>
     );
@@ -1081,7 +1093,7 @@ export function MessageCenterHub({
         <div>
           <div className="text-[11px] font-bold uppercase tracking-wider text-teal-300 flex items-center gap-1.5">
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>Voya Unified Message Center</span>
+            <span>Navia Unified Message Center</span>
           </div>
           <h1 className="font-display text-xl font-bold mt-0.5">
             Chats, Bookings, Pay-in-Chat, Travel Vault &amp; Notifications
@@ -1144,8 +1156,9 @@ export function MessageCenterHub({
           })}
         </div>
 
-        <div className="text-[11px] text-slate-500 dark:text-slate-400">
-          Protected by transport/at-rest encryption &amp; scam detection
+        <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+          <TravelerTrustPill uid={userId} compact />
+          <span>Protected by transport/at-rest encryption &amp; scam detection</span>
         </div>
       </div>
 
@@ -1859,7 +1872,7 @@ export function MessageCenterHub({
 
                             {msg.flaggedOffAppPayment && (
                               <div className="rounded-lg bg-rose-600 text-white p-2 text-[11px] font-semibold">
-                                Warning: For your protection, pay inside Voya Global. Payments outside the app are not covered by booking protection.
+                                Warning: For your protection, pay inside Navia Global. Payments outside the app are not covered by booking protection.
                               </div>
                             )}
 
@@ -1938,7 +1951,7 @@ export function MessageCenterHub({
                                     onClick={() => onNavigateTab(msg.richCard!.targetTab!)}
                                     className="text-[11px] font-bold text-[#0D9488] cursor-pointer"
                                   >
-                                    Open in Voya →
+                                    Open in Navia →
                                   </button>
                                 )}
                               </div>
@@ -2243,7 +2256,7 @@ export function MessageCenterHub({
                               subtitle: `Top Place in ${activeCity.city}, ${activeCity.country}`,
                               city: activeCity.city,
                               country: activeCity.country,
-                              badge: 'Voya Place Card',
+                              badge: 'Navia Place Card',
                               targetTab: 'explore',
                             },
                           });
@@ -2266,7 +2279,7 @@ export function MessageCenterHub({
                               city: activeCity.city,
                               country: activeCity.country,
                               priceLabel: '$38 USD',
-                              badge: 'Voya Market Item',
+                              badge: 'Navia Market Item',
                               targetTab: 'covered',
                             },
                           });
@@ -2541,6 +2554,16 @@ export function MessageCenterHub({
                 </div>
               ))
             )}
+          </div>
+
+          <div className="lg:col-span-12">
+            <HumanConciergePanel
+              selectedCityId={selectedCityId}
+              userName={userName}
+              subscriptionTier={subscriptionTier}
+              isAdmin={userRoleMode === 'admin'}
+              onUpgradeToVip={() => onNavigateTab('plans')}
+            />
           </div>
         </section>
       )}
@@ -2918,7 +2941,7 @@ export function MessageCenterHub({
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
           <div className="max-w-sm w-full rounded-2xl bg-white dark:bg-[#0B1D3A] border border-rose-400 p-5 space-y-3 text-xs">
             <div className="font-bold text-sm text-rose-600">
-              Report Message to Voya Owner Safety Queue
+              Report Message to Navia Owner Safety Queue
             </div>
             <p className="text-slate-500">
               Only this reported message excerpt is shared for moderation — other private chats remain private.
@@ -2962,7 +2985,7 @@ export function MessageCenterHub({
               <span>External Link Safety Check</span>
             </div>
             <p className="text-slate-600 dark:text-slate-300">
-              You are leaving Voya Global. Never enter your PIN, password, or pay deposits on external websites.
+              You are leaving Navia Global. Never enter your PIN, password, or pay deposits on external websites.
             </p>
             <div className="p-2 rounded-lg bg-slate-100 dark:bg-[#061021] font-mono break-all text-[11px]">
               {phishingModalUrl}
@@ -2973,11 +2996,11 @@ export function MessageCenterHub({
                 onClick={() => setPhishingModalUrl(null)}
                 className="px-3 py-1.5 rounded-lg bg-[#0D9488] text-white font-bold cursor-pointer"
               >
-                Stay Safe Inside Voya
+                Stay Safe Inside Navia
               </button>
-              {/^https?:\/\//i.test(phishingModalUrl) && (
+              {sanitizeHttpUrl(phishingModalUrl, '') && (
                 <a
-                  href={phishingModalUrl}
+                  href={sanitizeHttpUrl(phishingModalUrl)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => setPhishingModalUrl(null)}

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { sanitizeHttpUrl } from '../utils/securityValidation';
 import {
   AlertTriangle,
   ArrowDown,
@@ -814,7 +815,7 @@ export function SmartItineraryBuilder({
       .map(
         (stop, idx) => [
           'BEGIN:VEVENT',
-          `UID:vg-${selectedCityId}-${stop.id}-${idx}@voyaglobal.app`,
+          `UID:vg-${selectedCityId}-${stop.id}-${idx}@naviaglobal.app`,
           `DTSTART:${toIcsTime(stop.startHourDecimal)}`,
           `DTEND:${toIcsTime(stop.endHourDecimal)}`,
           `SUMMARY:${stop.title} (${activeCity.city})`,
@@ -828,7 +829,7 @@ export function SmartItineraryBuilder({
     const icsContent = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
-      'PRODID:-//VoyaGlobal//Smart Itinerary Builder//EN',
+      'PRODID:-//NaviaGlobal//Smart Itinerary Builder//EN',
       events,
       'END:VCALENDAR',
     ].join('\r\n');
@@ -837,7 +838,7 @@ export function SmartItineraryBuilder({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `VoyaGlobal-${activeCity.city}-${dateIso}.ics`;
+    a.download = `NaviaGlobal-${activeCity.city}-${dateIso}.ics`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1330,7 +1331,7 @@ export function SmartItineraryBuilder({
               <span>Sync Calendar (.ics)</span>
             </button>
             <a
-              href={googleCalFirstStopUrl}
+              href={sanitizeHttpUrl(googleCalFirstStopUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:border-orange-400 whitespace-nowrap shrink-0"

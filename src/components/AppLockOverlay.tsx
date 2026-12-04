@@ -185,7 +185,7 @@ export function AppLockOverlay({
       className="fixed inset-0 z-[90] bg-neutral-950/95 backdrop-blur-xl flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="VoyaGlobal App Lock"
+      aria-label="NaviaGlobal App Lock"
     >
       <div className="w-full max-w-md rounded-2xl border border-orange-500/30 bg-white dark:bg-neutral-950 shadow-2xl overflow-hidden">
         <div className="px-6 py-5 border-b border-neutral-200 dark:border-orange-500/20 flex items-center justify-between gap-3">
@@ -195,7 +195,7 @@ export function AppLockOverlay({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-neutral-950 dark:text-white">
-                VoyaGlobal Locked
+                NaviaGlobal Locked
               </h2>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate max-w-[230px]">
                 {displayName} · {userEmail}

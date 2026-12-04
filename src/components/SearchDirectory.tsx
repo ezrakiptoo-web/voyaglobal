@@ -641,7 +641,7 @@ export function SearchDirectory({
     const bookingCode = generateBookingVerificationCode(bookingTarget.city.slice(0, 3));
     const cancellationPolicy = bookingTarget.freeCancellation
       ? 'Free cancellation up to 24h before check-in; automatic wallet refund.'
-      : 'Flexible refund up to 24h prior under VoyaGlobal Price Protection.';
+      : 'Flexible refund up to 24h prior under NaviaGlobal Price Protection.';
 
     setBookingBusy(true);
     setBookingError(null);

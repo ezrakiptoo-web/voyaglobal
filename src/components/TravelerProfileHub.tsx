@@ -26,6 +26,8 @@ import type {
   TripBudgetRecord,
   UserProfile,
 } from '../types';
+import { TravelerTrustBadgeCard } from './TravelerTrustBadgeModal';
+import { NaviaRewardsReferralWidget } from './NaviaRewardsReferralWidget';
 
 export interface BucketListItem {
   id: string;
@@ -46,6 +48,7 @@ interface TravelerProfileHubProps {
   budgets: TripBudgetRecord[];
   crowdAlerts: CrowdAlertRecord[];
   priceAlerts?: PriceAlertRecord[];
+  completedTripsCount?: number;
   selectedCityId: string;
   onToggleFamilyMode: () => void;
   onUpdateAccessibilityPrefs: (next: {
@@ -59,6 +62,12 @@ interface TravelerProfileHubProps {
   onOpenPinModal: () => void;
   onOpenSettingsModal: () => void;
   onExportData: () => void;
+  trustBadgeDefaultOpen?: boolean;
+  initialInviteCode?: string | null;
+  onRedeemPointsToWallet?: (points: number, usdValue: number) => Promise<void>;
+  onRedeemVipConcierge?: (pointsCost: number, days: number) => Promise<void>;
+  onClaimReferralCode?: (friendCode: string) => Promise<void>;
+  onAwardBonusPoints?: (points: number, reason: string) => Promise<void>;
 }
 
 export function TravelerProfileHub({
@@ -72,6 +81,7 @@ export function TravelerProfileHub({
   budgets,
   crowdAlerts,
   priceAlerts = [],
+  completedTripsCount = 0,
   selectedCityId,
   onToggleFamilyMode,
   onUpdateAccessibilityPrefs,
@@ -81,6 +91,12 @@ export function TravelerProfileHub({
   onOpenPinModal,
   onOpenSettingsModal,
   onExportData,
+  trustBadgeDefaultOpen = false,
+  initialInviteCode = null,
+  onRedeemPointsToWallet,
+  onRedeemVipConcierge,
+  onClaimReferralCode,
+  onAwardBonusPoints,
 }: TravelerProfileHubProps) {
   const bucketStorageKey = `vg_bucket_list_v1_${uid || 'anon'}`;
   const dismissedNotifKey = `vg_dismissed_notifs_v1_${uid || 'anon'}`;
@@ -265,6 +281,24 @@ export function TravelerProfileHub({
           </button>
         </div>
       </div>
+
+      {/* Navia Rewards & Referral Program */}
+      <NaviaRewardsReferralWidget
+        currentUserUid={uid}
+        currentUserName={profile?.displayName || 'Traveler'}
+        rewardsPoints={profile?.rewardsPoints ?? 250}
+        walletBalanceUsd={profile?.walletBalanceUsd ?? 0}
+        referralCode={profile?.referralCode}
+        referredByCode={profile?.referredByCode}
+        referralCreditsUsd={profile?.referralCreditsUsd ?? 0}
+        subscriptionTier={profile?.subscriptionTier || 'free'}
+        bookingsCount={completedTripsCount}
+        initialInviteCode={initialInviteCode}
+        onRedeemPointsToWallet={onRedeemPointsToWallet}
+        onRedeemVipConcierge={onRedeemVipConcierge}
+        onClaimReferralCode={onClaimReferralCode}
+        onAwardBonusPoints={onAwardBonusPoints}
+      />
 
       <div className="grid lg:grid-cols-2 gap-6">
         {/* Saved Bucket List */}
@@ -515,8 +549,13 @@ export function TravelerProfileHub({
         <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A]/85 p-5 space-y-4">
           <h2 className="font-display text-lg font-bold text-[#0B1D3A] dark:text-white flex items-center gap-2">
             <ShieldCheck className="w-5 h-5 text-[#0D9488]" />
-            <span>Security, Vault & Offline Data</span>
+            <span>Traveler Trust Badge &amp; Security Vault</span>
           </h2>
+          <TravelerTrustBadgeCard
+            displayName={profile?.displayName || 'Traveler'}
+            completedTripsCount={completedTripsCount}
+            defaultOpenModal={trustBadgeDefaultOpen}
+          />
           <div className="grid sm:grid-cols-2 gap-2.5 text-xs">
             <button
               type="button"

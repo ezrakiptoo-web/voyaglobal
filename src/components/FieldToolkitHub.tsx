@@ -5,8 +5,10 @@ import {
   Compass,
   HardDriveDownload,
   Headphones,
+  Luggage,
   Route,
   Stamp,
+  Tag,
   Wifi,
 } from 'lucide-react';
 import { GLOBAL_CITIES } from '../data/globalData';
@@ -33,12 +35,16 @@ import { SmartItineraryBuilder } from './SmartItineraryBuilder';
 import { OfflinePackManager } from './OfflinePackManager';
 import { PassportQuestsPanel } from './PassportQuestsPanel';
 import { CameraIdentifierPanel } from './CameraIdentifierModal';
+import { PriceLensPanel } from './PriceLensPanel';
+import { VoyaBagTagManager } from './VoyaBagTagManager';
 
 export type FieldKitSubView =
   | 'wifi'
   | 'alerts'
   | 'ar'
   | 'camera'
+  | 'price_lens'
+  | 'bag_tag'
   | 'audio'
   | 'itinerary'
   | 'passport'
@@ -48,9 +54,13 @@ interface FieldToolkitHubProps {
   selectedCityId: string;
   onSelectCity: (cityId: string) => void;
   currentUserUid: string;
+  userName?: string;
+  homeCountry?: string;
   isAdmin: boolean;
   isOnline: boolean;
   walletBalanceUsd: number;
+  bagTagPassActive?: boolean;
+  onOpenBagTagPass?: () => void;
   initialSubView?: FieldKitSubView;
   wifiHotspots: WifiHotspotRecord[];
   wifiSpeedReports: WifiSpeedReportRecord[];
@@ -119,6 +129,16 @@ interface FieldToolkitHubProps {
     intendedActions: string;
     travelDate: string;
   }) => Promise<void>;
+  onLogPriceToCommunity?: (payload: {
+    cityId: string;
+    category: 'taxi' | 'food' | 'tour' | 'souvenir' | 'sim';
+    itemName: string;
+    paidUsd: number;
+    localPriceLabel: string;
+    verdict: 'fair' | 'overcharged' | 'bargain';
+    notes: string;
+  }) => Promise<void>;
+  onSimulateFinderScan?: (token: string) => void;
   onDirectionsTo: (label: string, coords: { lat: number; lng: number }) => void;
 }
 
@@ -126,9 +146,13 @@ export function FieldToolkitHub({
   selectedCityId,
   onSelectCity,
   currentUserUid,
+  userName = 'Traveler',
+  homeCountry = 'Global',
   isAdmin,
   isOnline,
   walletBalanceUsd,
+  bagTagPassActive = false,
+  onOpenBagTagPass,
   initialSubView = 'wifi',
   wifiHotspots,
   wifiSpeedReports,
@@ -146,6 +170,8 @@ export function FieldToolkitHub({
   onSaveQuestProgress,
   onLogScannedReceipt,
   onSaveToTripPlans,
+  onLogPriceToCommunity,
+  onSimulateFinderScan,
   onDirectionsTo,
 }: FieldToolkitHubProps) {
   const [subView, setSubView] = useState<FieldKitSubView>(initialSubView);
@@ -169,6 +195,8 @@ export function FieldToolkitHub({
     { id: 'alerts', label: 'Crowds & Weather', icon: CloudLightning },
     { id: 'ar', label: 'AR Overlays', icon: Compass },
     { id: 'camera', label: 'Camera ID & Receipt', icon: Camera },
+    { id: 'price_lens', label: 'Price Lens', icon: Tag },
+    { id: 'bag_tag', label: 'Navia Bag Tag', icon: Luggage },
     { id: 'audio', label: 'Geo-Audio Tours', icon: Headphones },
     { id: 'itinerary', label: 'Smart Itinerary', icon: Route },
     { id: 'passport', label: 'Passport & Quests', icon: Stamp },
@@ -269,6 +297,23 @@ export function FieldToolkitHub({
         <CameraIdentifierPanel
           selectedCityId={selectedCityId}
           onLogScannedReceipt={onLogScannedReceipt}
+        />
+      )}
+
+      {subView === 'price_lens' && (
+        <PriceLensPanel
+          selectedCityId={selectedCityId}
+          onLogPriceToCommunity={onLogPriceToCommunity}
+        />
+      )}
+
+      {subView === 'bag_tag' && (
+        <VoyaBagTagManager
+          userName={userName}
+          homeCountry={homeCountry}
+          bagTagPassActive={bagTagPassActive}
+          onOpenBagTagPass={onOpenBagTagPass}
+          onSimulateFinderScan={onSimulateFinderScan}
         />
       )}
 

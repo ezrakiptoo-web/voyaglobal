@@ -349,7 +349,7 @@ export function TravelJournalPanel({
           entryDate: b.checkInDate,
           sourceType: 'auto_booking',
           placeName: b.placeName,
-          caption: `Confirmed VoyaGlobal ${b.category.replace('_', ' ')} reservation in ${b.city}.`,
+          caption: `Confirmed NaviaGlobal ${b.category.replace('_', ' ')} reservation in ${b.city}.`,
           highlights: `$${b.amountUsd.toFixed(2)} · Confirmed`,
           photoPresetKey: matchedCity.id,
           rating: 5,
@@ -447,7 +447,7 @@ export function TravelJournalPanel({
     ctx.strokeRect(790, 48, 118, 128);
     ctx.fillStyle = '#fb923c';
     ctx.font = 'bold 14px monospace';
-    ctx.fillText('VOYAGLOBAL', 804, 88);
+    ctx.fillText('NAVIAGLOBAL', 804, 88);
     ctx.fillStyle = '#e5e5e5';
     ctx.font = '12px monospace';
     ctx.fillText(activeCity.city.toUpperCase(), 804, 114);
@@ -496,13 +496,13 @@ export function TravelJournalPanel({
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `voyaglobal-postcard-${activeCity.id}.png`;
+    a.download = `naviaglobal-postcard-${activeCity.id}.png`;
     a.click();
   };
 
   const copyShareSummary = async () => {
     const lines = [
-      `VoyaGlobal Trip Postcard · ${activeCity.city}, ${activeCity.country}`,
+      `NaviaGlobal Trip Postcard · ${activeCity.city}, ${activeCity.country}`,
       postcardGreeting,
       '',
       ...journalEntries

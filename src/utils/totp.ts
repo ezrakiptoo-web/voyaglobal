@@ -1,14 +1,11 @@
 const BASE32_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
 
 export function generateBase32Secret(length = 20): string {
-  const bytes = new Uint8Array(length);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let i = 0; i < length; i += 1) {
-      bytes[i] = Math.floor(Math.random() * 256);
-    }
+  if (typeof crypto === 'undefined' || !crypto.getRandomValues) {
+    throw new Error('Secure cryptographic random generator is required for 2FA setup.');
   }
+  const bytes = new Uint8Array(length);
+  crypto.getRandomValues(bytes);
   let secret = '';
   for (let i = 0; i < length; i += 1) {
     secret += BASE32_ALPHABET[bytes[i] % BASE32_ALPHABET.length];
@@ -34,10 +31,10 @@ function base32ToBytes(base32: string): Uint8Array {
 export function buildOtpAuthUri(
   email: string,
   secret: string,
-  issuer = 'VoyaGlobal'
+  issuer = 'NaviaGlobal'
 ): string {
   const cleanIssuer = encodeURIComponent(issuer);
-  const cleanAccount = encodeURIComponent(email || 'traveler@voyaglobal.app');
+  const cleanAccount = encodeURIComponent(email || 'traveler@naviaglobal.app');
   const cleanSecret = encodeURIComponent(secret.replace(/\s+/g, '').toUpperCase());
   return `otpauth://totp/${cleanIssuer}:${cleanAccount}?secret=${cleanSecret}&issuer=${cleanIssuer}&algorithm=SHA1&digits=6&period=30`;
 }

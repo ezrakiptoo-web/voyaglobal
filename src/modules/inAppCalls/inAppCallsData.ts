@@ -114,8 +114,8 @@ export function buildCityDeskContacts(cityId: string): VoipContactRecord[] {
   const desks: VoipContactRecord[] = [
     {
       id: `desk-concierge-${city.id}`,
-      name: `VoyaGlobal 24/7 Concierge (${city.city})`,
-      username: `@voya_${city.id}`,
+      name: `NaviaGlobal 24/7 Concierge (${city.city})`,
+      username: `@navia_${city.id}`,
       phone: city.emergency.touristPolice || '+1 800 555 0199',
       group: 'concierge',
       roleHint: 'support',

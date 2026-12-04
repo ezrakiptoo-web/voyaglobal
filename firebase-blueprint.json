@@ -75,7 +75,7 @@
       "properties": {
         "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
-        "category": { "type": "string", "enum": ["stay", "taxi", "car_hire", "flight", "helicopter", "travel_pass"] },
+        "category": { "type": "string", "enum": ["stay", "taxi", "car_hire", "flight", "helicopter", "travel_pass", "photographer"] },
         "itemTitle": { "type": "string", "maxLength": 160 },
         "placeName": { "type": "string", "maxLength": 160 },
         "city": { "type": "string", "maxLength": 80 },
@@ -211,7 +211,7 @@
         "grossAmountUsd": { "type": "number" },
         "commissionUsd": { "type": "number" },
         "status": { "type": "string", "enum": ["credited", "settled", "reversed"] },
-        "commissionCategory": { "type": "string", "enum": ["tours_activities", "accommodation", "transport_drivers", "restaurants_experiences", "park_attraction_tickets"] },
+        "commissionCategory": { "type": "string", "enum": ["tours_activities", "accommodation", "transport_drivers", "restaurants_experiences", "park_attraction_tickets", "photographers_studios"] },
         "partnerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "bookingId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
         "createdAt": { "type": "string", "format": "date-time" }
@@ -1321,6 +1321,9 @@
         "impressions": { "type": "number" },
         "clicks": { "type": "number" },
         "videoUrl": { "type": "string", "maxLength": 240 },
+        "autoPlayMuted": { "type": "boolean" },
+        "scheduledStartAtMs": { "type": "number" },
+        "scheduledEndAtMs": { "type": "number" },
         "status": { "type": "string", "enum": ["active", "paused", "pending", "completed"] },
         "visibility": { "type": "string", "enum": ["public"] },
         "createdAt": { "type": "string", "format": "date-time" }

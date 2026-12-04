@@ -14,6 +14,7 @@ import { BookingRecord } from '../types';
 import { BookingQrPass } from './BookingQrPass';
 import { OfflineBadge } from './OfflineBadge';
 import { VoyaVerifiedBadge } from './VoyaVerifiedBadge';
+import { TravelerTrustPill } from './TravelerTrustBadgeModal';
 import {
   calculateCommunityFundAllocationUsd,
   loadPlatformConfig,
@@ -140,7 +141,7 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
       setFeedback(
         resolution === 'refund'
           ? `Money-Back Guarantee approved: $${booking.amountUsd.toFixed(2)} automatically refunded from escrow to your App Wallet.`
-          : `Auto-Rebook Guarantee triggered: replacement Voya Verified partner confirmed in ${booking.city} at $0 extra cost.`
+          : `Auto-Rebook Guarantee triggered: replacement Navia Verified partner confirmed in ${booking.city} at $0 extra cost.`
       );
     } catch (err) {
       setFeedback(
@@ -164,7 +165,7 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
               <OfflineBadge compact label="Passes Saved Offline" />
             </div>
             <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Funds stay in escrow until confirmed or auto-released after {platformConfig.escrowAutoReleaseHours}h without complaint. Voya Verified no-shows qualify for refund or backup rebooking.
+              Funds stay in escrow until confirmed or auto-released after {platformConfig.escrowAutoReleaseHours}h without complaint. Navia Verified no-shows qualify for refund or backup rebooking.
             </p>
           </div>
           <button
@@ -215,7 +216,7 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
                 No {filter === 'all' ? '' : filter} bookings yet
               </p>
               <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
-                Book Voya Verified stays, hotels, tours, or airport transfers to receive escrow protection and instant QR check-in passes.
+                Book Navia Verified stays, hotels, tours, or airport transfers to receive escrow protection and instant QR check-in passes.
               </p>
             </div>
           ) : (
@@ -229,7 +230,7 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
                   : Math.max(0, Number((booking.amountUsd - booking.commissionUsd).toFixed(2)));
               const policy =
                 booking.cancellationPolicy ||
-                `Funds held in escrow (${platformConfig.escrowAutoReleaseHours}h auto-release if no issue) · Voya Money-Back & Auto-Rebook Guarantee active.`;
+                `Funds held in escrow (${platformConfig.escrowAutoReleaseHours}h auto-release if no issue) · Navia Money-Back & Auto-Rebook Guarantee active.`;
               const escrowState =
                 booking.escrowStatus ||
                 (booking.status === 'completed'
@@ -267,6 +268,7 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
                         {(booking.voyaVerified !== false) && (
                           <VoyaVerifiedBadge compact partnerName={booking.placeName} />
                         )}
+                        {booking.userId && <TravelerTrustPill uid={booking.userId} compact />}
                       </div>
                       <h3 className="text-sm font-bold text-neutral-950 dark:text-white mt-1.5">
                         {booking.itemTitle}
@@ -453,10 +455,10 @@ export const BookingsManagerModal: React.FC<BookingsManagerModalProps> = ({
                     onGuaranteeClaim && (
                       <div className="rounded-lg border border-amber-500/40 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-2 text-xs">
                         <div className="font-bold text-amber-950 dark:text-amber-200">
-                          Voya Money-Back Guarantee — Partner Didn&rsquo;t Show Up
+                          Navia Money-Back Guarantee — Partner Didn&rsquo;t Show Up
                         </div>
                         <p className="text-[11px] text-amber-900 dark:text-amber-300 leading-snug">
-                          Choose instant automatic wallet refund or automatic rebooking to an available Voya Verified backup in {booking.city}, backed by our funded Protection Reserve (max ${platformConfig.protectionMaxClaimUsd}).
+                          Choose instant automatic wallet refund or automatic rebooking to an available Navia Verified backup in {booking.city}, backed by our funded Protection Reserve (max ${platformConfig.protectionMaxClaimUsd}).
                         </p>
                         <div className="flex flex-wrap gap-2">
                           <button

@@ -1,5 +1,6 @@
 import { auth } from '../firebase';
 import type { BiometricCredentialRecord } from '../types';
+import { generateSecureId } from './securityValidation';
 
 const CLIENT_DEVICE_ID_KEY = 'vg_device_fingerprint_id_v1';
 
@@ -56,7 +57,7 @@ export function getOrCreateClientDeviceId(): string {
   if (typeof window === 'undefined') return 'server-device';
   const existing = window.localStorage.getItem(CLIENT_DEVICE_ID_KEY);
   if (existing && existing.length >= 8) return existing;
-  const created = `dev-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`;
+  const created = generateSecureId('dev');
   window.localStorage.setItem(CLIENT_DEVICE_ID_KEY, created);
   return created;
 }
@@ -125,7 +126,7 @@ function explainWebAuthnError(err: unknown): Error {
   const msg = err instanceof Error ? err.message : String(err);
   if (/NotAllowedError/i.test(msg) || /cancelled|timed out|abort/i.test(msg)) {
     return new Error(
-      'Biometric prompt was cancelled or blocked. If you are viewing inside an embedded preview iframe, open VoyaGlobal in a full browser tab to register/use Fingerprint or Face ID, or confirm with your 4-digit PIN.'
+      'Biometric prompt was cancelled or blocked. If you are viewing inside an embedded preview iframe, open NaviaGlobal in a full browser tab to register/use Fingerprint or Face ID, or confirm with your 4-digit PIN.'
     );
   }
   if (/SecurityError|publickey-credentials|permissions/i.test(msg)) {
@@ -156,13 +157,13 @@ export async function enrollPlatformBiometric(payload: {
       publicKey: {
         challenge: challengeBytes.buffer as ArrayBuffer,
         rp: {
-          name: 'VoyaGlobal',
+          name: 'NaviaGlobal',
           id: window.location.hostname || undefined,
         },
         user: {
           id: userIdBytes.buffer as ArrayBuffer,
-          name: payload.userEmail || `${payload.uid}@voyaglobal.app`,
-          displayName: payload.displayName || 'VoyaGlobal Traveler',
+          name: payload.userEmail || `${payload.uid}@naviaglobal.app`,
+          displayName: payload.displayName || 'NaviaGlobal Traveler',
         },
         pubKeyCredParams: [
           { type: 'public-key', alg: -7 }, // ES256 (ECDSA P-256)

@@ -26,6 +26,7 @@ import {
 import type {
   BookingRecord,
   ChecklistCategory,
+  PlaceTransactionRecord,
   SubscriptionTier,
   TravelDocumentRecord,
   TravelDocumentType,
@@ -36,6 +37,10 @@ import type {
   VaultShareCardPayload,
 } from '../../types';
 import { DocumentVault } from '../../components/DocumentVault';
+import { TravelerTrustBadgeCard } from '../../components/TravelerTrustBadgeModal';
+import { VoyaBagTagManager } from '../../components/VoyaBagTagManager';
+import { InsuranceClaimHelper } from '../../components/InsuranceClaimHelper';
+import { OfflineEmergencyCard } from '../../components/OfflineEmergencyCard';
 import { verifySecuritySecret } from '../../components/PaymentPinPasswordModal';
 import { authenticatePlatformBiometric } from '../../utils/webauthn';
 import {
@@ -61,6 +66,9 @@ interface TravelVaultHubProps {
   security: UserPrivateSecurity | null;
   documents: TravelDocumentRecord[];
   bookings: BookingRecord[];
+  transactions?: PlaceTransactionRecord[];
+  travelerName?: string;
+  completedTripsCount?: number;
   activeCityName: string;
   selectedCityId: string;
   isOnline: boolean;
@@ -93,6 +101,9 @@ interface TravelVaultHubProps {
   }) => Promise<void>;
   onDeleteChecklist?: (checklistId: string) => Promise<void>;
   onShareDocInChat?: (share: VaultShareCardPayload) => void;
+  onSimulateFinderScan?: (token: string) => void;
+  bagTagPassActive?: boolean;
+  onOpenBagTagPass?: () => void;
   onNavigateTab?: (tab: 'plans' | 'messages' | 'privacy') => void;
   initialView?: 'locker' | 'scan' | 'shares' | 'emergency';
 }
@@ -104,6 +115,9 @@ export function TravelVaultHub({
   security,
   documents,
   bookings,
+  transactions = [],
+  travelerName = 'Traveler',
+  completedTripsCount = 0,
   activeCityName,
   selectedCityId,
   isOnline,
@@ -115,6 +129,9 @@ export function TravelVaultHub({
   onSaveChecklist,
   onDeleteChecklist,
   onShareDocInChat,
+  onSimulateFinderScan,
+  bagTagPassActive = false,
+  onOpenBagTagPass,
   onNavigateTab,
   initialView = 'locker',
 }: TravelVaultHubProps) {
@@ -132,6 +149,9 @@ export function TravelVaultHub({
   const [privacyShieldActive, setPrivacyShieldActive] = useState(false);
 
   const [subPanel, setSubPanel] = useState<'locker' | 'scan' | 'shares' | 'emergency'>(initialView);
+  useEffect(() => {
+    setSubPanel(initialView);
+  }, [initialView]);
   const [statusNotice, setStatusNotice] = useState<string | null>(null);
 
   // Extra Vault PIN setup
@@ -549,7 +569,7 @@ export function TravelVaultHub({
         </div>
 
         <p className="text-[11px] text-slate-500 dark:text-slate-400">
-          Voya Global staff and the app owner cannot view or unlock your Travel Vault files.
+          Navia Global staff and the app owner cannot view or unlock your Travel Vault files.
         </p>
       </div>
     );
@@ -946,6 +966,7 @@ export function TravelVaultHub({
       )}
 
       {subPanel === 'emergency' && (
+        <div className="space-y-6">
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A] p-5 space-y-3">
             <div className="font-bold text-sm text-[#0B1D3A] dark:text-white flex items-center gap-1.5">
@@ -1096,24 +1117,54 @@ export function TravelVaultHub({
             </div>
           </div>
         </section>
+
+        <OfflineEmergencyCard
+          selectedCityId={selectedCityId}
+          userId={userId}
+          travelerName={travelerName}
+          isOnline={isOnline}
+        />
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
+          <VoyaBagTagManager
+            userName={travelerName}
+            homeCountry={activeCityName}
+            bagTagPassActive={bagTagPassActive}
+            onOpenBagTagPass={onOpenBagTagPass}
+            onSimulateFinderScan={onSimulateFinderScan}
+          />
+          <InsuranceClaimHelper
+            selectedCityId={selectedCityId}
+            travelerName={travelerName}
+            bookings={bookings}
+            transactions={transactions}
+          />
+        </div>
+        </div>
       )}
 
       {/* Existing Proven DocumentVault Engine + Smart Checklists */}
       {subPanel === 'locker' && (
-        <DocumentVault
-          documents={documents}
-          bookings={bookings}
-          activeCityName={activeCityName}
-          selectedCityId={selectedCityId}
-          isOnline={isOnline}
-          onSaveDocument={onSaveDocument}
-          onDeleteDocument={onDeleteDocument}
-          onToggleMask={onToggleMask}
-          onImportBookingsToVault={onImportBookingsToVault}
-          checklists={checklists || []}
-          onSaveChecklist={onSaveChecklist || (async () => {})}
-          onDeleteChecklist={onDeleteChecklist || (async () => {})}
-        />
+        <div className="space-y-6">
+          <TravelerTrustBadgeCard
+            displayName={travelerName}
+            completedTripsCount={completedTripsCount}
+          />
+          <DocumentVault
+            documents={documents}
+            bookings={bookings}
+            activeCityName={activeCityName}
+            selectedCityId={selectedCityId}
+            isOnline={isOnline}
+            onSaveDocument={onSaveDocument}
+            onDeleteDocument={onDeleteDocument}
+            onToggleMask={onToggleMask}
+            onImportBookingsToVault={onImportBookingsToVault}
+            checklists={checklists || []}
+            onSaveChecklist={onSaveChecklist || (async () => {})}
+            onDeleteChecklist={onDeleteChecklist || (async () => {})}
+          />
+        </div>
       )}
     </div>
   );

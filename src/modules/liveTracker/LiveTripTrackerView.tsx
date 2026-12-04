@@ -196,7 +196,7 @@ export function LiveTripTrackerView({
                 sourceType: 'verified_traveler',
                 updatedDate: new Date(rep.createdAtMs || Date.now()).toISOString().slice(0, 10),
                 description: rep.description,
-                saferAlternative: 'Move to a well-lit main road or request Voya Verified driver.',
+                saferAlternative: 'Move to a well-lit main road or request Navia Verified driver.',
                 timeRule: 'all_hours',
                 coords: cityObj.center,
                 radiusMeters: 650,

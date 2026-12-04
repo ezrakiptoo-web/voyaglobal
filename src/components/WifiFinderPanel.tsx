@@ -31,6 +31,7 @@ import type {
   WifiVenueType,
 } from '../types';
 import { OfflineBadge } from './OfflineBadge';
+import { GlobalEsimHub } from './GlobalEsimHub';
 
 interface WifiFinderPanelProps {
   selectedCityId: string;
@@ -833,161 +834,14 @@ export function WifiFinderPanel({
         </div>
       </section>
 
-      {/* Instant eSIM Top-Up Store */}
-      <section className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 className="font-display text-base font-bold text-neutral-950 dark:text-white flex items-center gap-2">
-              <Smartphone className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-              <span>Instant eSIM Data Top-Up · {activeCity.country}</span>
-            </h3>
-            <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Zero physical SIM swap. Activate directly from your VoyaGlobal Spending Wallet (${walletBalanceUsd.toFixed(2)} available).
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex rounded-lg border border-neutral-200 dark:border-neutral-800 p-0.5 bg-neutral-50 dark:bg-black text-[11px] font-semibold">
-              <button
-                type="button"
-                onClick={() => setEsimScope('city_and_global')}
-                className={`px-2.5 py-1 rounded-md cursor-pointer transition ${
-                  esimScope === 'city_and_global'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-neutral-600 dark:text-neutral-300'
-                }`}
-              >
-                {activeCity.country} + Global
-              </button>
-              <button
-                type="button"
-                onClick={() => setEsimScope('all_global')}
-                className={`px-2.5 py-1 rounded-md cursor-pointer transition ${
-                  esimScope === 'all_global'
-                    ? 'bg-orange-600 text-white'
-                    : 'text-neutral-600 dark:text-neutral-300'
-                }`}
-              >
-                All Worldwide Packs
-              </button>
-            </div>
-            <OfflineBadge label="Offline QR Ready" compact />
-          </div>
-        </div>
-
-        {esimError && (
-          <div className="p-3 rounded-lg border border-red-300 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 text-xs text-red-700 dark:text-red-300">
-            {esimError}
-          </div>
-        )}
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cityEsims.map((plan) => (
-            <div
-              key={plan.id}
-              className="p-4 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-neutral-50/70 dark:bg-black/60 flex flex-col justify-between gap-3"
-            >
-              <div>
-                <div className="text-xs font-medium text-orange-600 dark:text-orange-400">
-                  {plan.regionLabel} · {plan.networkSpeed}
-                </div>
-                <div className="font-display text-base font-bold text-neutral-950 dark:text-white mt-0.5">
-                  {plan.carrier}
-                </div>
-                <div className="text-xs text-neutral-600 dark:text-neutral-300 mt-1">
-                  {plan.dataLabel} · {plan.validityDays} Days Validity
-                  {plan.hotspotAllowed ? ' · Tethering Included' : ''}
-                </div>
-              </div>
-              <div className="flex items-center justify-between pt-3 border-t border-neutral-200/70 dark:border-neutral-800">
-                <span className="text-lg font-bold font-mono tabular-nums text-neutral-950 dark:text-white">
-                  ${plan.priceUsd.toFixed(2)}
-                </span>
-                <button
-                  type="button"
-                  disabled={esimBusyId === plan.id}
-                  onClick={() => void handleBuyEsim(plan)}
-                  className="px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  {esimBusyId === plan.id ? 'Provisioning...' : 'Top-Up eSIM'}
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
-          <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200/80 dark:border-neutral-800">
-            <div className="font-semibold text-neutral-950 dark:text-white">
-              1. Keep Primary SIM for OTPs
-            </div>
-            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Leave your home SIM active for incoming bank &amp; 2FA SMS only, with data switching turned off.
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200/80 dark:border-neutral-800">
-            <div className="font-semibold text-neutral-950 dark:text-white">
-              2. Assign eSIM as Data Line
-            </div>
-            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Scan the SM-DP+ code in Cellular / SIM Manager and set VoyaGlobal eSIM as your default Mobile Data line.
-            </p>
-          </div>
-          <div className="p-3 rounded-lg bg-neutral-50 dark:bg-black border border-neutral-200/80 dark:border-neutral-800">
-            <div className="font-semibold text-neutral-950 dark:text-white">
-              3. Enable Data Roaming on eSIM
-            </div>
-            <p className="text-[11px] text-neutral-600 dark:text-neutral-400 mt-0.5">
-              Toggle Data Roaming ON exclusively for the travel eSIM profile to attach immediately upon landing in {activeCity.country}.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* eSIM QR Activation Modal */}
-      {activeEsimReceipt && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-md rounded-2xl border border-orange-500/30 bg-white dark:bg-neutral-950 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-emerald-600 dark:text-emerald-400 font-semibold text-sm">
-                <ShieldCheck className="w-5 h-5" />
-                <span>eSIM Provisioned &amp; Ready</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setActiveEsimReceipt(null)}
-                className="text-neutral-400 hover:text-neutral-700 dark:hover:text-white cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div>
-              <h4 className="font-display text-lg font-bold text-neutral-950 dark:text-white">
-                {activeEsimReceipt.plan.carrier} · {activeEsimReceipt.plan.dataLabel}
-              </h4>
-              <p className="text-xs text-neutral-600 dark:text-neutral-400 mt-1">
-                Go to Settings &gt; Cellular / SIM Manager &gt; Add eSIM and enter the SM-DP+ code below.
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-neutral-100 dark:bg-black border border-neutral-200 dark:border-neutral-800 space-y-2 text-center">
-              <div className="flex justify-center">
-                <OfflineBadge label="Saved Offline for Airport Arrival" compact />
-              </div>
-              <QrCode className="w-16 h-16 mx-auto text-neutral-900 dark:text-orange-400" />
-              <div className="text-[11px] text-neutral-500">SM-DP+ Activation Reference</div>
-              <div className="font-mono text-xs font-bold text-neutral-950 dark:text-white break-all">
-                {activeEsimReceipt.activationCode}
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setActiveEsimReceipt(null)}
-              className="w-full py-2.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold cursor-pointer"
-            >
-              Done
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Global eSIM & Connectivity Hub */}
+      <GlobalEsimHub
+        selectedCityId={selectedCityId}
+        currentUserUid={currentUserUid}
+        walletBalanceUsd={walletBalanceUsd}
+        isOnline={isOnline}
+        onPurchaseEsim={onPurchaseEsim}
+      />
     </div>
   );
 }

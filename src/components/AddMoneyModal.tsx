@@ -105,7 +105,7 @@ export function AddMoneyModal({
         const authRes = await validateAndAuthorizePayment(
           paymentState,
           numericAmount,
-          autoSaveToVault ? 'Savings Vault Deposit' : 'VoyaGlobal Wallet Top-Up',
+          autoSaveToVault ? 'Savings Vault Deposit' : 'NaviaGlobal Wallet Top-Up',
           0,
           (progressMsg) => setStkProgress(progressMsg)
         );
@@ -152,7 +152,7 @@ export function AddMoneyModal({
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Add Money to VoyaGlobal"
+      aria-label="Add Money to NaviaGlobal"
     >
       <div className="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200 dark:border-orange-500/30 bg-white dark:bg-neutral-950 shadow-2xl">
         {/* Header */}
@@ -163,7 +163,7 @@ export function AddMoneyModal({
             </div>
             <div>
               <h2 className="font-display text-base font-bold text-neutral-950 dark:text-white">
-                Add Money to VoyaGlobal
+                Add Money to NaviaGlobal
               </h2>
               <p className="text-xs text-neutral-500 dark:text-neutral-400">
                 Fund via PayPal, Visa, Mastercard, M-Pesa, or Bank Wire

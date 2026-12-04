@@ -1,14 +1,20 @@
 import { CURRENCY_RATE_MAP, SUPPORTED_CURRENCIES } from '../../config/countryConfig';
 import type {
+  OwnerActivityLogItem,
+  OwnerAiForecastResult,
+  OwnerCustomRevenueSource,
+  OwnerDailySummaryConfig,
   OwnerDashboardPreferences,
   OwnerDashboardSectionId,
   OwnerFinancialNotification,
+  OwnerInvestorLinkRecord,
   OwnerLedgerEntry,
   OwnerNotificationTriggerType,
   OwnerPaymentChannel,
   OwnerPayoutHistoryRecord,
   OwnerRevenueSourceKey,
-  OwnerCustomRevenueSource,
+  OwnerTaxReserveConfig,
+  OwnerUnusualAlertItem,
   SupportedCurrencyCode,
   VideoPanelAdCampaign,
 } from '../../types';
@@ -25,7 +31,7 @@ export const OWNER_SOURCE_META: Record<
   member_subscription: {
     label: 'Member Subscriptions',
     shortLabel: 'Subscriptions',
-    description: 'VoyaGlobal Plus & VIP recurring and annual memberships',
+    description: 'NaviaGlobal Plus & VIP recurring and annual memberships',
   },
   video_panel_ad: {
     label: 'Video Panel Advertising',
@@ -35,7 +41,7 @@ export const OWNER_SOURCE_META: Record<
   market_sales_commission: {
     label: 'Market Sales Commissions',
     shortLabel: 'Market',
-    description: 'Commissions from Voya Global Marketplace & local seller orders',
+    description: 'Commissions from Navia Global Marketplace & local seller orders',
   },
   tip: {
     label: 'Tips & Gratuity Fees',
@@ -63,7 +69,7 @@ export const OWNER_PAYMENT_CHANNEL_LABELS: Record<OwnerPaymentChannel, string> =
   mpesa: 'M-Pesa',
   card: 'Credit / Debit Cards',
   paypal: 'PayPal',
-  wallet: 'Voya Wallet',
+  wallet: 'Navia Wallet',
   bank: 'Bank Transfer',
 };
 
@@ -82,12 +88,17 @@ export const OWNER_KPI_CATALOG: Array<{ id: string; label: string; category: 'pe
 
 export const DEFAULT_OWNER_SECTION_ORDER: OwnerDashboardSectionId[] = [
   'overview',
+  'net_profit_tax',
+  'unusual_alerts',
+  'ai_forecast',
+  'owner_comms_investor',
   'sources',
   'charts',
   'breakdowns',
   'video_ads',
   'notifications',
   'ledger',
+  'activity_log',
 ];
 
 export const DEFAULT_OWNER_PREFERENCES: OwnerDashboardPreferences = {
@@ -100,6 +111,7 @@ export const DEFAULT_OWNER_PREFERENCES: OwnerDashboardPreferences = {
   layoutDensity: 'comfortable',
   displayCurrency: 'USD',
   activeTimeframe: 'monthly',
+  hideAmounts: false,
 };
 
 export const NOTIFICATION_TRIGGER_LABELS: Record<OwnerNotificationTriggerType, string> = {
@@ -131,8 +143,48 @@ export interface VideoAdCampaignEarningsRow {
   ctrPct: number;
   rpmUsd: number;
   videoUrl?: string;
+  autoPlayMuted?: boolean;
+  scheduledStartAtMs?: number;
+  scheduledEndAtMs?: number;
   receiptCode: string;
   createdAtMs: number;
+}
+
+export interface OwnerNetProfitSummary {
+  grossMoneyCameInUsd: number;
+  paymentFeesDeductedUsd: number;
+  refundsDeductedUsd: number;
+  partnerSharesTotalUsd: number;
+  partnerSharesPaidUsd: number;
+  partnerMoneyHeldUsd: number;
+  creatorEarningsUsd: number;
+  communityFundUsd: number;
+  trueOwnerNetProfitUsd: number;
+  netProfitMarginPct: number;
+  taxReserveRatePct: number;
+  taxReserveTotalUsd: number;
+  taxReserveThisMonthUsd: number;
+  taxReserveThisYearUsd: number;
+  pendingEscrowHeldUsd: number;
+  totalMoneyHeldUsd: number;
+  trulyYoursBeforeTaxUsd: number;
+  trulySpendableAfterTaxUsd: number;
+  spendableCashAfterPayoutsUsd: number;
+}
+
+export interface MonthlyAccountantReportRow {
+  month: string;
+  grossMoneyInUsd: number;
+  paymentFeesUsd: number;
+  refundsUsd: number;
+  partnerSharesUsd: number;
+  creatorSharesUsd: number;
+  communityFundUsd: number;
+  trueOwnerNetProfitUsd: number;
+  taxRatePct: number;
+  taxReserveUsd: number;
+  spendableAfterTaxUsd: number;
+  confirmedCount: number;
 }
 
 export interface OwnerEarningsOverviewPayload {
@@ -156,6 +208,23 @@ export interface OwnerEarningsOverviewPayload {
     pendingCount: number;
     confirmedCount: number;
   };
+  netProfitSummary: OwnerNetProfitSummary;
+  partnerHeldItems: Array<{
+    entryId: string;
+    referenceCode: string;
+    partnerName: string;
+    city: string;
+    country: string;
+    partnerShareHeldUsd: number;
+    description: string;
+    createdAtMs: number;
+  }>;
+  monthlyAccountantReports: MonthlyAccountantReportRow[];
+  taxConfig: OwnerTaxReserveConfig;
+  dailySummaryConfig: OwnerDailySummaryConfig;
+  lastForecast: OwnerAiForecastResult | null;
+  investorLinks: OwnerInvestorLinkRecord[];
+  unusualAlerts: OwnerUnusualAlertItem[];
   sourceTotals: Record<
     OwnerRevenueSourceKey,
     { grossUsd: number; feesUsd: number; netUsd: number; count: number; pendingUsd: number }
@@ -172,6 +241,7 @@ export interface OwnerEarningsOverviewPayload {
   entries: OwnerLedgerEntry[];
   payouts: OwnerPayoutHistoryRecord[];
   notifications: OwnerFinancialNotification[];
+  activityLog: OwnerActivityLogItem[];
   preferences: OwnerDashboardPreferences;
   videoAds: VideoPanelAdCampaign[];
   exchangeRates: Record<SupportedCurrencyCode, number>;

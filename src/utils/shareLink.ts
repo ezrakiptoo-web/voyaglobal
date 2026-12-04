@@ -5,6 +5,10 @@ import type {
   TripPlanRecord,
   VisitedPlaceRecord,
 } from '../types';
+import {
+  parseValidatedQueryParams,
+  SharedTripBundleSchema,
+} from './securityValidation';
 
 export interface SharedItineraryItem {
   destinationName: string;
@@ -244,7 +248,7 @@ export function buildShareableTripLink(params: {
   const baseUrl =
     typeof window !== 'undefined'
       ? `${window.location.origin}${window.location.pathname}`
-      : 'https://voyaglobal.app/';
+      : 'https://naviaglobal.app/';
   const search = new URLSearchParams();
   search.set('tab', tab);
   search.set('city', cityId);
@@ -297,16 +301,22 @@ export function parseSharedTripFromSearch(search: string): SharedTripBundle | nu
   if (!search) return null;
   try {
     const params = new URLSearchParams(search);
+    const validatedQuery = parseValidatedQueryParams(search);
     const rawTrip = params.get('trip');
-    const rawCity = params.get('city');
+    const rawCity = validatedQuery.cityId;
     const rawTab = params.get('tab');
 
-    if (rawTrip) {
-      const decoded = JSON.parse(fromBase64Url(rawTrip)) as Partial<SharedTripBundle>;
+    if (rawTrip && rawTrip.length <= 16384) {
+      const decodedJson = JSON.parse(fromBase64Url(rawTrip)) as Record<string, unknown>;
+      const zodChecked = SharedTripBundleSchema.safeParse(decodedJson);
+      const decoded = zodChecked.success
+        ? zodChecked.data
+        : (decodedJson as Partial<SharedTripBundle>);
+
       const validCity = GLOBAL_CITIES.some((c) => c.id === decoded.cityId)
         ? (decoded.cityId as string)
-        : GLOBAL_CITIES.some((c) => c.id === rawCity)
-          ? (rawCity as string)
+        : rawCity && GLOBAL_CITIES.some((c) => c.id === rawCity)
+          ? rawCity
           : 'nairobi';
       const tab: 'explore' | 'maps' =
         decoded.tab === 'maps' || rawTab === 'maps' ? 'maps' : 'explore';

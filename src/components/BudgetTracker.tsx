@@ -19,6 +19,8 @@ import type {
   PlaceTransactionRecord,
   TripBudgetRecord,
 } from '../types';
+import { useGlobalPreferences } from '../context/GlobalPreferencesContext';
+import { convertUsdToCurrency, formatCurrencyAmount } from '../utils/localization';
 
 export interface BudgetCategoryMeta {
   key: BudgetCategoryKey;
@@ -31,7 +33,7 @@ export const TRIP_BUDGET_CATEGORIES: BudgetCategoryMeta[] = [
   {
     key: 'lodging',
     defaultLabel: 'Lodging & Stays',
-    description: 'Hotels, Airbnbs, penthouses, and villas booked on VoyaGlobal',
+    description: 'Hotels, Airbnbs, penthouses, and villas booked on NaviaGlobal',
     starterLimitUsd: 1000,
   },
   {
@@ -112,8 +114,14 @@ export function BudgetTracker({
   onDeleteBudget,
   onApplyStarterBudgets,
 }: BudgetTrackerProps) {
+  const { userCurrency, fxRates } = useGlobalPreferences();
+  const activeRate = fxRates[userCurrency] || 1;
+  const fmt = (usd: number) => formatCurrencyAmount(usd, userCurrency, fxRates);
+
   const [selectedCategory, setSelectedCategory] = useState<BudgetCategoryKey>('lodging');
-  const [limitInput, setLimitInput] = useState('800');
+  const [limitInput, setLimitInput] = useState(() =>
+    String(Math.round(convertUsdToCurrency(800, userCurrency, fxRates)))
+  );
   const [filterMode, setFilterMode] = useState<'all' | 'on_track' | 'attention'>('all');
 
   const [editingKey, setEditingKey] = useState<BudgetCategoryKey | null>(null);
@@ -143,7 +151,7 @@ export function BudgetTracker({
         totals.transport += b.amountUsd;
       } else if (b.category === 'flight' || b.category === 'helicopter') {
         totals.aviation += b.amountUsd;
-      } else if (b.category === 'travel_pass') {
+      } else if (b.category === 'travel_pass' || b.category === 'photographer') {
         totals.activities += b.amountUsd;
       }
     }
@@ -222,9 +230,10 @@ export function BudgetTracker({
 
   const handleSetCategoryBudget = async (e: React.FormEvent) => {
     e.preventDefault();
-    const amt = Number(limitInput);
-    if (!Number.isFinite(amt) || amt < 1 || amt > 1000000) {
-      setFeedback('Enter a valid spending limit between $1 and $1,000,000.');
+    const localAmt = Number(limitInput);
+    const amtUsd = Number((localAmt / activeRate).toFixed(2));
+    if (!Number.isFinite(localAmt) || amtUsd < 1 || amtUsd > 1000000) {
+      setFeedback(`Enter a valid spending limit (${fmt(1)} – ${fmt(1000000)}).`);
       return;
     }
     const meta =
@@ -237,18 +246,19 @@ export function BudgetTracker({
       await onUpsertBudget({
         categoryKey: selectedCategory,
         label: meta.defaultLabel,
-        limitUsd: Number(amt.toFixed(2)),
+        limitUsd: amtUsd,
       });
-      setFeedback(`Saved $${amt.toFixed(2)} spending limit for ${meta.defaultLabel}.`);
+      setFeedback(`Saved ${fmt(amtUsd)} spending limit for ${meta.defaultLabel}.`);
     } finally {
       setBusy(false);
     }
   };
 
   const handleSaveEditLimit = async (row: ComputedBudgetRow) => {
-    const amt = Number(editLimitValue);
-    if (!Number.isFinite(amt) || amt < 1 || amt > 1000000) {
-      setFeedback('Enter a valid limit between $1 and $1,000,000.');
+    const localAmt = Number(editLimitValue);
+    const amtUsd = Number((localAmt / activeRate).toFixed(2));
+    if (!Number.isFinite(localAmt) || amtUsd < 1 || amtUsd > 1000000) {
+      setFeedback(`Enter a valid limit between ${fmt(1)} and ${fmt(1000000)}.`);
       return;
     }
     setBusy(true);
@@ -257,18 +267,16 @@ export function BudgetTracker({
       await onUpsertBudget({
         categoryKey: row.budget.categoryKey,
         label: row.budget.label,
-        limitUsd: Number(amt.toFixed(2)),
+        limitUsd: amtUsd,
       });
       setEditingKey(null);
-      if (row.manualSpendUsd > amt * 0.8) {
-        const pct = (row.manualSpendUsd / amt) * 100;
+      if (row.manualSpendUsd > amtUsd * 0.8) {
+        const pct = (row.manualSpendUsd / amtUsd) * 100;
         setFeedback(
-          `Budget Warning: ${row.budget.label} manual spend ($${row.manualSpendUsd.toFixed(
-            2
-          )}) is ${pct.toFixed(0)}% of the new $${amt.toFixed(2)} limit.`
+          `Budget Warning: ${row.budget.label} manual spend (${fmt(row.manualSpendUsd)}) is ${pct.toFixed(0)}% of the new ${fmt(amtUsd)} limit.`
         );
       } else {
-        setFeedback(`Updated ${row.budget.label} limit to $${amt.toFixed(2)}.`);
+        setFeedback(`Updated ${row.budget.label} limit to ${fmt(amtUsd)}.`);
       }
     } finally {
       setBusy(false);
@@ -276,27 +284,26 @@ export function BudgetTracker({
   };
 
   const handleSaveLoggedExpense = async (row: ComputedBudgetRow) => {
-    const amt = Number(logExpenseValue);
-    if (!Number.isFinite(amt) || amt <= 0 || amt > 100000) {
-      setFeedback('Enter an expense amount greater than $0.');
+    const localAmt = Number(logExpenseValue);
+    const amtUsd = Number((localAmt / activeRate).toFixed(2));
+    if (!Number.isFinite(localAmt) || amtUsd <= 0 || amtUsd > 100000) {
+      setFeedback(`Enter an expense amount greater than 0 (${userCurrency}).`);
       return;
     }
     setBusy(true);
     setFeedback(null);
     try {
-      await onLogManualExpense(row.budget.categoryKey, Number(amt.toFixed(2)));
+      await onLogManualExpense(row.budget.categoryKey, amtUsd);
       setLoggingKey(null);
       setLogExpenseValue('');
-      const nextManual = Number((row.manualSpendUsd + amt).toFixed(2));
+      const nextManual = Number((row.manualSpendUsd + amtUsd).toFixed(2));
       if (row.budget.limitUsd > 0 && nextManual > row.budget.limitUsd * 0.8) {
         const pct = (nextManual / row.budget.limitUsd) * 100;
         setFeedback(
-          `Budget Warning: ${row.budget.label} manual spend ($${nextManual.toFixed(
-            2
-          )}) exceeded 80% of your $${row.budget.limitUsd.toFixed(2)} limit (${pct.toFixed(0)}%).`
+          `Budget Warning: ${row.budget.label} manual spend (${fmt(nextManual)}) exceeded 80% of your ${fmt(row.budget.limitUsd)} limit (${pct.toFixed(0)}%).`
         );
       } else {
-        setFeedback(`Logged $${amt.toFixed(2)} to ${row.budget.label}.`);
+        setFeedback(`Logged ${fmt(amtUsd)} to ${row.budget.label}.`);
       }
     } finally {
       setBusy(false);
@@ -379,8 +386,9 @@ export function BudgetTracker({
               setSelectedCategory(key);
               const existing = budgets.find((b) => b.categoryKey === key);
               const meta = TRIP_BUDGET_CATEGORIES.find((c) => c.key === key);
+              const baseUsd = existing ? existing.limitUsd : meta?.starterLimitUsd ?? 500;
               setLimitInput(
-                String(existing ? existing.limitUsd : meta?.starterLimitUsd ?? 500)
+                String(Math.round(convertUsdToCurrency(baseUsd, userCurrency, fxRates)))
               );
             }}
             className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100 cursor-pointer"
@@ -398,13 +406,13 @@ export function BudgetTracker({
             htmlFor="budget-limit-input"
             className="block text-[11px] font-medium text-neutral-500 dark:text-neutral-400 mb-1"
           >
-            Spending Limit (USD)
+            Spending Limit ({userCurrency})
           </label>
           <input
             id="budget-limit-input"
             type="number"
             min={1}
-            max={1000000}
+            max={100000000}
             step="0.01"
             value={limitInput}
             onChange={(e) => setLimitInput(e.target.value)}
@@ -444,7 +452,7 @@ export function BudgetTracker({
                   Total Trip Budget
                 </div>
                 <div className="font-mono text-xl font-bold text-neutral-950 dark:text-white tabular-nums mt-0.5">
-                  ${summary.totalLimit.toFixed(2)}
+                  {fmt(summary.totalLimit)}
                 </div>
               </div>
               <div>
@@ -452,7 +460,7 @@ export function BudgetTracker({
                   Spent Across Categories
                 </div>
                 <div className="font-mono text-xl font-bold text-neutral-950 dark:text-white tabular-nums mt-0.5">
-                  ${summary.totalSpent.toFixed(2)}
+                  {fmt(summary.totalSpent)}
                 </div>
               </div>
               <div>
@@ -469,8 +477,8 @@ export function BudgetTracker({
                   }`}
                 >
                   {summary.remaining < 0
-                    ? `-$${Math.abs(summary.remaining).toFixed(2)}`
-                    : `$${summary.remaining.toFixed(2)}`}
+                    ? `-${fmt(Math.abs(summary.remaining))}`
+                    : fmt(summary.remaining)}
                 </div>
               </div>
             </div>
@@ -503,8 +511,8 @@ export function BudgetTracker({
                 </span>
                 <span className="font-mono text-neutral-600 dark:text-neutral-300 tabular-nums">
                   {summary.remaining < 0
-                    ? `Over by $${Math.abs(summary.remaining).toFixed(2)}`
-                    : `${summary.remainingPct.toFixed(0)}% remaining ($${summary.remaining.toFixed(2)})`}
+                    ? `Over by ${fmt(Math.abs(summary.remaining))}`
+                    : `${summary.remainingPct.toFixed(0)}% remaining (${fmt(summary.remaining)})`}
                 </span>
               </div>
               <div
@@ -607,11 +615,11 @@ export function BudgetTracker({
                         <div className="font-mono text-sm font-bold tabular-nums text-neutral-950 dark:text-white">
                           {row.remainingUsd < 0 ? (
                             <span className="text-red-600 dark:text-red-400">
-                              Over by ${Math.abs(row.remainingUsd).toFixed(2)}
+                              Over by {fmt(Math.abs(row.remainingUsd))}
                             </span>
                           ) : (
                             <span>
-                              ${row.remainingUsd.toFixed(2)}{' '}
+                              {fmt(row.remainingUsd)}{' '}
                               <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">
                                 left
                               </span>
@@ -619,7 +627,7 @@ export function BudgetTracker({
                           )}
                         </div>
                         <div className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400 tabular-nums">
-                          ${row.totalSpentUsd.toFixed(2)} spent of ${budget.limitUsd.toFixed(2)} limit
+                          {fmt(row.totalSpentUsd)} spent of {fmt(budget.limitUsd)} limit
                         </div>
                       </div>
                     </div>
@@ -648,7 +656,7 @@ export function BudgetTracker({
                     {/* Unboxed Breakdown & Row Actions */}
                     <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
                       <div className="font-mono text-neutral-500 dark:text-neutral-400 tabular-nums">
-                        Booked ${row.trackedSpendUsd.toFixed(2)} · Logged ${row.manualSpendUsd.toFixed(2)} ·{' '}
+                        Booked {fmt(row.trackedSpendUsd)} · Logged {fmt(row.manualSpendUsd)} ·{' '}
                         {row.remainingUsd < 0
                           ? `${row.usedPct.toFixed(0)}% used`
                           : `${row.remainingPct.toFixed(0)}% remaining`}
@@ -673,7 +681,9 @@ export function BudgetTracker({
                           onClick={() => {
                             setEditingKey(isEditing ? null : budget.categoryKey);
                             setLoggingKey(null);
-                            setEditLimitValue(String(budget.limitUsd));
+                            setEditLimitValue(
+                              String(Math.round(convertUsdToCurrency(budget.limitUsd, userCurrency, fxRates)))
+                            );
                           }}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-neutral-200 dark:border-orange-500/25 text-neutral-700 dark:text-neutral-200 hover:border-orange-400 cursor-pointer whitespace-nowrap"
                         >
@@ -742,13 +752,13 @@ export function BudgetTracker({
                         <input
                           type="number"
                           min={0.01}
-                          max={100000}
+                          max={10000000}
                           step="0.01"
-                          placeholder="Amount USD"
+                          placeholder={`Amount (${userCurrency})`}
                           value={logExpenseValue}
                           onChange={(e) => setLogExpenseValue(e.target.value)}
                           aria-label={`Expense amount for ${budget.label}`}
-                          className="w-36 px-2.5 py-1.5 text-xs rounded-md border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-white font-mono tabular-nums"
+                          className="w-40 px-2.5 py-1.5 text-xs rounded-md border border-neutral-200 dark:border-orange-500/30 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-white font-mono tabular-nums"
                         />
                         <button
                           type="button"
@@ -789,7 +799,7 @@ export function BudgetTracker({
               onClick={handleApplyStarter}
               className="px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 disabled:opacity-50 text-white text-xs font-semibold cursor-pointer whitespace-nowrap"
             >
-              Apply Starter Trip Budget ($2,500)
+              Apply Starter Trip Budget ({fmt(2500)})
             </button>
           </div>
         </div>

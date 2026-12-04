@@ -1,3 +1,10 @@
+import {
+  generateSecureId,
+  generateSecureToken,
+  maskEmailValue,
+  maskPhoneValue,
+} from './securityValidation';
+
 export type OfflineWithdrawalScope =
   | 'wallet_external'
   | 'savings_to_wallet'
@@ -41,7 +48,7 @@ const KES_RATE = 129.5;
 
 export function generateOfflineVoucherCode(): string {
   const ts = Date.now().toString().slice(-6);
-  const rand = Math.random().toString(36).substring(2, 6).toUpperCase();
+  const rand = generateSecureToken(4);
   return `OFFW-${ts}-${rand}`;
 }
 
@@ -59,8 +66,8 @@ export function readOfflineWalletSnapshot(
       uid: String(parsed.uid || ''),
       walletBalanceUsd: Number(parsed.walletBalanceUsd || 0),
       savingsBalanceUsd: Number(parsed.savingsBalanceUsd || 0),
-      savedMpesaPhone: String(parsed.savedMpesaPhone || ''),
-      paypalEmail: String(parsed.paypalEmail || ''),
+      savedMpesaPhone: '',
+      paypalEmail: '',
       updatedAtMs: Number(parsed.updatedAtMs || Date.now()),
     };
   } catch {
@@ -71,9 +78,21 @@ export function readOfflineWalletSnapshot(
 export function saveOfflineWalletSnapshot(snapshot: OfflineWalletSnapshot): void {
   if (typeof window === 'undefined') return;
   try {
+    const sanitized = {
+      uid: snapshot.uid,
+      walletBalanceUsd: snapshot.walletBalanceUsd,
+      savingsBalanceUsd: snapshot.savingsBalanceUsd,
+      savedMpesaHint: snapshot.savedMpesaPhone
+        ? maskPhoneValue(snapshot.savedMpesaPhone)
+        : '',
+      paypalHint: snapshot.paypalEmail
+        ? maskEmailValue(snapshot.paypalEmail)
+        : '',
+      updatedAtMs: snapshot.updatedAtMs,
+    };
     localStorage.setItem(
       OFFLINE_WALLET_SNAPSHOT_KEY,
-      JSON.stringify(snapshot)
+      JSON.stringify(sanitized)
     );
   } catch {
     // Ignore storage quota errors
@@ -83,7 +102,11 @@ export function saveOfflineWalletSnapshot(snapshot: OfflineWalletSnapshot): void
 export function readOfflineWithdrawals(uid?: string): OfflineWithdrawalItem[] {
   if (typeof window === 'undefined') return [];
   try {
-    const raw = localStorage.getItem(OFFLINE_WITHDRAWALS_KEY);
+    // Purge any legacy plain-text withdrawal destinations stored in localStorage
+    if (localStorage.getItem(OFFLINE_WITHDRAWALS_KEY)) {
+      localStorage.removeItem(OFFLINE_WITHDRAWALS_KEY);
+    }
+    const raw = sessionStorage.getItem(OFFLINE_WITHDRAWALS_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as OfflineWithdrawalItem[];
     if (!Array.isArray(parsed)) return [];
@@ -106,7 +129,7 @@ export function readOfflineWithdrawals(uid?: string): OfflineWithdrawalItem[] {
 function writeAllOfflineWithdrawals(items: OfflineWithdrawalItem[]): void {
   if (typeof window === 'undefined') return;
   try {
-    localStorage.setItem(
+    sessionStorage.setItem(
       OFFLINE_WITHDRAWALS_KEY,
       JSON.stringify(items.slice(0, 100))
     );
@@ -124,7 +147,7 @@ export function enqueueOfflineWithdrawal(params: {
 }): OfflineWithdrawalItem {
   const cleanUsd = Number(Math.max(0.01, params.amountUsd).toFixed(2));
   const item: OfflineWithdrawalItem = {
-    id: `offw_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+    id: generateSecureId('offw'),
     uid: params.uid,
     scope: params.scope,
     channel: params.channel,

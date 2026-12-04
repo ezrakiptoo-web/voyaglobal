@@ -224,7 +224,7 @@ export function CreatorAndImpactHub({
     setFeedback('Request delivered to the Owner Inbox for verification & quote.');
   };
 
-  const embedSnippet = `<div id="voya-hotel-widget" data-city="${selectedCityId}" data-brand="${wl.appName}" data-color="${wl.accentColorHex}"></div>\n<script async src="${typeof window !== 'undefined' ? window.location.origin : 'https://voyaglobal.app'}/embed/booking-widget.js"></script>`;
+  const embedSnippet = `<div id="navia-hotel-widget" data-city="${selectedCityId}" data-brand="${wl.appName}" data-color="${wl.accentColorHex}"></div>\n<script async src="${typeof window !== 'undefined' ? window.location.origin : 'https://naviaglobal.app'}/embed/booking-widget.js"></script>`;
 
   return (
     <div className="space-y-6">
@@ -240,7 +240,7 @@ export function CreatorAndImpactHub({
               Creator Diaries, Guides &amp; Community Impact
             </h1>
             <p className="text-xs text-slate-300 max-w-2xl">
-              Book from creator diaries ({cfg.creatorCommissionSharePct}% creator share), explore verified guides, inspect where the {cfg.communityFundRatePct}% Community Fund goes, claim Student/Senior/Resident discounts, or embed Voya on partner hotels.
+              Book from creator diaries ({cfg.creatorCommissionSharePct}% creator share), explore verified guides, inspect where the {cfg.communityFundRatePct}% Community Fund goes, claim Student/Senior/Resident discounts, or embed Navia on partner hotels.
             </p>
           </div>
           <div className="rounded-xl bg-white/10 px-4 py-2.5 text-xs text-right">
@@ -375,7 +375,7 @@ export function CreatorAndImpactHub({
                 <span>Verified Guides Monthly Leaderboard</span>
               </h2>
               <span className="text-xs text-[#0D9488] font-semibold flex items-center gap-1">
-                <Flame className="w-4 h-4 text-[#EA580C]" /> Streak Bonus: +50 Voya Points/week
+                <Flame className="w-4 h-4 text-[#EA580C]" /> Streak Bonus: +50 Navia Points/week
               </span>
             </div>
             <div className="space-y-2.5">
@@ -423,7 +423,7 @@ export function CreatorAndImpactHub({
             <div className="space-y-1">
               <div className="font-display text-base font-bold text-emerald-950 dark:text-emerald-100 flex items-center gap-2">
                 <Heart className="w-4 h-4 text-emerald-600" />
-                <span>Voya Community Fund ({cfg.communityFundRatePct}% of every booking)</span>
+                <span>Navia Community Fund ({cfg.communityFundRatePct}% of every booking)</span>
               </div>
               <p className="text-xs text-emerald-800 dark:text-emerald-200 max-w-xl">
                 Every booking automatically earmarks a transparent percentage line on your receipt toward audited conservation, youth guide scholarships, and local water projects.
@@ -467,7 +467,7 @@ export function CreatorAndImpactHub({
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A] p-5 text-xs space-y-2">
             <div className="font-bold text-sm text-[#0B1D3A] dark:text-white flex items-center gap-1.5">
               <Leaf className="w-4 h-4 text-[#0D9488]" />
-              <span>Voya Wildlife-Safe Partner Checklist</span>
+              <span>Navia Wildlife-Safe Partner Checklist</span>
             </div>
             <ul className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-slate-600 dark:text-slate-300">
               <li className="flex items-center gap-1.5"><CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" /> Zero captive wildlife petting or riding</li>

@@ -9,12 +9,12 @@ export interface WhiteLabelConfig {
 }
 
 export const DEFAULT_WHITE_LABEL_CONFIG: WhiteLabelConfig = {
-  appName: 'VoyaGlobal',
+  appName: 'NaviaGlobal',
   tagline: 'Explore · Protect · Settle Anywhere',
   primaryColorHex: '#0B1D3A',
   accentColorHex: '#0D9488',
   defaultCityId: 'nairobi',
-  supportEmail: 'concierge@voyaglobal.app',
+  supportEmail: 'concierge@naviaglobal.app',
   showPoweredByVoya: true,
 };
 

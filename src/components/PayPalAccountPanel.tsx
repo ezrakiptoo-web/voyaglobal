@@ -9,7 +9,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  OWNER_PAYPAL_EMAIL,
   fetchPayPalGatewayStatus,
   isValidPayPalEmail,
   type PayPalGatewayStatus,
@@ -31,7 +30,7 @@ export function PayPalAccountCard({
   isAdmin = false,
   onSavePayPalConfig,
 }: PayPalAccountCardProps) {
-  const [emailInput, setEmailInput] = useState(savedPaypalEmail || OWNER_PAYPAL_EMAIL);
+  const [emailInput, setEmailInput] = useState(savedPaypalEmail || '');
   const [gateway, setGateway] = useState<PayPalGatewayStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,7 +68,7 @@ export function PayPalAccountCard({
 
     const cleanEmail = emailInput.trim();
     if (!isValidPayPalEmail(cleanEmail)) {
-      setError('Enter a valid PayPal account email address (e.g. jacobsembele@gmail.com).');
+      setError('Enter a valid PayPal account email address (e.g. payouts@your-domain.com).');
       return;
     }
 
@@ -123,7 +122,7 @@ export function PayPalAccountCard({
 
     const targetEmail =
       channel === 'paypal'
-        ? emailInput.trim() || savedPaypalEmail.trim() || OWNER_PAYPAL_EMAIL
+        ? emailInput.trim() || savedPaypalEmail.trim()
         : savedPaypalEmail.trim();
 
     if (channel === 'paypal' && !isValidPayPalEmail(targetEmail)) {
@@ -186,14 +185,6 @@ export function PayPalAccountCard({
             </p>
           </div>
         </div>
-
-        <button
-          type="button"
-          onClick={() => setEmailInput(OWNER_PAYPAL_EMAIL)}
-          className="px-3 py-1.5 rounded-lg border border-blue-300 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300 text-xs font-semibold hover:bg-blue-100 dark:hover:bg-blue-950/50 cursor-pointer whitespace-nowrap"
-        >
-          Use Owner Email ({OWNER_PAYPAL_EMAIL})
-        </button>
       </div>
 
       <form onSubmit={handleSave} className="space-y-3">
@@ -204,7 +195,7 @@ export function PayPalAccountCard({
               type="email"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
-              placeholder={OWNER_PAYPAL_EMAIL}
+              placeholder="payouts@your-domain.com"
               aria-label="PayPal payout account email"
               maxLength={200}
               className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100 focus:outline-none focus:border-blue-500"
@@ -248,7 +239,7 @@ export function PayPalAccountCard({
           </span>
           <span className="font-mono text-[11px] text-orange-600 dark:text-orange-400">
             {upgradePayoutChannel === 'paypal'
-              ? `PayPal · ${savedPaypalEmail || emailInput || OWNER_PAYPAL_EMAIL}`
+              ? `PayPal · ${savedPaypalEmail || emailInput || 'Private Server Setting'}`
               : mpesaDisplayText}
           </span>
         </div>
@@ -273,7 +264,7 @@ export function PayPalAccountCard({
               )}
             </div>
             <div className="text-[11px] font-mono opacity-80 truncate mt-0.5">
-              {savedPaypalEmail || emailInput || OWNER_PAYPAL_EMAIL}
+              {savedPaypalEmail || emailInput || 'Configured in Server Secrets'}
             </div>
           </button>
 

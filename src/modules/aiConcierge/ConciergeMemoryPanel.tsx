@@ -107,7 +107,7 @@ export function ConciergeMemoryPanel({ uid }: ConciergeMemoryPanelProps) {
           <Brain className="w-5 h-5 text-[#0D9488] shrink-0 mt-0.5" />
           <div>
             <h3 className="font-display text-base font-bold text-[#0B1D3A] dark:text-white">
-              What Voya Knows About My Taste (Concierge Memory)
+              What Navia Knows About My Taste (Concierge Memory)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Your AI Concierge uses these saved preferences only when explicit consent is turned ON. Edit or erase anytime.

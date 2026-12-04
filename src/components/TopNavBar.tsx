@@ -6,6 +6,7 @@ import {
   Briefcase,
   Building2,
   CalendarClock,
+  Camera,
   Check,
   ChevronDown,
   Compass,
@@ -13,10 +14,13 @@ import {
   FileCheck2,
   Film,
   Gift,
+  Headphones,
   HeartHandshake,
   History,
   Home,
+  LifeBuoy,
   Lock,
+  Luggage,
   Map,
   MapPin,
   MessageSquare,
@@ -28,20 +32,37 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Tag,
   TicketCheck,
   UserCircle2,
   Users,
   Clock,
   Globe2,
+  HeartPulse,
   Repeat2,
   Wallet,
   Wifi,
 } from 'lucide-react';
-import { SUPPORTED_CURRENCIES, getCountryConfig } from '../config/countryConfig';
+import { SUPPORTED_CURRENCIES } from '../config/countryConfig';
 import { useGlobalPreferences } from '../context/GlobalPreferencesContext';
 import type { AppTab, FeatureSwitchesState, SupportedCurrencyCode, UserRoleMode } from '../types';
 import { BrandLogo } from './BrandLogo';
 import { PWAInstallButton } from './PWAInstallButton';
+
+export type TravelerFeatureShortcut =
+  | 'price_lens'
+  | 'bag_tag'
+  | 'photographers'
+  | 'trust_badge'
+  | 'budget_guard'
+  | 'insurance_claim'
+  | 'human_concierge'
+  | 'trip_memories'
+  | 'group_splitter'
+  | 'emergency_card'
+  | 'esim_hub'
+  | 'visa_tipping'
+  | 'partner_onboard';
 
 interface NavSubItem {
   id: AppTab;
@@ -49,6 +70,7 @@ interface NavSubItem {
   description: string;
   icon: ComponentType<{ className?: string }>;
   badge?: number;
+  shortcutFeature?: TravelerFeatureShortcut;
 }
 
 interface NavGroup {
@@ -61,6 +83,7 @@ interface NavGroup {
 interface TopNavBarProps {
   activeTab: AppTab;
   onSelectTab: (tab: AppTab) => void;
+  onOpenTravelerFeature?: (feature: TravelerFeatureShortcut) => void;
   isAdmin: boolean;
   unreadMessagesCount: number;
   travelDocsCount: number;
@@ -95,6 +118,7 @@ interface TopNavBarProps {
 export function TopNavBar({
   activeTab,
   onSelectTab,
+  onOpenTravelerFeature,
   isAdmin,
   unreadMessagesCount,
   travelDocsCount,
@@ -138,7 +162,7 @@ export function TopNavBar({
           },
           {
             id: 'replays',
-            label: 'Voya Replays',
+            label: 'Navia Replays',
             description: 'Copy real receipt-verified trips globally',
             icon: Repeat2,
           },
@@ -165,6 +189,13 @@ export function TopNavBar({
             label: labels.flights,
             description: 'Flights & private aviation',
             icon: Plane,
+          },
+          {
+            id: 'explore',
+            shortcutFeature: 'photographers',
+            label: 'Photographer Booking',
+            description: 'Local photographers for trips, proposals & weddings',
+            icon: Camera,
           },
           ...(featureSwitches?.localExperiences !== false
             ? [
@@ -223,9 +254,17 @@ export function TopNavBar({
           },
           {
             id: 'mytrips',
-            label: 'My Trips & Plans',
-            description: 'Smart itinerary, checklist & saved trips',
+            shortcutFeature: 'trip_memories',
+            label: 'My Trips, Countdown & Memories',
+            description: 'Smart route, Budget Guard & One Year Ago flashbacks',
             icon: CalendarClock,
+          },
+          {
+            id: 'destination',
+            shortcutFeature: 'visa_tipping',
+            label: 'Visa, Plugs & Tipping Guide',
+            description: 'Passport rules, plug adapters & tip calculator',
+            icon: BookOpen,
           },
           {
             id: 'destination',
@@ -235,9 +274,37 @@ export function TopNavBar({
           },
           {
             id: 'fieldkit',
+            shortcutFeature: 'esim_hub',
+            label: 'Global eSIM & Data Hub',
+            description: 'Pre-arrival 5G data passes for 140+ countries',
+            icon: Smartphone,
+          },
+          {
+            id: 'vault',
+            shortcutFeature: 'emergency_card',
+            label: 'Offline Emergency & Embassy Card',
+            description: 'Local dispatch, 24h hospitals, medical ID & phrases',
+            icon: HeartPulse,
+          },
+          {
+            id: 'fieldkit',
+            shortcutFeature: 'price_lens',
+            label: 'Price Lens (FX Check)',
+            description: 'Camera menu & tag FX scan with fair-price hint',
+            icon: Tag,
+          },
+          {
+            id: 'fieldkit',
             label: labels.fieldkit,
             description: 'Wi-Fi, eSIM, Audio Tours & Alerts',
             icon: Wifi,
+          },
+          {
+            id: 'vault',
+            shortcutFeature: 'bag_tag',
+            label: 'Navia Bag Tag (QR)',
+            description: 'Printable luggage QR & anonymous finder chat',
+            icon: Luggage,
           },
           {
             id: 'vault',
@@ -245,6 +312,13 @@ export function TopNavBar({
             description: 'Travel documents & offline passes',
             icon: FileCheck2,
             badge: travelDocsCount > 0 ? travelDocsCount : undefined,
+          },
+          {
+            id: 'messages',
+            shortcutFeature: 'human_concierge',
+            label: 'Human Concierge (VIP)',
+            description: 'Live agents across time zones during duty hours',
+            icon: Headphones,
           },
         ],
       },
@@ -318,10 +392,31 @@ export function TopNavBar({
             icon: Map,
           },
           {
+            id: 'covered',
+            shortcutFeature: 'insurance_claim',
+            label: 'Insurance Claim Helper',
+            description: 'Gather receipts, photos & police report into PDF/ZIP',
+            icon: LifeBuoy,
+          },
+          {
+            id: 'wallet',
+            shortcutFeature: 'group_splitter',
+            label: 'Global Group Expense Splitter',
+            description: 'Multi-currency shared trip costs & 1-tap settlement',
+            icon: Users,
+          },
+          {
             id: 'wallet',
             label: labels.wallet,
             description: 'Balance, savings, FX & group splits',
             icon: Wallet,
+          },
+          {
+            id: 'wallet',
+            shortcutFeature: 'budget_guard',
+            label: 'Budget Guard Alerts',
+            description: 'Live daily & total trip spend alerts in your currency',
+            icon: ShieldAlert,
           },
           ...(featureSwitches?.familyWalletHub !== false
             ? [
@@ -359,10 +454,24 @@ export function TopNavBar({
             icon: UserCircle2,
           },
           {
+            id: 'profile',
+            shortcutFeature: 'trust_badge',
+            label: 'Traveler Trust Badge',
+            description: 'One-time ID verification for hosts & tour guides',
+            icon: ShieldCheck,
+          },
+          {
             id: 'privacy',
             label: 'Privacy & Data Center',
             description: 'Consent disclosure, JSON export & delete controls',
             icon: Lock,
+          },
+          {
+            id: 'business',
+            shortcutFeature: 'partner_onboard',
+            label: 'List Your Service / Property',
+            description: 'Register as host, tour guide, driver or photographer',
+            icon: Building2,
           },
           {
             id: 'business',
@@ -444,8 +553,12 @@ export function TopNavBar({
     setOpenGroupId((prev) => (prev === group.id ? null : group.id));
   };
 
-  const handlePickSubTab = (tab: AppTab) => {
-    onSelectTab(tab);
+  const handlePickSubTab = (item: NavSubItem) => {
+    if (item.shortcutFeature && onOpenTravelerFeature) {
+      onOpenTravelerFeature(item.shortcutFeature);
+    } else {
+      onSelectTab(item.id);
+    }
     setOpenGroupId(null);
   };
 
@@ -519,13 +632,13 @@ export function TopNavBar({
                       <div className="w-64 rounded-xl border border-slate-200 dark:border-teal-500/25 bg-white dark:bg-[#0B1D3A] shadow-xl p-1.5 space-y-0.5">
                         {group.items.map((item) => {
                           const Icon = item.icon;
-                          const isSelected = activeTab === item.id;
+                          const isSelected = !item.shortcutFeature && activeTab === item.id;
                           return (
                             <button
-                              key={item.id}
+                              key={`${item.id}-${item.shortcutFeature || 'main'}`}
                               type="button"
                               role="menuitem"
-                              onClick={() => handlePickSubTab(item.id)}
+                              onClick={() => handlePickSubTab(item)}
                               className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between gap-2.5 transition-colors cursor-pointer ${
                                 isSelected
                                   ? 'bg-teal-50 dark:bg-teal-950/60 text-[#0D9488] dark:text-teal-300'
@@ -687,12 +800,12 @@ export function TopNavBar({
           <div className="flex items-center gap-1.5">
             {activeGroup.items.map((item) => {
               const Icon = item.icon;
-              const isSelected = activeTab === item.id;
+              const isSelected = !item.shortcutFeature && activeTab === item.id;
               return (
                 <button
-                  key={item.id}
+                  key={`${item.id}-${item.shortcutFeature || 'strip'}`}
                   type="button"
-                  onClick={() => onSelectTab(item.id)}
+                  onClick={() => handlePickSubTab(item)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     isSelected
                       ? 'bg-white dark:bg-[#0B1D3A] border border-teal-400/60 text-[#0D9488] dark:text-teal-300 font-semibold shadow-2xs'

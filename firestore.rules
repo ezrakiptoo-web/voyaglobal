@@ -134,7 +134,7 @@ service cloud.firestore {
         ])
         && data.id is string && data.id == bookingId && isValidId(data.id)
         && data.userId is string && data.userId == userId && isValidId(data.userId)
-        && data.category in ['stay', 'taxi', 'car_hire', 'flight', 'helicopter', 'travel_pass']
+        && data.category in ['stay', 'taxi', 'car_hire', 'flight', 'helicopter', 'travel_pass', 'photographer']
         && data.itemTitle is string && data.itemTitle.size() >= 1 && data.itemTitle.size() <= 160
         && data.placeName is string && data.placeName.size() >= 1 && data.placeName.size() <= 160
         && data.city is string && data.city.size() >= 1 && data.city.size() <= 80
@@ -249,7 +249,7 @@ service cloud.firestore {
         && data.grossAmountUsd is number && data.grossAmountUsd >= 0 && data.grossAmountUsd <= 500000
         && data.commissionUsd is number && data.commissionUsd > 0 && data.commissionUsd <= 50000
         && data.status in ['credited', 'settled', 'reversed']
-        && (!data.keys().hasAny(['commissionCategory']) || data.commissionCategory in ['tours_activities', 'accommodation', 'transport_drivers', 'restaurants_experiences', 'park_attraction_tickets'])
+        && (!data.keys().hasAny(['commissionCategory']) || data.commissionCategory in ['tours_activities', 'accommodation', 'transport_drivers', 'restaurants_experiences', 'park_attraction_tickets', 'photographers_studios'])
         && (!data.keys().hasAny(['partnerId']) || (data.partnerId is string && isValidId(data.partnerId)))
         && (!data.keys().hasAny(['bookingId']) || (data.bookingId is string && isValidId(data.bookingId)))
         && data.createdAt is timestamp;
@@ -1669,7 +1669,7 @@ service cloud.firestore {
       allow list: if isVerifiedUser() && (resource.data.visibility == 'public' || isAdmin());
       allow create: if isValidId(adId) && isVerifiedUser()
         && incoming().keys().hasAll(['id', 'partnerUid', 'partnerName', 'title', 'city', 'country', 'budgetUsd', 'status', 'visibility', 'createdAt'])
-        && incoming().keys().hasOnly(['id', 'partnerUid', 'partnerName', 'title', 'city', 'country', 'budgetUsd', 'impressions', 'clicks', 'videoUrl', 'status', 'visibility', 'createdAt'])
+        && incoming().keys().hasOnly(['id', 'partnerUid', 'partnerName', 'title', 'city', 'country', 'budgetUsd', 'impressions', 'clicks', 'videoUrl', 'autoPlayMuted', 'scheduledStartAtMs', 'scheduledEndAtMs', 'status', 'visibility', 'createdAt'])
         && incoming().id == adId && isValidId(incoming().id)
         && incoming().partnerUid == request.auth.uid && isValidId(incoming().partnerUid)
         && incoming().partnerName is string && incoming().partnerName.size() >= 1 && incoming().partnerName.size() <= 120
@@ -1680,6 +1680,9 @@ service cloud.firestore {
         && (!incoming().keys().hasAny(['impressions']) || (incoming().impressions is number && incoming().impressions >= 0 && incoming().impressions <= 100000000))
         && (!incoming().keys().hasAny(['clicks']) || (incoming().clicks is number && incoming().clicks >= 0 && incoming().clicks <= 100000000))
         && (!incoming().keys().hasAny(['videoUrl']) || (incoming().videoUrl is string && incoming().videoUrl.size() <= 240))
+        && (!incoming().keys().hasAny(['autoPlayMuted']) || incoming().autoPlayMuted is bool)
+        && (!incoming().keys().hasAny(['scheduledStartAtMs']) || (incoming().scheduledStartAtMs is number && incoming().scheduledStartAtMs >= 0))
+        && (!incoming().keys().hasAny(['scheduledEndAtMs']) || (incoming().scheduledEndAtMs is number && incoming().scheduledEndAtMs >= 0))
         && incoming().status in ['active', 'paused', 'pending', 'completed']
         && incoming().visibility == 'public'
         && incoming().createdAt == request.time;
@@ -1689,8 +1692,11 @@ service cloud.firestore {
         && incoming().partnerUid == existing().partnerUid
         && incoming().visibility == existing().visibility
         && incoming().createdAt == existing().createdAt
-        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'videoUrl'])
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'title', 'videoUrl', 'autoPlayMuted', 'scheduledStartAtMs', 'scheduledEndAtMs'])
         && (!incoming().keys().hasAny(['videoUrl']) || (incoming().videoUrl is string && incoming().videoUrl.size() <= 240))
+        && (!incoming().keys().hasAny(['autoPlayMuted']) || incoming().autoPlayMuted is bool)
+        && (!incoming().keys().hasAny(['scheduledStartAtMs']) || (incoming().scheduledStartAtMs is number && incoming().scheduledStartAtMs >= 0))
+        && (!incoming().keys().hasAny(['scheduledEndAtMs']) || (incoming().scheduledEndAtMs is number && incoming().scheduledEndAtMs >= 0))
         && incoming().status in ['active', 'paused', 'pending', 'completed'];
       allow delete: if isValidId(adId) && isVerifiedUser() && (existing().partnerUid == request.auth.uid || isAdmin());
     }

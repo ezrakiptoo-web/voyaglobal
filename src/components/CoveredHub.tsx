@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   Award,
@@ -71,6 +71,7 @@ import type {
   LostFoundItemKind,
   PassportOriginCode,
   PaymentMethodType,
+  PlaceTransactionRecord,
   SouvenirProductItem,
   WildlifeSightingRecord,
 } from '../types';
@@ -81,6 +82,9 @@ import {
   type VerifiedRideBookingPayload,
 } from './VerifiedNetworkHub';
 import { CameraIdentifierPanel } from './CameraIdentifierModal';
+import { PriceLensPanel } from './PriceLensPanel';
+import { VoyaBagTagManager } from './VoyaBagTagManager';
+import { InsuranceClaimHelper } from './InsuranceClaimHelper';
 import {
   PaymentMethodSelector,
   createDefaultPaymentState,
@@ -120,6 +124,8 @@ interface CoveredHubProps {
   businesses: BusinessProfileRecord[];
   businessPosts: BusinessPostRecord[];
   bookings: BookingRecord[];
+  transactions?: PlaceTransactionRecord[];
+  travelerName?: string;
   wildlifeSightings: WildlifeSightingRecord[];
   livePriceReports: LivePriceReportRecord[];
   onCreateWildlifeSighting: (payload: {
@@ -159,6 +165,10 @@ interface CoveredHubProps {
   onDirectionsTo: (label: string, coords: { lat: number; lng: number }) => void;
   onNavigateTab: (tab: AppTab) => void;
   onOpenFieldKit: (subView: FieldKitSubView) => void;
+  initialPillar?: CoveredPillar;
+  bagTagPassActive?: boolean;
+  onOpenBagTagPass?: () => void;
+  onSimulateFinderScan?: (token: string) => void;
   onOpenRescue: () => void;
   onOpenVoiceAssistant: () => void;
 }
@@ -188,6 +198,8 @@ export function CoveredHub({
   businesses,
   businessPosts,
   bookings,
+  transactions = [],
+  travelerName = 'Traveler',
   wildlifeSightings,
   livePriceReports,
   onCreateWildlifeSighting,
@@ -202,10 +214,17 @@ export function CoveredHub({
   onDirectionsTo,
   onNavigateTab,
   onOpenFieldKit,
+  initialPillar = 'before',
+  bagTagPassActive = false,
+  onOpenBagTagPass,
+  onSimulateFinderScan,
   onOpenRescue,
   onOpenVoiceAssistant,
 }: CoveredHubProps) {
-  const [activePillar, setActivePillar] = useState<CoveredPillar>('before');
+  const [activePillar, setActivePillar] = useState<CoveredPillar>(initialPillar);
+  useEffect(() => {
+    setActivePillar(initialPillar);
+  }, [initialPillar]);
   const [passportOrigin, setPassportOrigin] = useState<PassportOriginCode>('US');
   const [packSeason, setPackSeason] = useState<'dry' | 'rainy' | 'cool'>('dry');
   const [showAllCitiesFeed, setShowAllCitiesFeed] = useState(false);
@@ -301,7 +320,7 @@ export function CoveredHub({
   const loyaltyTier = useMemo(() => {
     if (rewardsPoints >= 2500) return { name: 'Platinum Nomad', nextThreshold: 5000, perk: 'VIP Concierge Priority + 15% Craft Bonus' };
     if (rewardsPoints >= 1000) return { name: 'Gold Explorer', nextThreshold: 2500, perk: 'Lounge Discounts + Early Deal Access' };
-    if (rewardsPoints >= 300) return { name: 'Silver Voyager', nextThreshold: 1000, perk: 'Free Audio Packs + Priority Support' };
+    if (rewardsPoints >= 300) return { name: 'Silver Navigator', nextThreshold: 1000, perk: 'Free Audio Packs + Priority Support' };
     return { name: 'Bronze Traveler', nextThreshold: 300, perk: 'Earn points on every booking & photo review' };
   }, [rewardsPoints]);
 
@@ -325,7 +344,7 @@ export function CoveredHub({
       cityPower.waterDrinkable
         ? 'Refillable stainless water bottle (tap safe)'
         : 'Filtered bottle / Oral rehydration sachets',
-      'Offline VoyaGlobal city pack & eSIM QR backup',
+      'Offline NaviaGlobal city pack & eSIM QR backup',
     ];
     if (packSeason === 'rainy') {
       return [
@@ -493,7 +512,7 @@ export function CoveredHub({
 
     try {
       let receiptCode = `RWD-${Date.now().toString().slice(-6)}`;
-      let paymentSummary = 'Redeemed 100% with Voya Rewards Points';
+      let paymentSummary = 'Redeemed 100% with Navia Rewards Points';
 
       if (finalPayableUsd > 0) {
         const authRes = await validateAndAuthorizePayment(
@@ -542,7 +561,7 @@ export function CoveredHub({
         paidUsd: Math.max(0.5, Number(prPaidUsd) || 1),
         localPriceLabel: prLocalLabel.trim() || `$${Number(prPaidUsd || 1).toFixed(2)}`,
         verdict: prVerdict,
-        notes: prNotes.trim() || 'Logged live by traveler in VoyaGlobal.',
+        notes: prNotes.trim() || 'Logged live by traveler in NaviaGlobal.',
       });
       setPrItemName('');
       setPrLocalLabel('');
@@ -580,7 +599,7 @@ export function CoveredHub({
               <span>$0.00 Hidden Surcharges</span>
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold text-neutral-950 dark:text-white tracking-tight text-balance">
-              More Ways VoyaGlobal Has You Covered
+              More Ways NaviaGlobal Has You Covered
             </h1>
             <p className="text-sm text-neutral-600 dark:text-neutral-400">
               Border rules and fair airport arrival pricing before takeoff, wildlife and USB-C charging spots on the ground, rewards and fair-trade crafts, and step-by-step recovery if plans go sideways.
@@ -1527,7 +1546,7 @@ export function CoveredHub({
                   <span>Live Fair Prices &amp; Real Traveler Cost Reports</span>
                 </h2>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  What fellow VoyaGlobal travelers actually paid in the last hours in {activeCity.city}
+                  What fellow NaviaGlobal travelers actually paid in the last hours in {activeCity.city}
                 </p>
               </div>
               <button
@@ -1708,10 +1727,14 @@ export function CoveredHub({
               </div>
             </section>
 
-            <section className="lg:col-span-7">
+            <section className="lg:col-span-7 space-y-6">
               <CameraIdentifierPanel
                 selectedCityId={activeCity.id}
                 onLogScannedReceipt={onLogScannedReceipt}
+              />
+              <PriceLensPanel
+                selectedCityId={activeCity.id}
+                onLogPriceToCommunity={onCreatePriceReport}
               />
             </section>
           </div>
@@ -1751,8 +1774,8 @@ export function CoveredHub({
                     openCheckout({
                       kind: 'gift_voucher',
                       id: `gift-${Date.now()}`,
-                      title: 'VoyaGlobal Travel Gift Voucher ($25)',
-                      merchant: 'VoyaGlobal Gift Registry',
+                      title: 'NaviaGlobal Travel Gift Voucher ($25)',
+                      merchant: 'NaviaGlobal Gift Registry',
                       cityId: activeCity.id,
                       city: activeCity.city,
                       country: activeCity.country,
@@ -1805,7 +1828,7 @@ export function CoveredHub({
                 Transparent Partner Price Comparison ({activeCity.city}):
               </span>
               <span className="text-neutral-600 dark:text-neutral-300">
-                OTA Average 18%–24% commission markup vs <strong className="text-emerald-700 dark:text-emerald-400">VoyaGlobal Direct Partner 0% fee</strong> · Cashback + 3-Pay 0% enabled
+                OTA Average 18%–24% commission markup vs <strong className="text-emerald-700 dark:text-emerald-400">NaviaGlobal Direct Partner 0% fee</strong> · Cashback + 3-Pay 0% enabled
               </span>
             </div>
           </section>
@@ -2192,6 +2215,23 @@ export function CoveredHub({
             </section>
           </div>
 
+          {/* Navia Bag Tag QR Relay & Step-by-Step Insurance Claim Helper */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            <VoyaBagTagManager
+              userName={travelerName}
+              homeCountry={activeCity.country}
+              bagTagPassActive={bagTagPassActive}
+              onOpenBagTagPass={onOpenBagTagPass}
+              onSimulateFinderScan={onSimulateFinderScan}
+            />
+            <InsuranceClaimHelper
+              selectedCityId={activeCity.id}
+              travelerName={travelerName}
+              bookings={bookings}
+              transactions={transactions}
+            />
+          </div>
+
           {/* Community Tourism Badge Directory */}
           <section className="rounded-xl border border-neutral-200 dark:border-orange-500/25 bg-white dark:bg-neutral-950 p-5 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -2316,7 +2356,7 @@ export function CoveredHub({
                     </div>
                   )}
                   <div className="flex justify-between">
-                    <span>VoyaGlobal Fee</span>
+                    <span>NaviaGlobal Fee</span>
                     <span className="font-mono text-emerald-700 dark:text-emerald-400">$0.00</span>
                   </div>
                     <div className="flex justify-between font-bold text-sm text-neutral-950 dark:text-white pt-1">

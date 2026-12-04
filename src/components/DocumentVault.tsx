@@ -32,18 +32,31 @@ import type {
 } from '../types';
 import { TripChecklistsPanel } from './TripChecklistsPanel';
 
+import {
+  decryptOfflineVaultSnapshot,
+  encryptOfflineVaultSnapshot,
+} from '../modules/travelVault/vaultCryptoService';
+import { sanitizeTelHref } from '../utils/securityValidation';
+
 export const DOC_VAULT_CACHE_PREFIX = 'vg_doc_vault_v1_';
 
 export function readOfflineDocVault(userId: string): TravelDocumentRecord[] {
   if (typeof window === 'undefined' || !userId) return [];
   try {
-    const raw = localStorage.getItem(`${DOC_VAULT_CACHE_PREFIX}${userId}`);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as TravelDocumentRecord[];
-    return Array.isArray(parsed) ? parsed : [];
+    // Purge legacy plain-text document vault cache if present
+    localStorage.removeItem(`${DOC_VAULT_CACHE_PREFIX}${userId}`);
   } catch {
-    return [];
+    // Ignore storage errors
   }
+  return [];
+}
+
+export async function readEncryptedOfflineDocVault(
+  userId: string
+): Promise<TravelDocumentRecord[]> {
+  readOfflineDocVault(userId);
+  const decrypted = await decryptOfflineVaultSnapshot(userId);
+  return decrypted || [];
 }
 
 export function writeOfflineDocVault(
@@ -52,13 +65,11 @@ export function writeOfflineDocVault(
 ): void {
   if (typeof window === 'undefined' || !userId) return;
   try {
-    localStorage.setItem(
-      `${DOC_VAULT_CACHE_PREFIX}${userId}`,
-      JSON.stringify(docs)
-    );
+    localStorage.removeItem(`${DOC_VAULT_CACHE_PREFIX}${userId}`);
   } catch {
-    // Ignore storage quota errors
+    // Ignore storage errors
   }
+  void encryptOfflineVaultSnapshot(userId, docs);
 }
 
 const DOC_TYPE_META: Record<
@@ -923,7 +934,7 @@ export function DocumentVault({
                   <div className="flex items-center gap-2">
                     {doc.emergencyPhone && (
                       <a
-                        href={`tel:${doc.emergencyPhone.replace(/\s+/g, '')}`}
+                        href={sanitizeTelHref(doc.emergencyPhone)}
                         className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-orange-500/25 text-[11px] font-mono text-orange-600 dark:text-orange-400 hover:bg-orange-50 dark:hover:bg-neutral-900"
                       >
                         <Phone className="w-3 h-3" />
@@ -1038,7 +1049,7 @@ export function DocumentVault({
               <div className="flex items-center justify-between gap-2 pt-1">
                 {inspectDoc.emergencyPhone ? (
                   <a
-                    href={`tel:${inspectDoc.emergencyPhone.replace(/\s+/g, '')}`}
+                    href={sanitizeTelHref(inspectDoc.emergencyPhone)}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-200 dark:border-orange-500/25 text-xs font-mono text-orange-600 dark:text-orange-400"
                   >
                     <Phone className="w-3.5 h-3.5" />

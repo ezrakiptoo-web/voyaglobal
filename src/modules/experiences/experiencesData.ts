@@ -308,7 +308,7 @@ export function build100BucketListForCity(cityName: string): Array<{
     `Visit the central fresh produce market with a local`,
     `Ride public transit across two neighborhoods`,
     `Try a small-batch local coffee or tea house`,
-    `Book a Voya Verified neighborhood walking tour`,
+    `Book a Navia Verified neighborhood walking tour`,
     `Collect a traditional craft or textile workshop stamp`,
     `Learn 5 greeting phrases in the local language`,
     `Explore an independent museum or heritage gallery`,

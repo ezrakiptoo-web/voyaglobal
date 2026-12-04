@@ -95,7 +95,7 @@ export function validateAndAuthorizePayment(
         );
       }
       return {
-        providerLabel: 'VoyaGlobal Wallet',
+        providerLabel: 'NaviaGlobal Wallet',
         maskedAccount: 'Spending Wallet',
         receiptCode: `WLT-${Date.now().toString().slice(-6)}`,
       };
@@ -657,7 +657,7 @@ export function PaymentMethodSelector({
             className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-white dark:bg-neutral-950 text-neutral-950 dark:text-neutral-100"
           />
           <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-            Authorized via VoyaGlobal regional gateway with instant escrow protection.
+            Authorized via NaviaGlobal regional gateway with instant escrow protection.
           </p>
         </div>
       )}

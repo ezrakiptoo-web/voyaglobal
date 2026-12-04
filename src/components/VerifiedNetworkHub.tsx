@@ -226,7 +226,7 @@ export function VerifiedNetworkHub({
             : `Pending Partner Check · ${bizHit.companyName}`,
         detail: `${bizHit.city}, ${bizHit.country} · Phone ${bizHit.contactPhone}. ${
           bizHit.verificationStatus === 'verified'
-            ? 'Vetted under VoyaGlobal partner compliance.'
+            ? 'Vetted under NaviaGlobal partner compliance.'
             : 'Documents submitted and currently in moderation review.'
         }`,
       });

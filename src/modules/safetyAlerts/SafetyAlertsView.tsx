@@ -171,7 +171,7 @@ export function SafetyAlertsView({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <div className="text-[11px] font-bold uppercase tracking-wider text-teal-300">
-              Voya Safety Intelligence · {activeCity.city}, {activeCity.country}
+              Navia Safety Intelligence · {activeCity.city}, {activeCity.country}
             </div>
             <h1 className="font-display text-2xl sm:text-3xl font-bold mt-1">
               Danger Zone Alerts &amp; Safer Routing

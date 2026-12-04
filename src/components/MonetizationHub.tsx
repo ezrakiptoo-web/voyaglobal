@@ -23,7 +23,7 @@ import {
   type PaymentInputState,
 } from './PaymentMethodSelector';
 import { normalizeMpesaPhoneInput } from '../utils/mpesa';
-import { OWNER_PAYPAL_EMAIL, isValidPayPalEmail } from '../utils/paypal';
+import { OWNER_PAYOUT_MERCHANT_LABEL } from '../utils/paypal';
 
 export interface PlanSpec {
   id: SubscriptionTier;
@@ -80,9 +80,10 @@ export const MEMBERSHIP_PLANS: PlanSpec[] = [
     cashbackPct: 2.0,
     vaultYieldBonusLabel: '+$3.00/wk executive yield boost',
     features: [
-      '0% booking service fee + 2.0% instant cashback & Double Voya Points',
+      '0% booking service fee + 2.0% instant cashback & Double Navia Points',
       'Everything in Explorer + Live Disruption Re-planning & early experience access',
       'Priority Booking Protection claim routing & HD video calls',
+      '24/7 Human Concierge Desk (local city specialists during duty hours)',
       'Family Circle up to 10 members, group calls up to 8 people & family check-in map',
     ],
   },
@@ -146,6 +147,16 @@ export const TRAVEL_ADDON_PASSES: TravelAddOnPass[] = [
     badge: 'Traveler Shield',
     icon: 'shield',
     benefits: ['Up to $100,000 emergency medical', 'Flight delay & cancellation payout', '24/7 Rescue SOS coordination'],
+  },
+  {
+    id: 'addon-bag-tag',
+    title: 'Navia Smart Bag Tag Pass (Lifetime QR Relay)',
+    subtitle: 'Printable QR luggage tags letting finders message you securely without seeing your phone number',
+    priceUsd: 6,
+    commissionRate: 0.35,
+    badge: 'Luggage Guard Extra',
+    icon: 'shield',
+    benefits: ['Unlimited printable QR bag tag PDFs', 'Zero-phone-number finder relay', 'Instant scan alerts in NaviaGlobal'],
   },
 ];
 
@@ -216,7 +227,7 @@ export function MonetizationHub({
   userName,
   defaultMpesaPhone,
   ownerMpesaPhone = '',
-  ownerPaypalEmail = OWNER_PAYPAL_EMAIL,
+  ownerPaypalEmail = '',
   upgradePayoutChannel = 'mpesa',
   rewardsPoints = 0,
   referralCode = 'VG-EXPLORE',
@@ -233,30 +244,16 @@ export function MonetizationHub({
   onOpenAdminRevenue,
   onOpenHotels,
 }: MonetizationHubProps) {
-  const activePaypalTarget =
-    ownerPaypalEmail && isValidPayPalEmail(ownerPaypalEmail)
-      ? ownerPaypalEmail
-      : OWNER_PAYPAL_EMAIL;
-  const normalizedOwnerMpesa = normalizeMpesaPhoneInput(ownerMpesaPhone);
-  const activeMpesaDisplay =
-    normalizedOwnerMpesa.valid && !normalizedOwnerMpesa.isSampleDefault
-      ? normalizedOwnerMpesa.displayPhone
-      : '';
-  const activeMpesaLocal = activeMpesaDisplay.startsWith('+254')
-    ? `0${activeMpesaDisplay.slice(4)}`
-    : activeMpesaDisplay;
+  void ownerMpesaPhone;
+  void ownerPaypalEmail;
   const activeRecipientLabel =
     upgradePayoutChannel === 'paypal'
-      ? `PayPal · ${activePaypalTarget}`
-      : activeMpesaLocal
-        ? `M-Pesa Daraja · ${activeMpesaLocal} (${activeMpesaDisplay})`
-        : 'Owner M-Pesa Daraja (Verified)';
+      ? `PayPal · ${OWNER_PAYOUT_MERCHANT_LABEL}`
+      : 'Owner M-Pesa Daraja (Verified)';
   const activeRecipientShort =
     upgradePayoutChannel === 'paypal'
-      ? `PayPal ${activePaypalTarget}`
-      : activeMpesaLocal
-        ? `M-Pesa Daraja ${activeMpesaLocal}`
-        : 'Owner M-Pesa Daraja';
+      ? `PayPal ${OWNER_PAYOUT_MERCHANT_LABEL}`
+      : 'Owner M-Pesa Daraja';
   const fallbackExternalMethod: PaymentMethodType =
     upgradePayoutChannel === 'paypal' ? 'paypal' : 'mpesa';
 
@@ -271,7 +268,7 @@ export function MonetizationHub({
   const [paymentState, setPaymentState] = useState<PaymentInputState>(() =>
     createDefaultPaymentState({
       defaultMethod: fallbackExternalMethod,
-      paypalEmail: userEmail || activePaypalTarget,
+      paypalEmail: userEmail || '',
       mpesaPhone: defaultMpesaPhone,
       cardHolder: userName,
     })
@@ -315,7 +312,7 @@ export function MonetizationHub({
     setPaymentState(
       createDefaultPaymentState({
         defaultMethod: walletBalanceUsd >= amountUsd ? 'wallet' : fallbackExternalMethod,
-        paypalEmail: userEmail || activePaypalTarget,
+        paypalEmail: userEmail || '',
         mpesaPhone: defaultMpesaPhone,
         cardHolder: userName,
       })
@@ -329,7 +326,7 @@ export function MonetizationHub({
     setPaymentState(
       createDefaultPaymentState({
         defaultMethod: walletBalanceUsd >= pass.priceUsd ? 'wallet' : fallbackExternalMethod,
-        paypalEmail: userEmail || activePaypalTarget,
+        paypalEmail: userEmail || '',
         mpesaPhone: defaultMpesaPhone,
         cardHolder: userName,
       })
@@ -343,7 +340,7 @@ export function MonetizationHub({
     setPaymentState(
       createDefaultPaymentState({
         defaultMethod: walletBalanceUsd >= 5 ? 'wallet' : fallbackExternalMethod,
-        paypalEmail: userEmail || activePaypalTarget,
+        paypalEmail: userEmail || '',
         mpesaPhone: defaultMpesaPhone,
         cardHolder: userName,
       })
@@ -358,7 +355,7 @@ export function MonetizationHub({
     const useWallet = walletBalanceUsd >= amountUsd;
     const autoState = createDefaultPaymentState({
       defaultMethod: useWallet ? 'wallet' : fallbackExternalMethod,
-      paypalEmail: userEmail || activePaypalTarget,
+      paypalEmail: userEmail || '',
       mpesaPhone: linkedMpesa.displayPhone || defaultMpesaPhone,
       cardHolder: userName,
     });
@@ -509,7 +506,7 @@ export function MonetizationHub({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="text-xs font-medium text-orange-600 dark:text-orange-400">
-              VoyaGlobal Membership, Zero-Fee Perks &amp; Travel Passes
+              NaviaGlobal Membership, Zero-Fee Perks &amp; Travel Passes
             </div>
             <h2 className="font-display text-2xl font-bold text-neutral-950 dark:text-white">
               Plans &amp; Platform Monetization
@@ -727,7 +724,7 @@ export function MonetizationHub({
                         {walletBalanceUsd >= price
                           ? `Auto-Upgrade Now (Wallet $${price} -> ${activeRecipientShort})`
                           : upgradePayoutChannel === 'paypal'
-                            ? `Auto-Upgrade via PayPal ($${price} -> ${activePaypalTarget})`
+                            ? `Auto-Upgrade via PayPal ($${price} -> ${OWNER_PAYOUT_MERCHANT_LABEL})`
                             : `Auto-Upgrade via M-Pesa ${linkedMpesa.displayPhone} ($${price})`}
                       </button>
                     )}
@@ -916,7 +913,7 @@ export function MonetizationHub({
                     setPaymentState(
                       createDefaultPaymentState({
                         defaultMethod: walletBalanceUsd >= tp.priceUsd ? 'wallet' : fallbackExternalMethod,
-                        paypalEmail: userEmail || activePaypalTarget,
+                        paypalEmail: userEmail || '',
                         mpesaPhone: defaultMpesaPhone,
                         cardHolder: userName,
                       })
@@ -1026,12 +1023,12 @@ export function MonetizationHub({
             </div>
             <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-white dark:bg-neutral-950 border border-neutral-200 dark:border-neutral-800">
               <span className="font-mono text-[11px] truncate">
-                https://voyaglobal.app/?aff={referralCode}
+                https://naviaglobal.app/?aff={referralCode}
               </span>
               <button
                 type="button"
                 onClick={() => {
-                  void navigator.clipboard.writeText(`https://voyaglobal.app/?aff=${referralCode}`);
+                  void navigator.clipboard.writeText(`https://naviaglobal.app/?aff=${referralCode}`);
                   setAffCopied(true);
                   window.setTimeout(() => setAffCopied(false), 1800);
                 }}

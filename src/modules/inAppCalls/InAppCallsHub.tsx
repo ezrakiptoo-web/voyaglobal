@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { generateSecureId, generateSecureToken } from '../../utils/securityValidation';
 import {
   Ban,
   Camera,
@@ -402,7 +403,7 @@ export function InAppCallsHub({
   const appendTranscript = useCallback(
     (speaker: 'user' | 'counterpart' | 'system', speakerName: string, text: string) => {
       const line: CallTranscriptLine = {
-        id: `tr-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        id: generateSecureId('tr'),
         speaker,
         speakerName,
         text,
@@ -460,7 +461,7 @@ export function InAppCallsHub({
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            counterpartName: current.participants[0] || 'VoyaGlobal Desk',
+            counterpartName: current.participants[0] || 'NaviaGlobal Desk',
             counterpartRole: current.roleHint,
             city: current.city,
             language: languageName,
@@ -479,7 +480,7 @@ export function InAppCallsHub({
           data.reply?.trim() ||
           `Confirmed by ${current.participants[0]}. We are tracking your itinerary in ${current.city}.`;
         if (activeCallRef.current?.callId === current.callId) {
-          const speakerLabel = current.participants[0] || 'VoyaGlobal Desk';
+          const speakerLabel = current.participants[0] || 'NaviaGlobal Desk';
           appendTranscript('counterpart', speakerLabel, reply);
           speakCounterpartLine(reply, current.ttsEnabled && current.speakerOn);
         }
@@ -706,7 +707,7 @@ export function InAppCallsHub({
       }
 
       if (isRoomCall && resolvedRoomCode) {
-        const peerId = `${userId.slice(0, 12)}_${Math.random().toString(36).slice(2, 8)}`;
+        const peerId = `${userId.slice(0, 12)}_${generateSecureToken(6)}`;
         const client = new CallRoomClient({
           roomCode: resolvedRoomCode,
           peerId,
@@ -732,7 +733,7 @@ export function InAppCallsHub({
       appendTranscript(
         'system',
         'Dialing',
-        `Ringing ${cleanParticipants.join(', ')} (${callCity}) over encrypted Voya VoIP...`
+        `Ringing ${cleanParticipants.join(', ')} (${callCity}) over encrypted Navia VoIP...`
       );
 
       window.setTimeout(() => {
@@ -742,7 +743,7 @@ export function InAppCallsHub({
           prev && prev.callId === callId ? { ...prev, status: 'connected' } : prev
         );
 
-        const targetName = cleanParticipants[0] || 'VoyaGlobal Desk';
+        const targetName = cleanParticipants[0] || 'NaviaGlobal Desk';
         const greeting =
           roleHint === 'mobility_driver'
             ? `Hi ${userName}, this is ${targetName} in ${callCity}. I have your pickup pin ready — where should I meet you?`
@@ -752,7 +753,7 @@ export function InAppCallsHub({
                 ? `Hello ${userName}, ${targetName} flight desk here in ${callCity}. How can I assist with your terminal or transfer?`
                 : roleHint === 'family'
                   ? `Hey ${userName}! Good to hear you from ${callCity}. Everything looks good on our end — how is the trip going?`
-                  : `Hello ${userName}, VoyaGlobal Concierge in ${callCity}. You are live on audio — how can I help with your trip right now?`;
+                  : `Hello ${userName}, NaviaGlobal Concierge in ${callCity}. You are live on audio — how can I help with your trip right now?`;
 
         appendTranscript('counterpart', targetName, greeting);
         speakCounterpartLine(greeting, true);
@@ -787,14 +788,14 @@ export function InAppCallsHub({
         }),
       });
       const data = (await res.json()) as { roomCode?: string };
-      const code = data.roomCode || `VOYA-${Math.floor(1000 + Math.random() * 8999)}`;
+      const code = data.roomCode || `NAVIA-${generateSecureToken(4, '0123456789')}`;
       await startCall([`Live Room ${code}`], mode, {
         roomCode: code,
         city: activeCity.city,
         roleHint: 'family',
       });
     } catch {
-      const fallbackCode = `VOYA-${Math.floor(1000 + Math.random() * 8999)}`;
+      const fallbackCode = `NAVIA-${generateSecureToken(4, '0123456789')}`;
       await startCall([`Live Room ${fallbackCode}`], mode, {
         roomCode: fallbackCode,
         city: activeCity.city,
@@ -1040,9 +1041,9 @@ export function InAppCallsHub({
               <Radio className="w-4 h-4" />
               <span>WebRTC Audio &amp; Video Calling Center · {activeCity.city}</span>
             </div>
-            <h1 className="font-display text-2xl font-bold">Voya In-App Calling Center</h1>
+            <h1 className="font-display text-2xl font-bold">Navia In-App Calling Center</h1>
             <p className="text-xs text-slate-300 max-w-2xl">
-              Place live browser-to-browser WebRTC video calls via room links, or talk directly with confirmed drivers, hosts, airport desks, and VoyaGlobal Concierge with live voice and captions.
+              Place live browser-to-browser WebRTC video calls via room links, or talk directly with confirmed drivers, hosts, airport desks, and NaviaGlobal Concierge with live voice and captions.
             </p>
           </div>
 
@@ -1100,7 +1101,7 @@ export function InAppCallsHub({
               type="text"
               value={roomCodeInput}
               onChange={(e) => setRoomCodeInput(e.target.value.toUpperCase())}
-              placeholder="Room code (e.g. VOYA-4A92)"
+              placeholder="Room code (e.g. NAVIA-4A92)"
               className="flex-1 sm:w-48 px-3 py-1.5 rounded-lg bg-slate-950/70 border border-white/20 text-white placeholder:text-slate-400 text-xs uppercase"
             />
             <button
@@ -1531,7 +1532,7 @@ export function InAppCallsHub({
               <button
                 type="button"
                 onClick={() =>
-                  void startCall([`VoyaGlobal 24/7 Concierge (${activeCity.city})`], 'audio', {
+                  void startCall([`NaviaGlobal 24/7 Concierge (${activeCity.city})`], 'audio', {
                     roleHint: 'support',
                     city: activeCity.city,
                   })
@@ -1865,7 +1866,7 @@ export function InAppCallsHub({
                 onChange={(e) => setPrivacySetting(e.target.value as CallPrivacyLevel)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#061021]"
               >
-                <option value="everyone">Everyone on Voya Global</option>
+                <option value="everyone">Everyone on Navia Global</option>
                 <option value="contacts">Saved Contacts &amp; Active Bookings Only</option>
                 <option value="family">Family Circle Only</option>
                 <option value="nobody">Nobody (Do Not Disturb)</option>
@@ -1951,7 +1952,7 @@ export function InAppCallsHub({
             </div>
             <div>
               <div className="text-xs text-teal-300 font-semibold">
-                Incoming Voya {incomingCall.mode === 'video' ? 'Video' : 'Voice'} Call (Zero Airtime)
+                Incoming Navia {incomingCall.mode === 'video' ? 'Video' : 'Voice'} Call (Zero Airtime)
               </div>
               <div className="font-display text-xl font-bold mt-1">{incomingCall.callerName}</div>
               <div className="text-xs text-slate-300 mt-0.5">{incomingCall.city}</div>

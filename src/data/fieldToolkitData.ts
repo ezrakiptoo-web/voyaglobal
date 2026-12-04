@@ -10,7 +10,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_nbo_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'nairobi',
     city: 'Nairobi',
     venueName: 'Java House Westgate Lounge',
@@ -31,7 +31,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_nbo_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'nairobi',
     city: 'Nairobi',
     venueName: 'Nairobi Garage Kilimani Co-Work',
@@ -52,7 +52,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_nbo_3',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'nairobi',
     city: 'Nairobi',
     venueName: 'JKIA Terminal 1A Gate Wi-Fi',
@@ -74,7 +74,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_ldn_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'london',
     city: 'London',
     venueName: 'British Library St Pancras Reading Hall',
@@ -95,7 +95,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_ldn_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'london',
     city: 'London',
     venueName: 'Monmouth Coffee Borough Pavilion',
@@ -117,7 +117,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_tyo_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'tokyo',
     city: 'Tokyo',
     venueName: 'Tsutaya Books Lounge Shibuya',
@@ -138,7 +138,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_tyo_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'tokyo',
     city: 'Tokyo',
     venueName: 'Tokyo Station Marunouchi Wi-Fi',
@@ -160,7 +160,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_par_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'paris',
     city: 'Paris',
     venueName: 'Bibliotheque Mitterrand Atrium',
@@ -181,7 +181,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_par_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'paris',
     city: 'Paris',
     venueName: 'Le Marais Roasters',
@@ -203,7 +203,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_dxb_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'dubai',
     city: 'Dubai',
     venueName: 'Dubai Mall Fountain Promenade',
@@ -224,7 +224,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_dxb_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'dubai',
     city: 'Dubai',
     venueName: 'DIFC Gate Village Atrium Lounge',
@@ -246,7 +246,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_nyc_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'newyork',
     city: 'New York',
     venueName: 'Bryant Park Reading Room & Lawn',
@@ -267,7 +267,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_nyc_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'newyork',
     city: 'New York',
     venueName: 'LinkNYC 5G Street Kiosk · SoHo',
@@ -289,7 +289,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_cpt_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'capetown',
     city: 'Cape Town',
     venueName: 'V&A Waterfront Watershed Commons',
@@ -310,7 +310,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_cpt_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'capetown',
     city: 'Cape Town',
     venueName: 'Truth Coffee HQ Buitenkant',
@@ -332,7 +332,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_dps_1',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'bali',
     city: 'Bali',
     venueName: 'Outpost Ubud Co-Work Hub',
@@ -353,7 +353,7 @@ export const CURATED_WIFI_HOTSPOTS: WifiHotspotRecord[] = [
   {
     id: 'wifi_dps_2',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Field Check',
+    authorName: 'NaviaGlobal Field Check',
     cityId: 'bali',
     city: 'Bali',
     venueName: 'Crate Cafe Canggu',
@@ -885,7 +885,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_nbo_walk',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Local Hosts',
+    authorName: 'NaviaGlobal Local Hosts',
     cityId: 'nairobi',
     city: 'Nairobi',
     country: 'Kenya',
@@ -907,7 +907,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_nbo_solo',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Solo Circle',
+    authorName: 'NaviaGlobal Solo Circle',
     cityId: 'nairobi',
     city: 'Nairobi',
     country: 'Kenya',
@@ -929,7 +929,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_ldn_walk',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Local Hosts',
+    authorName: 'NaviaGlobal Local Hosts',
     cityId: 'london',
     city: 'London',
     country: 'United Kingdom',
@@ -951,7 +951,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_tyo_fest',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal City Pulse',
+    authorName: 'NaviaGlobal City Pulse',
     cityId: 'tokyo',
     city: 'Tokyo',
     country: 'Japan',
@@ -973,7 +973,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_par_solo',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Solo Circle',
+    authorName: 'NaviaGlobal Solo Circle',
     cityId: 'paris',
     city: 'Paris',
     country: 'France',
@@ -995,7 +995,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_dxb_cultural',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Cultural Hosts',
+    authorName: 'NaviaGlobal Cultural Hosts',
     cityId: 'dubai',
     city: 'Dubai',
     country: 'United Arab Emirates',
@@ -1017,7 +1017,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_nyc_walk',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Local Hosts',
+    authorName: 'NaviaGlobal Local Hosts',
     cityId: 'newyork',
     city: 'New York',
     country: 'United States',
@@ -1039,7 +1039,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_cpt_solo',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Solo Circle',
+    authorName: 'NaviaGlobal Solo Circle',
     cityId: 'capetown',
     city: 'Cape Town',
     country: 'South Africa',
@@ -1061,7 +1061,7 @@ export const CURATED_LOCAL_EVENTS: LocalEventRecord[] = [
   {
     id: 'evt_dps_fest',
     authorUid: 'system_verified',
-    authorName: 'VoyaGlobal Cultural Hosts',
+    authorName: 'NaviaGlobal Cultural Hosts',
     cityId: 'bali',
     city: 'Bali',
     country: 'Indonesia',

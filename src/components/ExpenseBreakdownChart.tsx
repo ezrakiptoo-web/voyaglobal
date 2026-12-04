@@ -113,7 +113,7 @@ export function ExpenseBreakdownChart({
       if (b.category === 'stay') key = 'lodging';
       else if (b.category === 'taxi' || b.category === 'car_hire') key = 'transport';
       else if (b.category === 'flight' || b.category === 'helicopter') key = 'aviation';
-      else if (b.category === 'travel_pass') key = 'activities';
+      else if (b.category === 'travel_pass' || b.category === 'photographer') key = 'activities';
 
       acc[key].bookingsUsd += b.amountUsd;
       acc[key].count += 1;

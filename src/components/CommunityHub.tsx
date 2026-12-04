@@ -460,7 +460,7 @@ export function CommunityHub({
     try {
       await onReportPost({ post: reportingPost, reason: reportReason });
       setReportingPost(null);
-      setModerationToast('Report sent to VoyaGlobal Admin moderation queue.');
+      setModerationToast('Report sent to NaviaGlobal Admin moderation queue.');
     } catch (err) {
       setModerationToast(
         err instanceof Error ? err.message : 'Unable to submit report right now.'
@@ -540,7 +540,7 @@ export function CommunityHub({
             </h1>
           </div>
           <p className="text-xs text-neutral-600 dark:text-neutral-400 max-w-2xl">
-            Connect with fellow VoyaGlobal explorers, share city tips, organize group meetups, split airport rides, and chat live in destination rooms.
+            Connect with fellow NaviaGlobal explorers, share city tips, organize group meetups, split airport rides, and chat live in destination rooms.
           </p>
         </div>
 
@@ -616,7 +616,7 @@ export function CommunityHub({
         <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-transparent" />
         <div className="absolute inset-y-0 left-0 p-5 sm:p-7 flex flex-col justify-end max-w-xl text-white">
           <p className="text-xs font-medium text-orange-400">
-            Travel Together · VoyaGlobal Community
+            Travel Together · NaviaGlobal Community
           </p>
           <p className="font-display text-lg sm:text-xl font-bold mt-1 [text-wrap:balance]">
             Meet fellow explorers on the road, plan coastal walks, and share memorable journeys.

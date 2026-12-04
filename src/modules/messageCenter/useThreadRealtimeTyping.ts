@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActiveTypingPeer } from './TypingIndicator';
+import { generateSecureId } from '../../utils/securityValidation';
 
 interface UseThreadRealtimeTypingParams {
   threadId: string | null;
@@ -17,9 +18,7 @@ export function useThreadRealtimeTyping({
   const [activeTypers, setActiveTypers] = useState<ActiveTypingPeer[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
 
-  const sessionIdRef = useRef<string>(
-    `sess-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`
-  );
+  const sessionIdRef = useRef<string>(generateSecureId('sess'));
   const wsRef = useRef<WebSocket | null>(null);
   const idleTimerRef = useRef<number | null>(null);
   const lastEmitAtRef = useRef<number>(0);

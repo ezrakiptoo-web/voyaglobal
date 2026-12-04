@@ -54,6 +54,7 @@ interface VideoFeedClip {
   durationSec: number;
   videoUrl?: string;
   videoMimeType?: string;
+  autoPlayMuted?: boolean;
   likes: number;
   comments: Array<{ id: string; author: string; text: string; timeLabel: string }>;
   ctaLabel?: string;
@@ -202,26 +203,37 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
   }, []);
 
   const combinedFeed = useMemo<VideoFeedClip[]>(() => {
-    const adClips: VideoFeedClip[] = sponsoredAds.map((ad) => ({
-      id: `ad-clip-${ad.id}`,
-      isSponsoredAd: true,
-      adId: ad.id,
-      creatorName: ad.partnerName,
-      creatorHandle: 'Sponsored · Video Panel Ad',
-      city: ad.city,
-      country: ad.country,
-      category: ad.category,
-      title: ad.title,
-      caption: ad.caption,
-      posterPreset: ad.videoPosterPreset || 'safari',
-      durationSec: ad.videoClipDurationSec || 20,
-      videoUrl: ad.videoUrl,
-      videoMimeType: ad.videoMimeType,
-      likes: ad.impressions,
-      comments: [],
-      ctaLabel: ad.ctaLabel,
-      offerPriceUsd: ad.offerPriceUsd,
-    }));
+    const nowMs = Date.now();
+    const adClips: VideoFeedClip[] = sponsoredAds
+      .filter((ad) => {
+        if (ad.status !== 'active') return false;
+        const startMs = typeof ad.scheduledStartAtMs === 'number' ? ad.scheduledStartAtMs : ad.createdAtMs;
+        const endMs = typeof ad.scheduledEndAtMs === 'number' ? ad.scheduledEndAtMs : ad.expiresAtMs;
+        if (typeof startMs === 'number' && nowMs < startMs) return false;
+        if (typeof endMs === 'number' && nowMs > endMs) return false;
+        return true;
+      })
+      .map((ad) => ({
+        id: `ad-clip-${ad.id}`,
+        isSponsoredAd: true,
+        adId: ad.id,
+        creatorName: ad.partnerName,
+        creatorHandle: 'Sponsored · Video Panel Ad',
+        city: ad.city,
+        country: ad.country,
+        category: ad.category,
+        title: ad.title,
+        caption: ad.caption,
+        posterPreset: ad.videoPosterPreset || 'safari',
+        durationSec: ad.videoClipDurationSec || 20,
+        videoUrl: ad.videoUrl,
+        videoMimeType: ad.videoMimeType,
+        autoPlayMuted: ad.autoPlayMuted !== false,
+        likes: ad.impressions,
+        comments: [],
+        ctaLabel: ad.ctaLabel,
+        offerPriceUsd: ad.offerPriceUsd,
+      }));
 
     // Interleave organic travel videos + sponsored ads cleanly
     const merged: VideoFeedClip[] = [];
@@ -255,6 +267,12 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
 
   useEffect(() => {
     if (currentClip?.isSponsoredAd && currentClip.adId) {
+      if (currentClip.autoPlayMuted !== false) {
+        setMuted(true);
+        setPlaying(true);
+      } else {
+        setPlaying(false);
+      }
       void fetch(`/api/video-ads/${encodeURIComponent(currentClip.adId)}/interact`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -399,7 +417,7 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          partnerName: userName || 'Voya Partner',
+          partnerName: userName || 'Navia Partner',
           title: adTitle,
           caption: adCaption,
           city: adCity,
@@ -453,7 +471,7 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
           </div>
           <h2 className="font-display text-2xl font-bold text-[#0B1D3A] dark:text-white mt-0.5 flex items-center gap-2">
             <Film className="w-6 h-6 text-[#0D9488]" />
-            <span>Voya Video Panel</span>
+            <span>Navia Video Panel</span>
           </h2>
         </div>
 
@@ -542,7 +560,7 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
                   ref={videoRef}
                   key={currentClip.videoUrl}
                   src={currentClip.videoUrl}
-                  autoPlay={playing}
+                  autoPlay={currentClip.isSponsoredAd ? currentClip.autoPlayMuted !== false : playing}
                   muted={muted}
                   loop
                   playsInline
@@ -824,7 +842,7 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
             <div className="flex items-center justify-between">
               <div>
                 <div className="text-[11px] font-semibold text-[#EA580C]">
-                  Voya Video Panel Paid Advertising
+                  Navia Video Panel Paid Advertising
                 </div>
                 <h3 className="font-display text-lg font-bold text-[#0B1D3A] dark:text-white">
                   Sponsor a Destination Video Slot
@@ -1018,7 +1036,7 @@ export const VideoPanelHub: React.FC<VideoPanelHubProps> = ({
                       { id: 'mpesa', label: 'M-Pesa' },
                       { id: 'card', label: 'Credit/Debit Card' },
                       { id: 'paypal', label: 'PayPal' },
-                      { id: 'wallet', label: 'Voya Wallet' },
+                      { id: 'wallet', label: 'Navia Wallet' },
                     ] as const
                   ).map((gw) => (
                     <button

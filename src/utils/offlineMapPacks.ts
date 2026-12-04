@@ -1,3 +1,4 @@
+import { generateSecureId } from './securityValidation';
 import {
   AIRPORT_HUBS,
   AVIATION_LISTINGS,
@@ -374,7 +375,7 @@ export function saveOfflineRoute(
   const record: OfflineSavedRoute = {
     ...route,
     path: sampledPath,
-    id: `rt_${now}_${Math.random().toString(36).slice(2, 7)}`,
+    id: generateSecureId('rt'),
     savedAtMs: now,
     expiresAtMs: now + THIRTY_DAYS_MS,
   };

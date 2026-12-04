@@ -4,6 +4,7 @@ import {
   Bell,
   BellRing,
   Building2,
+  Camera,
   Car,
   Check,
   CheckCircle2,
@@ -99,6 +100,8 @@ import {
 } from './PriceDropHistoryChart';
 import { VoyaVerifiedBadge } from './VoyaVerifiedBadge';
 import GlobalExplorerPanel from './GlobalExplorerPanel';
+import { PHOTOGRAPHERS_CATALOG } from '../data/photographersData';
+import { PhotographerBookingPanel } from './PhotographerBookingPanel';
 
 interface ExploreMarketplaceProps {
   selectedCityId: string;
@@ -133,7 +136,7 @@ interface ExploreMarketplaceProps {
   } | null;
   mapBookTarget?: {
     title: string;
-    section?: 'stays' | 'hotels' | 'mobility' | 'aviation';
+    section?: 'stays' | 'hotels' | 'mobility' | 'aviation' | 'photographers';
     nonce: number;
   } | null;
   onSavePriceAlert?: (payload: {
@@ -162,6 +165,7 @@ interface ExploreMarketplaceProps {
       { priceUsd: number; originalPriceUsd?: number; flashDropActive?: boolean }
     >
   ) => Promise<void>;
+  initialSection?: MarketplaceSection;
   onConfirmBooking: (payload: {
     category: BookingCategory;
     itemTitle: string;
@@ -184,11 +188,12 @@ interface ExploreMarketplaceProps {
   }) => Promise<void>;
 }
 
-type MarketplaceSection =
+export type MarketplaceSection =
   | 'stays'
   | 'hotels'
   | 'flights'
   | 'tours'
+  | 'photographers'
   | 'mobility'
   | 'aviation';
 
@@ -290,7 +295,7 @@ function synthesizeAllianceRoute(origin: AirportHub, dest: AirportHub): FlightRo
   return {
     id: `fl-exp-${origin.iata.toLowerCase()}-${dest.iata.toLowerCase()}`,
     flightNumber: `VG-${120 + ((origin.iata.charCodeAt(0) + dest.iata.charCodeAt(1)) % 780)}`,
-    airline: 'VoyaGlobal Sky Alliance',
+    airline: 'NaviaGlobal Sky Alliance',
     aircraft: km > 4500 ? 'Boeing 787-9 Dreamliner' : 'Airbus A321neo XLR',
     originCityId: origin.cityId,
     originIata: origin.iata,
@@ -365,7 +370,7 @@ function buildMarketplaceTours(): MarketplaceTourItem[] {
       country: city.country,
       category: isWildlife ? 'Wildlife & Safari' : 'Guided Walking',
       title: `${stop.title} Guided Pass`,
-      operatorName: `VoyaGlobal Heritage Walks · ${stop.eraTag}`,
+      operatorName: `NaviaGlobal Heritage Walks · ${stop.eraTag}`,
       neighborhood: stop.neighborhood,
       durationLabel: '2.5 hrs · Small Group + Audio',
       priceUsd: isWildlife ? 65 : 34,
@@ -434,6 +439,7 @@ export function ExploreMarketplace({
   livePriceReports = [],
   focusAlertSignal = null,
   mapBookTarget = null,
+  initialSection,
   onSavePriceAlert,
   onUpdatePriceAlert,
   onDeletePriceAlert,
@@ -441,10 +447,16 @@ export function ExploreMarketplace({
   onConfirmBooking,
 }: ExploreMarketplaceProps) {
   const t = getT(language);
-  const [section, setSection] = useState<MarketplaceSection>('hotels');
+  const [section, setSection] = useState<MarketplaceSection>(initialSection || 'hotels');
 
   // Global search & cross-marketplace controls
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    if (initialSection) {
+      setSection(initialSection);
+    }
+  }, [initialSection]);
 
   useEffect(() => {
     if (mapBookTarget?.title) {
@@ -1632,6 +1644,7 @@ export function ExploreMarketplace({
               { id: 'hotels', label: `Hotels (${filteredHotels.length})`, icon: Hotel },
               { id: 'flights', label: `Aeroplanes & Flights (${filteredFlights.length})`, icon: Plane },
               { id: 'tours', label: `Tours (${filteredTours.length})`, icon: Ticket },
+              { id: 'photographers', label: `Photographers (${PHOTOGRAPHERS_CATALOG.length})`, icon: Camera },
               { id: 'stays', label: `${t.staysTab} (${filteredStays.length})`, icon: Building2 },
               { id: 'mobility', label: `${t.mobilityTab} (${filteredMobility.length})`, icon: Car },
               { id: 'aviation', label: `${t.aviationTab} (${filteredAviation.length})`, icon: Sparkles },
@@ -3234,6 +3247,17 @@ export function ExploreMarketplace({
         </div>
       )}
 
+      {/* SECTION: PHOTOGRAPHERS */}
+      {section === 'photographers' && (
+        <PhotographerBookingPanel
+          selectedCityId={selectedCityId}
+          walletBalanceUsd={walletBalanceUsd}
+          defaultEmail={defaultEmail}
+          defaultMpesaPhone={defaultMpesaPhone}
+          onConfirmBooking={onConfirmBooking}
+        />
+      )}
+
       {/* Checkout Modal */}
       {checkout && (
         <div
@@ -3409,7 +3433,7 @@ export function ExploreMarketplace({
                     </div>
                     <p className="text-[11px] text-emerald-700 dark:text-emerald-300 pt-1 inline-flex items-center gap-1">
                       <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-                      <span>Escrow Protected (released after you confirm service) · Money-Back &amp; Auto-Rebook Guarantee on Voya Verified no-shows.</span>
+                      <span>Escrow Protected (released after you confirm service) · Money-Back &amp; Auto-Rebook Guarantee on Navia Verified no-shows.</span>
                     </p>
                   </div>
                 );

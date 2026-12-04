@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { sanitizeHttpUrl } from '../utils/securityValidation';
 import * as d3 from 'd3';
 import {
   AlertTriangle,
@@ -364,7 +365,7 @@ export default function GlobalExplorerPanel({
           viewBox={`0 0 ${mapGeometry.width} ${mapGeometry.height}`}
           className="w-full h-52 sm:h-64 md:h-72 select-none"
           role="img"
-          aria-label="Interactive Voya Global World Destination Map"
+          aria-label="Interactive Navia Global World Destination Map"
         >
           <defs>
             <radialGradient id="oceanGlow" cx="50%" cy="45%" r="65%">
@@ -721,7 +722,7 @@ export default function GlobalExplorerPanel({
                   <div className="font-bold text-sky-950 flex items-center justify-between gap-2">
                     <span>Entry & Visa Guidance ({passportCountry} Passport)</span>
                     <a
-                      href={countryCfg.officialVisaSourceUrl}
+                      href={sanitizeHttpUrl(countryCfg.officialVisaSourceUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-sky-700 hover:underline font-bold"

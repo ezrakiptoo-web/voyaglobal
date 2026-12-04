@@ -1,14 +1,19 @@
 import { useEffect, useState } from 'react';
+import { sanitizeOtpAuthHref } from '../utils/securityValidation';
 import {
   Check,
   CheckCircle2,
   Copy,
   KeyRound,
+  Mail,
+  MessageSquare,
   RefreshCw,
+  Send,
   ShieldCheck,
   Smartphone,
   X,
 } from 'lucide-react';
+import { auth } from '../firebase';
 import {
   buildOtpAuthUri,
   generateBase32Secret,
@@ -25,6 +30,7 @@ interface Security2faModalProps {
   twoFactorEnabled: boolean;
   totpSecret: string;
   mpesaPhone: string;
+  defaultTwoStepChannel?: 'email' | 'sms' | 'totp';
   onClose: () => void;
   onSaveSecurity: (patch: {
     twoFactorEnabled: boolean;
@@ -42,6 +48,7 @@ export function Security2faModal({
   twoFactorEnabled,
   totpSecret,
   mpesaPhone,
+  defaultTwoStepChannel = 'email',
   onClose,
   onSaveSecurity,
   onChallengePassed,
@@ -49,8 +56,15 @@ export function Security2faModal({
   const [draftSecret, setDraftSecret] = useState(
     () => totpSecret || generateBase32Secret()
   );
-  const [phoneInput, setPhoneInput] = useState(mpesaPhone || '+254712345678');
+  const [phoneInput, setPhoneInput] = useState(mpesaPhone || '');
+  const [channel, setChannel] = useState<'email' | 'sms' | 'totp'>(
+    mode === 'challenge' ? defaultTwoStepChannel : 'totp'
+  );
   const [codeInput, setCodeInput] = useState('');
+  const [otpChallengeId, setOtpChallengeId] = useState<string | null>(null);
+  const [otpTargetMasked, setOtpTargetMasked] = useState<string | null>(null);
+  const [otpPreviewCode, setOtpPreviewCode] = useState<string | null>(null);
+  const [otpSending, setOtpSending] = useState(false);
   const [liveCode, setLiveCode] = useState('');
   const [secondsLeft, setSecondsLeft] = useState(getSecondsRemainingInPeriod());
   const [showHelperCode, setShowHelperCode] = useState(false);
@@ -70,10 +84,15 @@ export function Security2faModal({
   useEffect(() => {
     if (!open) {
       setCodeInput('');
+      setOtpChallengeId(null);
+      setOtpTargetMasked(null);
+      setOtpPreviewCode(null);
       setError(null);
       setNotice(null);
       return;
     }
+
+    setChannel(mode === 'challenge' ? defaultTwoStepChannel : 'totp');
 
     let cancelled = false;
     const tick = async () => {
@@ -91,7 +110,7 @@ export function Security2faModal({
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [open, draftSecret]);
+  }, [open, draftSecret, mode, defaultTwoStepChannel]);
 
   if (!open) return null;
 
@@ -110,16 +129,90 @@ export function Security2faModal({
     setNotice('Generated a fresh 2FA secret key.');
   };
 
+  const handleSendOtp = async (targetChannel: 'email' | 'sms') => {
+    setError(null);
+    setNotice(null);
+    setOtpSending(true);
+    try {
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) {
+        throw new Error('Sign in required before requesting a verification code.');
+      }
+      const res = await fetch('/api/owner/security/otp/send', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          channel: targetChannel,
+          customPhone: phoneInput.trim() || undefined,
+          customEmail: email.trim() || undefined,
+        }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        challengeId?: string;
+        targetMasked?: string;
+        deliveredVia?: string;
+        devPreviewCode?: string;
+      };
+      if (!res.ok || !json.challengeId) {
+        throw new Error(json.error || 'Could not dispatch 2-step verification code.');
+      }
+      setOtpChallengeId(json.challengeId);
+      setOtpTargetMasked(json.targetMasked || null);
+      setOtpPreviewCode(json.devPreviewCode || null);
+      setCodeInput('');
+      setNotice(
+        `Sent 6-digit ${targetChannel.toUpperCase()} code to ${json.targetMasked || 'your verified destination'} (${json.deliveredVia || 'server'}).`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to send verification code.');
+    } finally {
+      setOtpSending(false);
+    }
+  };
+
   const handleChallengeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const ok = await verifyTotpCode(totpSecret || draftSecret, codeInput);
-      if (!ok) {
-        setError('Invalid 6-digit verification code. Check your authenticator timer and retry.');
-        return;
+      if (channel === 'email' || channel === 'sms') {
+        if (!otpChallengeId) {
+          setError(`Click "Send ${channel.toUpperCase()} Code" first.`);
+          return;
+        }
+        const token = await auth.currentUser?.getIdToken();
+        if (!token) {
+          throw new Error('Verified sign-in session required.');
+        }
+        const res = await fetch('/api/owner/security/otp/verify', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            challengeId: otpChallengeId,
+            code: codeInput,
+          }),
+        });
+        const json = (await res.json()) as { ok?: boolean; error?: string };
+        if (!res.ok || !json.ok) {
+          setError(json.error || 'Invalid or expired 6-digit verification code.');
+          return;
+        }
+      } else {
+        const ok = await verifyTotpCode(totpSecret || draftSecret, codeInput);
+        if (!ok) {
+          setError('Invalid 6-digit verification code. Check your authenticator timer and retry.');
+          return;
+        }
       }
+
       if (onChallengePassed) {
         await onChallengePassed();
       }
@@ -149,7 +242,7 @@ export function Security2faModal({
       await onSaveSecurity({
         twoFactorEnabled: !twoFactorEnabled,
         totpSecret: draftSecret,
-        mpesaPhone: phoneInput.trim() || '+254712345678',
+        mpesaPhone: phoneInput.trim(),
       });
       onClose();
     } catch (err) {
@@ -167,9 +260,9 @@ export function Security2faModal({
       await onSaveSecurity({
         twoFactorEnabled,
         totpSecret: draftSecret,
-        mpesaPhone: phoneInput.trim() || '+254712345678',
+        mpesaPhone: phoneInput.trim(),
       });
-      setNotice('Updated linked M-Pesa / recovery number.');
+      setNotice('Updated linked M-Pesa / recovery SMS number.');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Could not save phone number.');
     } finally {
@@ -194,13 +287,13 @@ export function Security2faModal({
             <div>
               <h2 className="font-display text-base font-bold text-neutral-950 dark:text-white">
                 {mode === 'challenge'
-                  ? '2FA Security Verification'
+                  ? 'Two-Step Security Verification'
                   : 'Two-Factor Authentication (2FA)'}
               </h2>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                 {mode === 'challenge'
-                  ? 'Verify 6-digit TOTP authenticator code to authorize action'
-                  : 'Protect Savings Vault transfers, ledger views & payouts'}
+                  ? 'Verify via Email, SMS, or Authenticator App to proceed'
+                  : 'Protect wallet transfers, private earnings & settlements'}
               </p>
             </div>
           </div>
@@ -222,6 +315,103 @@ export function Security2faModal({
           {mode === 'challenge' && actionLabel && (
             <div className="p-3 rounded-xl border border-orange-300 dark:border-orange-500/30 bg-orange-50 dark:bg-orange-950/30 text-xs text-orange-950 dark:text-orange-200">
               Pending action: <strong className="font-semibold">{actionLabel}</strong>
+            </div>
+          )}
+
+          {mode === 'challenge' && (
+            <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  setChannel('email');
+                  setError(null);
+                  setCodeInput('');
+                }}
+                className={`py-2 px-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  channel === 'email'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-neutral-700 dark:text-neutral-300'
+                }`}
+              >
+                <Mail className="w-3.5 h-3.5" />
+                <span>Email</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChannel('sms');
+                  setError(null);
+                  setCodeInput('');
+                }}
+                className={`py-2 px-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  channel === 'sms'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-neutral-700 dark:text-neutral-300'
+                }`}
+              >
+                <MessageSquare className="w-3.5 h-3.5" />
+                <span>SMS</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setChannel('totp');
+                  setError(null);
+                  setCodeInput('');
+                }}
+                className={`py-2 px-2 rounded-lg font-semibold inline-flex items-center justify-center gap-1 cursor-pointer ${
+                  channel === 'totp'
+                    ? 'bg-orange-600 text-white'
+                    : 'text-neutral-700 dark:text-neutral-300'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>Authenticator</span>
+              </button>
+            </div>
+          )}
+
+          {mode === 'challenge' && (channel === 'email' || channel === 'sms') && (
+            <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-neutral-50 dark:bg-black space-y-2.5 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-neutral-700 dark:text-neutral-300">
+                  {channel === 'email'
+                    ? `Send a 6-digit verification code to ${email || 'your account email'}`
+                    : 'Send a 6-digit verification code via SMS to your recovery phone'}
+                </div>
+                <button
+                  type="button"
+                  disabled={otpSending}
+                  onClick={() => void handleSendOtp(channel)}
+                  className="px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-500 text-white font-semibold inline-flex items-center gap-1.5 shrink-0 cursor-pointer disabled:opacity-60"
+                >
+                  <Send className="w-3 h-3" />
+                  <span>
+                    {otpSending
+                      ? 'Sending...'
+                      : otpChallengeId
+                        ? 'Resend Code'
+                        : `Send ${channel.toUpperCase()} Code`}
+                  </span>
+                </button>
+              </div>
+              {otpTargetMasked && (
+                <div className="text-[11px] font-mono text-neutral-500">
+                  Active destination: {otpTargetMasked} (expires in 5 min)
+                </div>
+              )}
+              {otpPreviewCode && (
+                <div className="p-2 rounded-lg bg-amber-50 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-500/35 flex items-center justify-between gap-2 text-[11px] text-amber-950 dark:text-amber-200">
+                  <span>Server dispatch code (no live SMS/Email provider configured):</span>
+                  <button
+                    type="button"
+                    onClick={() => setCodeInput(otpPreviewCode)}
+                    className="px-2 py-0.5 rounded bg-orange-600 text-white font-mono font-bold tracking-widest cursor-pointer"
+                  >
+                    {otpPreviewCode}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -287,7 +477,7 @@ export function Security2faModal({
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400 leading-relaxed">
                 Add this Base32 key to Google Authenticator, Authy, or 1Password (Time-based, 6 digits).{' '}
                 <a
-                  href={otpUri}
+                  href={sanitizeOtpAuthHref(otpUri)}
                   className="text-orange-600 dark:text-orange-400 underline font-medium"
                 >
                   Open in Authenticator app
@@ -296,36 +486,43 @@ export function Security2faModal({
             </div>
           )}
 
-          {/* Built-in live code helper for testing or recovery verification */}
-          <div className="p-3 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-neutral-50 dark:bg-black/60 flex items-center justify-between gap-2 text-xs">
-            <button
-              type="button"
-              onClick={() => setShowHelperCode((v) => !v)}
-              className="text-left text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 font-medium cursor-pointer"
-            >
-              {showHelperCode ? 'Hide live TOTP authenticator code' : 'Preview current 6-digit TOTP code'}
-            </button>
-            <div className="flex items-center gap-2 font-mono tabular-nums">
-              {showHelperCode && (
-                <button
-                  type="button"
-                  onClick={() => setCodeInput(liveCode)}
-                  title="Fill code into input"
-                  className="px-2 py-0.5 rounded bg-orange-600 text-white font-bold tracking-widest cursor-pointer"
-                >
-                  {liveCode}
-                </button>
-              )}
-              <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                {secondsLeft}s
-              </span>
+          {(mode === 'manage' || channel === 'totp') && (
+            <div className="p-3 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-neutral-50 dark:bg-black/60 flex items-center justify-between gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setShowHelperCode((v) => !v)}
+                className="text-left text-neutral-700 dark:text-neutral-300 hover:text-orange-600 dark:hover:text-orange-400 font-medium cursor-pointer"
+              >
+                {showHelperCode
+                  ? 'Hide live TOTP authenticator code'
+                  : 'Preview current 6-digit TOTP code'}
+              </button>
+              <div className="flex items-center gap-2 font-mono tabular-nums">
+                {showHelperCode && (
+                  <button
+                    type="button"
+                    onClick={() => setCodeInput(liveCode)}
+                    title="Fill code into input"
+                    className="px-2 py-0.5 rounded bg-orange-600 text-white font-bold tracking-widest cursor-pointer"
+                  >
+                    {liveCode}
+                  </button>
+                )}
+                <span className="text-[11px] text-neutral-500 dark:text-neutral-400">
+                  {secondsLeft}s
+                </span>
+              </div>
             </div>
-          </div>
+          )}
 
           {(mode === 'challenge' || !twoFactorEnabled) && (
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Enter 6-Digit 2FA Code
+                {mode === 'challenge' && channel === 'email'
+                  ? 'Enter 6-Digit Email Code'
+                  : mode === 'challenge' && channel === 'sms'
+                    ? 'Enter 6-Digit SMS Code'
+                    : 'Enter 6-Digit 2FA Code'}
               </label>
               <input
                 type="text"
@@ -343,7 +540,7 @@ export function Security2faModal({
           {mode === 'manage' && (
             <div>
               <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                Linked M-Pesa / Recovery Phone
+                Linked M-Pesa / Recovery SMS Phone
               </label>
               <div className="flex items-center gap-2">
                 <div className="relative flex-1">
@@ -352,7 +549,7 @@ export function Security2faModal({
                     type="tel"
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
-                    placeholder="+254712345678"
+                    placeholder="+254..."
                     className="w-full pl-9 pr-3 py-2 text-xs font-mono rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100"
                   />
                 </div>

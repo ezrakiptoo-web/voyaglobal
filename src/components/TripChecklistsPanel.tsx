@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { generateSecureId } from '../utils/securityValidation';
 import {
   AlertTriangle,
   Briefcase,
@@ -140,7 +141,7 @@ function renderCategoryIcon(category: ChecklistCategory) {
 }
 
 function makeItemId(): string {
-  return `ci_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  return generateSecureId('ci');
 }
 
 const TRIP_PURPOSES = [

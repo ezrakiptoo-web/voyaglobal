@@ -52,7 +52,7 @@ export interface FamilyGroupState {
 }
 
 export const FAMILY_CONTRIBUTION_RULES_PLAIN = [
-  '1. Your personal Voya Wallet is completely separate and is never touched without your action.',
+  '1. Your personal Navia Wallet is completely separate and is never touched without your action.',
   '2. Deposits into the Shared Family Wallet are voluntary; every adult can view all deposits and approvals.',
   '3. Only one Family Head oversees pooled funds, sets daily member spend limits, and approves child/over-limit bookings with PIN or biometric check.',
   '4. Large external withdrawals trigger a mandatory cooling-off review notice to all adult members.',
@@ -67,9 +67,9 @@ export function buildInitialFamilyState(
   const now = Date.now();
   return {
     groupId: `fam-${currentUserUid.slice(0, 8)}`,
-    groupName: `${currentUserName.split(' ')[0] || 'Voya'} Family Circle`,
-    inviteCode: 'VOYA-FAM-2027',
-    inviteLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://voyaglobal.app'}/?familyInvite=VOYA-FAM-2027`,
+    groupName: `${currentUserName.split(' ')[0] || 'Navia'} Family Circle`,
+    inviteCode: 'NAVIA-FAM-2027',
+    inviteLink: `${typeof window !== 'undefined' ? window.location.origin : 'https://naviaglobal.app'}/?familyInvite=NAVIA-FAM-2027`,
     acceptedWalletRules: false,
     roundUpBookings: true,
     goalTitle: 'Family Safari & Coast Retreat 2027',

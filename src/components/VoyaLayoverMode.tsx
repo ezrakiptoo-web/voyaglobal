@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { sanitizeHttpUrl } from '../utils/securityValidation';
 import {
   AlertTriangle,
   Bell,
@@ -159,7 +160,7 @@ export default function VoyaLayoverMode({
         title: `Express Transfer into ${hub?.city} (~${transitOneWayMins}m)`,
         location: `${hub?.city} Center`,
         kind: 'transit',
-        notes: 'Use Voya Verified fixed-fare airport taxi or express rail link.',
+        notes: 'Use Navia Verified fixed-fare airport taxi or express rail link.',
         bookablePartnerTitle: `${hub?.iata} Fixed-Rate Roundtrip Express Transfer`,
         estimatedCostUsd: dest?.typicalPricesUsd.airportTransfer || 38,
       },
@@ -241,7 +242,7 @@ export default function VoyaLayoverMode({
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-300">
-              <Clock className="w-4 h-4" /> Voya Layover Mode · Worldwide Airport Planner (2–24h)
+              <Clock className="w-4 h-4" /> Navia Layover Mode · Worldwide Airport Planner (2–24h)
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
               {hub?.iata} · {hub?.city} Transit Command
@@ -401,7 +402,7 @@ export default function VoyaLayoverMode({
           <div className="font-bold text-sky-950 flex items-center justify-between gap-2">
             <span>Transit Visa Status ({passportCountry})</span>
             <a
-              href={countryCfg.officialVisaSourceUrl}
+              href={sanitizeHttpUrl(countryCfg.officialVisaSourceUrl)}
               target="_blank"
               rel="noopener noreferrer"
               className="text-sky-700 font-bold hover:underline inline-flex items-center gap-1"

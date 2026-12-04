@@ -69,7 +69,7 @@ export function DisputesCenterPanel({
         (action === 'refunded'
           ? 'Verified no-show claim — full escrow refund approved.'
           : action === 'rebooked'
-            ? 'Partner auto-rebooked with Voya Verified backup.'
+            ? 'Partner auto-rebooked with Navia Verified backup.'
             : action === 'rejected'
               ? 'Provider check-in logs verified; dispute closed.'
               : '');

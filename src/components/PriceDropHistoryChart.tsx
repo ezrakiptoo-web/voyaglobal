@@ -565,7 +565,7 @@ export function PriceDropHistoryChart({
           perm = await Notification.requestPermission();
         }
         if (perm === 'granted' && target.currentPriceUsd <= alertThresholdUsd) {
-          new Notification(`Voya Price Trigger Hit: ${target.title}`, {
+          new Notification(`Navia Price Trigger Hit: ${target.title}`, {
             body: `Current quote $${target.currentPriceUsd.toFixed(0)}/${target.unitLabel} is at or below your $${alertThresholdUsd.toFixed(0)} trigger!`,
           });
           pushNote = `Push notification sent · Live $${target.currentPriceUsd.toFixed(0)} <= $${alertThresholdUsd.toFixed(0)}`;

@@ -4,13 +4,14 @@ export interface PayPalGatewayStatus {
   configured: boolean;
   env: 'sandbox' | 'live';
   mode: 'paypal_live' | 'paypal_sandbox' | 'local_validation';
+  ownerPaypalConfigured?: boolean;
   ownerPaypalEmail: string;
   activeUpgradePayoutChannel: 'paypal' | 'mpesa';
   ownerMpesaDisplay: string;
   ownerMpesaLocal: string;
 }
 
-export const OWNER_PAYPAL_EMAIL = 'jacobsembele@gmail.com';
+export const OWNER_PAYOUT_MERCHANT_LABEL = 'NaviaGlobal Verified Merchant';
 
 async function getBearerHeaders(includeJson = false): Promise<Record<string, string>> {
   const headers: Record<string, string> = {};

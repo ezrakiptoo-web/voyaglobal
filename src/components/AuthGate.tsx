@@ -98,7 +98,7 @@ export function AuthGate({
         <section className="lg:col-span-6 flex flex-col justify-center space-y-6">
           <div className="space-y-4">
             <p className="text-xs font-medium tracking-wide text-orange-600 dark:text-orange-400">
-              Verified Global Hospitality, Navigation &amp; Settlement Platform
+              Verified Global Hospitality, Navigation, Tour Guide &amp; Settlement Platform
             </p>
             <h1 className="font-display text-3xl sm:text-4xl lg:text-[2.75rem] font-bold leading-tight tracking-tight text-neutral-950 dark:text-white [text-wrap:balance]">
               {t.heroTitle}
@@ -189,7 +189,7 @@ export function AuthGate({
                 className="w-full py-2.5 px-4 rounded-lg border border-orange-500/35 bg-orange-50/70 dark:bg-orange-950/30 hover:bg-orange-100 dark:hover:bg-orange-950/50 text-orange-800 dark:text-orange-300 font-medium text-xs transition-colors cursor-pointer flex items-center justify-center gap-2"
               >
                 <Bot className="w-4 h-4 text-orange-600 dark:text-orange-400" />
-                <span>Ask Voya AI Chatbot</span>
+                <span>Ask Navia AI</span>
               </button>
             )}
 

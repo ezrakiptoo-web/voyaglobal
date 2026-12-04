@@ -82,7 +82,7 @@ export function QuoteCardBubble({
       <div className="flex items-start justify-between gap-2">
         <div>
           <div className="text-[10px] font-bold uppercase tracking-wider text-[#0D9488]">
-            Voya Pay-in-Chat Official Quote · {quote.partnerRole}
+            Navia Pay-in-Chat Official Quote · {quote.partnerRole}
           </div>
           <div className="font-display text-sm font-bold text-[#0B1D3A] dark:text-white mt-0.5">
             {quote.serviceTitle}
@@ -380,7 +380,7 @@ export function PaymentRequestBubble({
           <CheckCircle2 className="w-3.5 h-3.5" />
           <span>
             {request.status === 'paid'
-              ? `Approved & Paid · ${request.transactionCode || 'VOYA-P2P'}`
+              ? `Approved & Paid · ${request.transactionCode || 'NAVIA-P2P'}`
               : 'Declined'}
           </span>
         </div>
@@ -431,7 +431,7 @@ export function QuoteComposerModal({
     'Verified guide & pickup\nEntry permits included\nBottled water & Wi-Fi'
   );
   const [cancellationPolicy, setCancellationPolicy] = useState(
-    'Free cancellation up to 24h before pickup; full Voya escrow protection.'
+    'Free cancellation up to 24h before pickup; full Navia escrow protection.'
   );
   const [expiryHours, setExpiryHours] = useState(defaultExpiryHours || 48);
 

@@ -7,9 +7,12 @@ import {
   Check,
   CheckCircle2,
   ExternalLink,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   FileText,
   Film,
+  History,
   Lock,
   Plus,
   RefreshCw,
@@ -39,6 +42,7 @@ import type {
   OwnerDashboardSectionId,
   OwnerLedgerStatus,
   OwnerPaymentChannel,
+  OwnerPrivatePayoutSettings,
   OwnerRevenueSourceKey,
   SupportedCurrencyCode,
 } from '../types';
@@ -53,12 +57,20 @@ import {
   formatMoneyInCurrency,
   formatUsdConverted,
 } from '../modules/ownerEarnings/ownerEarningsTypes';
+import {
+  AiEarningsForecastPanel,
+  DailySummaryAndInvestorPanel,
+  NetProfitAndTaxPanel,
+  UnusualActivityPanel,
+} from './OwnerAnalyticsPanels';
 
 export interface EarningsDashboardProps {
   isAdmin: boolean;
   adminEmail: string;
   savedMpesaPhone?: string;
   savedPaypalEmail?: string;
+  hideAmounts?: boolean;
+  onToggleHideAmounts?: (next: boolean) => void;
   onOpenVideoAdsPanel?: () => void;
 }
 
@@ -66,12 +78,17 @@ type DatePresetKey = '7d' | '30d' | '90d' | 'ytd' | 'all' | 'custom';
 
 const SECTION_TITLES: Record<OwnerDashboardSectionId, string> = {
   overview: 'Earnings Overview & Lifetime Summary',
+  net_profit_tax: 'Net Profit, Money Held vs Yours & Tax Reserve',
+  unusual_alerts: 'Unusual Activity Alerts',
+  ai_forecast: 'AI Next-Month Earnings Estimate',
+  owner_comms_investor: 'Daily Private Summary & Investor View',
   sources: 'Income Sources Breakdown',
   charts: 'Lifetime Trajectory & Source Analytics',
   breakdowns: 'Country, Partner & Period Reports',
   video_ads: 'Earnings per Video Ad Campaign',
   notifications: 'Owner Private Financial Alerts',
   ledger: 'Multi-Currency Transaction Ledger',
+  activity_log: 'Private Owner Activity Log',
 };
 
 const ACCENT_CLASSES: Record<
@@ -113,10 +130,13 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
   adminEmail,
   savedMpesaPhone,
   savedPaypalEmail,
+  hideAmounts: hideAmountsProp,
+  onToggleHideAmounts,
   onOpenVideoAdsPanel,
 }) => {
   const [data, setData] = useState<OwnerEarningsOverviewPayload | null>(null);
   const [prefs, setPrefs] = useState<OwnerDashboardPreferences>(DEFAULT_OWNER_PREFERENCES);
+  const [serverPayoutSettings, setServerPayoutSettings] = useState<OwnerPrivatePayoutSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -137,11 +157,12 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
     'country' | 'partner' | 'member' | 'gateway' | 'monthly_stmt' | 'yearly_stmt'
   >('country');
   const [notifFilter, setNotifFilter] = useState<string>('all');
+  const [activityFilter, setActivityFilter] = useState<'all' | 'opens' | 'changes' | 'security'>('all');
 
   // Action drawers/forms
   const [withdrawOpen, setWithdrawOpen] = useState(false);
   const [withdrawChannel, setWithdrawChannel] = useState<'mpesa' | 'paypal' | 'bank'>('mpesa');
-  const [withdrawDest, setWithdrawDest] = useState(savedMpesaPhone || '+254712000001');
+  const [withdrawDest, setWithdrawDest] = useState(savedMpesaPhone || '');
   const [withdrawAmtUsd, setWithdrawAmtUsd] = useState('150');
   const [withdrawBusy, setWithdrawBusy] = useState(false);
 
@@ -175,7 +196,6 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
 
   const loadOverview = useCallback(async () => {
     if (!isAdmin) {
-      setAuthError('Owner-only authorization required.');
       setLoading(false);
       return;
     }
@@ -183,10 +203,16 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
     setAuthError(null);
     try {
       const headers = await getAdminHeaders();
-      const res = await fetch('/api/owner/earnings/overview', {
-        headers,
-        cache: 'no-store',
-      });
+      const [res, payoutRes] = await Promise.all([
+        fetch('/api/owner/earnings/overview', {
+          headers,
+          cache: 'no-store',
+        }),
+        fetch('/api/owner/payout-settings', {
+          headers,
+          cache: 'no-store',
+        }).catch(() => null),
+      ]);
       const json = (await res.json()) as OwnerEarningsOverviewPayload & { error?: string };
       if (!res.ok) {
         throw new Error(json.error || `Owner API rejected access (${res.status}).`);
@@ -194,6 +220,14 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
       setData(json);
       if (json.preferences) {
         setPrefs(json.preferences);
+      }
+      if (payoutRes?.ok) {
+        const payoutJson = (await payoutRes.json()) as {
+          payoutSettings?: OwnerPrivatePayoutSettings;
+        };
+        if (payoutJson.payoutSettings) {
+          setServerPayoutSettings(payoutJson.payoutSettings);
+        }
       }
     } catch (err) {
       setAuthError(err instanceof Error ? err.message : 'Unable to load Owner Earnings.');
@@ -230,9 +264,23 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
 
   const accent = ACCENT_CLASSES[prefs.accentColor] || ACCENT_CLASSES.teal;
   const rates = data?.exchangeRates;
+  const amountsHidden = Boolean(hideAmountsProp ?? prefs.hideAmounts);
   const fmt = useCallback(
-    (usd: number) => formatUsdConverted(usd, prefs.displayCurrency, rates),
-    [prefs.displayCurrency, rates]
+    (usd: number) =>
+      amountsHidden ? '••••••' : formatUsdConverted(usd, prefs.displayCurrency, rates),
+    [amountsHidden, prefs.displayCurrency, rates]
+  );
+  const fmtOrig = useCallback(
+    (amount: number, currency: SupportedCurrencyCode) =>
+      amountsHidden ? '••••••' : formatMoneyInCurrency(amount, currency),
+    [amountsHidden]
+  );
+  const maskTextAmounts = useCallback(
+    (text: string) =>
+      amountsHidden
+        ? text.replace(/(?:[$€£¥]|KES|USD|EUR|GBP|TZS|UGX)\s?[\d,]+(?:\.\d+)?/gi, '••••••')
+        : text,
+    [amountsHidden]
   );
 
   const savePreferences = async (nextPrefs: OwnerDashboardPreferences) => {
@@ -532,7 +580,7 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
     if (!data) return;
     const doc = new jsPDF();
     doc.setFontSize(16);
-    doc.text('VoyaGlobal Owner Financial & Tax Statement', 14, 18);
+    doc.text('NaviaGlobal Owner Financial & Tax Statement', 14, 18);
     doc.setFontSize(9);
     doc.text(
       `Owner: ${adminEmail} | Generated: ${new Date().toISOString()} | Currency: ${prefs.displayCurrency}`,
@@ -586,7 +634,7 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
       y += 5;
     });
 
-    doc.save(`voyaglobal-owner-earnings-${new Date().toISOString().slice(0, 10)}.pdf`);
+    doc.save(`naviaglobal-owner-earnings-${new Date().toISOString().slice(0, 10)}.pdf`);
     setNotice('Exported Owner Financial PDF Report.');
   };
 
@@ -638,7 +686,7 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
     const countrySheet = XLSX.utils.json_to_sheet(data.byCountry);
     XLSX.utils.book_append_sheet(wb, countrySheet, 'By_Country');
 
-    XLSX.writeFile(wb, `voyaglobal-accounting-${new Date().toISOString().slice(0, 10)}.xlsx`);
+    XLSX.writeFile(wb, `naviaglobal-accounting-${new Date().toISOString().slice(0, 10)}.xlsx`);
     setNotice(`Exported multi-sheet Excel accounting workbook (${filteredEntries.length} transactions).`);
   };
 
@@ -798,19 +846,9 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
     }
   };
 
-  // Exclusive Owner Role Gate
+  // Exclusive Owner Role Gate — non-owners never see this screen
   if (!isAdmin) {
-    return (
-      <div className="p-6 rounded-xl border border-rose-300 dark:border-rose-500/30 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-900 dark:text-rose-200 flex items-center gap-3">
-        <Lock className="w-5 h-5 shrink-0" />
-        <div>
-          <div className="font-bold">Private Owner-Only Earnings Dashboard</div>
-          <p>
-            Access is strictly restricted to the authenticated Platform Owner ({adminEmail}). Members, partners, and guests cannot view Owner financial records.
-          </p>
-        </div>
-      </div>
-    );
+    return null;
   }
 
   if (loading && !data) {
@@ -875,7 +913,7 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
           id: 'today',
           label: "Today's Confirmed Earnings",
           value: fmt(data.summary.todayUsd),
-          sub: `Confirmed USD: $${data.summary.todayUsd.toFixed(2)}`,
+          sub: amountsHidden ? 'Amounts hidden' : `Confirmed USD: $${data.summary.todayUsd.toFixed(2)}`,
         },
         {
           id: 'week',
@@ -1172,8 +1210,12 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                   <AreaChart data={lifetimeChartData}>
                     <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
                     <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                    <YAxis tick={{ fontSize: 11 }} />
-                    <Tooltip />
+                    <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => (amountsHidden ? '•••' : String(v))} />
+                    <Tooltip
+                      formatter={(val: unknown) =>
+                        amountsHidden ? ['••••••', 'Hidden'] : [String(val), '']
+                      }
+                    />
                     <Area
                       type="monotone"
                       name="Cumulative Lifetime Net"
@@ -1218,8 +1260,12 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                 <BarChart data={sourceChartData}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
                   <XAxis dataKey="name" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => (amountsHidden ? '•••' : String(v))} />
+                  <Tooltip
+                    formatter={(val: unknown) =>
+                      amountsHidden ? ['••••••', 'Hidden'] : [String(val), '']
+                    }
+                  />
                   <Bar dataKey="ConfirmedNet" name="Confirmed Net" fill={accent.barFill} radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -1443,8 +1489,12 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                 <BarChart data={adCampaignRows}>
                   <CartesianGrid strokeDasharray="3 3" strokeOpacity={0.2} />
                   <XAxis dataKey="shortTitle" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 11 }} />
-                  <Tooltip />
+                  <YAxis tick={{ fontSize: 11 }} tickFormatter={(v) => (amountsHidden ? '•••' : String(v))} />
+                  <Tooltip
+                    formatter={(val: unknown) =>
+                      amountsHidden ? ['••••••', 'Hidden'] : [String(val), '']
+                    }
+                  />
                   <Bar
                     dataKey="displayNet"
                     name={`Confirmed Net (${prefs.displayCurrency})`}
@@ -1489,7 +1539,7 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                         {ad.partnerName} · {ad.city}, {ad.country}
                       </td>
                       <td className="py-2.5 pr-3 font-mono tabular-nums whitespace-nowrap">
-                        {formatMoneyInCurrency(ad.originalAmount, ad.originalCurrency)} ({ad.originalCurrency}) · {ad.paymentMethod.toUpperCase()}
+                        {fmtOrig(ad.originalAmount, ad.originalCurrency)} ({ad.originalCurrency}) · {ad.paymentMethod.toUpperCase()}
                       </td>
                       <td className="py-2.5 pr-3 font-mono tabular-nums">
                         {ad.impressions.toLocaleString()} / {ad.clicks.toLocaleString()}
@@ -1600,8 +1650,8 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                     <span>·</span>
                     <span>{new Date(n.createdAtMs).toLocaleString()}</span>
                   </div>
-                  <div className="font-semibold text-neutral-950 dark:text-white">{n.title}</div>
-                  <p className="text-neutral-600 dark:text-neutral-300">{n.message}</p>
+                  <div className="font-semibold text-neutral-950 dark:text-white">{maskTextAmounts(n.title)}</div>
+                  <p className="text-neutral-600 dark:text-neutral-300">{maskTextAmounts(n.message)}</p>
                 </div>
                 {!n.read && (
                   <button
@@ -1745,10 +1795,12 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                       </td>
                       <td className="py-2.5 pr-3 font-mono tabular-nums">
                         <div>
-                          {formatMoneyInCurrency(entry.originalAmount, entry.originalCurrency)}{' '}
+                          {fmtOrig(entry.originalAmount, entry.originalCurrency)}{' '}
                           <span className="text-neutral-500">{entry.originalCurrency}</span>
                         </div>
-                        <div className="text-[10px] text-neutral-500">Gross ${entry.grossUsd.toFixed(2)}</div>
+                        <div className="text-[10px] text-neutral-500">
+                          Gross {amountsHidden ? '••••••' : `$${entry.grossUsd.toFixed(2)}`}
+                        </div>
                       </td>
                       <td className="py-2.5 pr-3 font-mono tabular-nums text-[11px]">
                         <div>Fee: {fmt(entry.gatewayFeeUsd)}</div>
@@ -1779,6 +1831,186 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
             )}
           </div>
         </section>
+      );
+    }
+
+    if (sectionId === 'activity_log') {
+      const logs = (data.activityLog || []).filter((item) => {
+        if (activityFilter === 'opens') return item.category === 'earnings_opened';
+        if (activityFilter === 'changes')
+          return (
+            item.category === 'earnings_changed' ||
+            item.category === 'payout_changed' ||
+            item.category === 'payout_settings_changed' ||
+            item.category === 'preferences_changed' ||
+            item.category === 'video_ad_changed'
+          );
+        if (activityFilter === 'security')
+          return item.category === 'security_event' || item.category === 'role_changed';
+        return true;
+      });
+      return (
+        <section
+          key="activity_log"
+          className={`${pad} rounded-xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 space-y-3`}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="font-display text-base font-bold text-neutral-950 dark:text-white flex items-center gap-2">
+                <History className="w-4 h-4 text-[#0D9488]" />
+                <span>Private Owner Activity Log ({logs.length})</span>
+              </h3>
+              <p className="text-xs text-neutral-500">
+                Records every time Earnings was opened, changed, or exported, plus security &amp; role updates — visible only to you.
+              </p>
+            </div>
+            <div className="inline-flex flex-wrap rounded-lg border border-neutral-200 dark:border-neutral-800 p-0.5 bg-neutral-50 dark:bg-black text-xs">
+              {(
+                [
+                  { id: 'all', label: 'All Events' },
+                  { id: 'opens', label: 'Opens' },
+                  { id: 'changes', label: 'Changes & Payouts' },
+                  { id: 'security', label: 'Security & Roles' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setActivityFilter(opt.id)}
+                  className={`px-2.5 py-1 rounded-md font-semibold cursor-pointer ${
+                    activityFilter === opt.id
+                      ? `${accent.bg} text-white`
+                      : 'text-neutral-600 dark:text-neutral-300'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {logs.length === 0 ? (
+            <div className="py-6 text-center text-xs text-neutral-500">
+              No private owner activity events match this filter yet.
+            </div>
+          ) : (
+            <div className="space-y-2 max-h-80 overflow-y-auto">
+              {logs.map((item) => (
+                <div
+                  key={item.id}
+                  className={`p-3 rounded-lg border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${
+                    item.severity === 'critical'
+                      ? 'border-rose-300 dark:border-rose-500/35 bg-rose-50/60 dark:bg-rose-950/20'
+                      : item.severity === 'warning'
+                        ? 'border-amber-300 dark:border-amber-500/35 bg-amber-50/50 dark:bg-amber-950/15'
+                        : 'border-neutral-200 dark:border-neutral-800 bg-neutral-50/60 dark:bg-black/40'
+                  }`}
+                >
+                  <div className="space-y-0.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono text-neutral-500">
+                      <span className="uppercase font-bold text-neutral-800 dark:text-neutral-200">
+                        {item.category.replace(/_/g, ' ')}
+                      </span>
+                      <span>·</span>
+                      <span>{new Date(item.createdAtMs).toLocaleString()}</span>
+                    </div>
+                    <div className="font-semibold text-neutral-950 dark:text-white">
+                      {item.action}
+                    </div>
+                    <p className="text-neutral-600 dark:text-neutral-300">
+                      {maskTextAmounts(item.detail)}
+                    </p>
+                  </div>
+                  <div className="text-[11px] font-mono text-neutral-500 sm:text-right shrink-0 space-y-0.5">
+                    <div>{item.actorEmail}</div>
+                    {(item.deviceLabel || item.ipMasked) && (
+                      <div>
+                        {item.deviceLabel || 'Device'}
+                        {item.ipMasked ? ` · ${item.ipMasked}` : ''}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      );
+    }
+
+    if (sectionId === 'net_profit_tax') {
+      return (
+        <NetProfitAndTaxPanel
+          key="net_profit_tax"
+          data={data}
+          displayCurrency={prefs.displayCurrency}
+          amountsHidden={amountsHidden}
+          adminEmail={adminEmail}
+          accent={accent}
+          pad={pad}
+          fmt={fmt}
+          maskTextAmounts={maskTextAmounts}
+          getAdminHeaders={getAdminHeaders}
+          onRefreshOverview={loadOverview}
+          onNotice={setNotice}
+        />
+      );
+    }
+
+    if (sectionId === 'unusual_alerts') {
+      return (
+        <UnusualActivityPanel
+          key="unusual_alerts"
+          data={data}
+          displayCurrency={prefs.displayCurrency}
+          amountsHidden={amountsHidden}
+          adminEmail={adminEmail}
+          accent={accent}
+          pad={pad}
+          fmt={fmt}
+          maskTextAmounts={maskTextAmounts}
+          getAdminHeaders={getAdminHeaders}
+          onRefreshOverview={loadOverview}
+          onNotice={setNotice}
+        />
+      );
+    }
+
+    if (sectionId === 'ai_forecast') {
+      return (
+        <AiEarningsForecastPanel
+          key="ai_forecast"
+          data={data}
+          displayCurrency={prefs.displayCurrency}
+          amountsHidden={amountsHidden}
+          adminEmail={adminEmail}
+          accent={accent}
+          pad={pad}
+          fmt={fmt}
+          maskTextAmounts={maskTextAmounts}
+          getAdminHeaders={getAdminHeaders}
+          onRefreshOverview={loadOverview}
+          onNotice={setNotice}
+        />
+      );
+    }
+
+    if (sectionId === 'owner_comms_investor') {
+      return (
+        <DailySummaryAndInvestorPanel
+          key="owner_comms_investor"
+          data={data}
+          displayCurrency={prefs.displayCurrency}
+          amountsHidden={amountsHidden}
+          adminEmail={adminEmail}
+          accent={accent}
+          pad={pad}
+          fmt={fmt}
+          maskTextAmounts={maskTextAmounts}
+          getAdminHeaders={getAdminHeaders}
+          onRefreshOverview={loadOverview}
+          onNotice={setNotice}
+        />
       );
     }
 
@@ -1840,6 +2072,28 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
 
             <button
               type="button"
+              onClick={() => {
+                const nextHidden = !amountsHidden;
+                if (onToggleHideAmounts) onToggleHideAmounts(nextHidden);
+                void savePreferences({ ...prefs, hideAmounts: nextHidden });
+              }}
+              aria-pressed={amountsHidden}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border font-semibold cursor-pointer ${
+                amountsHidden
+                  ? 'border-amber-500/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-200'
+                  : 'border-neutral-200 dark:border-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-900'
+              }`}
+            >
+              {amountsHidden ? (
+                <Eye className="w-3.5 h-3.5" />
+              ) : (
+                <EyeOff className="w-3.5 h-3.5" />
+              )}
+              <span>{amountsHidden ? 'Show Amounts' : 'Hide Amounts'}</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setCustomizeOpen((v) => !v)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 font-semibold cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-900"
             >
@@ -1852,8 +2106,10 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
               onClick={() => {
                 setWithdrawDest(
                   withdrawChannel === 'paypal'
-                    ? savedPaypalEmail || adminEmail
-                    : savedMpesaPhone || '+254712000001'
+                    ? serverPayoutSettings?.paypalEmail || savedPaypalEmail || ''
+                    : withdrawChannel === 'bank'
+                      ? serverPayoutSettings?.bankSummary || ''
+                      : serverPayoutSettings?.mpesaPhone || savedMpesaPhone || ''
                 );
                 setWithdrawOpen(true);
               }}
@@ -2151,7 +2407,10 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
       )}
 
       {/* Render Dashboard Sections in Owner-Configured Order */}
-      {prefs.sectionOrder.map((secId) => renderSection(secId))}
+      {(prefs.sectionOrder.includes('activity_log')
+        ? prefs.sectionOrder
+        : [...prefs.sectionOrder, 'activity_log' as const]
+      ).map((secId) => renderSection(secId))}
 
       {/* Withdrawal Modal */}
       {withdrawOpen && (
@@ -2161,7 +2420,8 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
               Withdraw Owner Available Balance
             </h3>
             <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 font-mono tabular-nums">
-              Withdrawable Balance: <strong>{fmt(data.summary.withdrawableBalanceUsd)}</strong> (${data.summary.withdrawableBalanceUsd.toFixed(2)} USD)
+              Withdrawable Balance: <strong>{fmt(data.summary.withdrawableBalanceUsd)}</strong>{' '}
+              ({amountsHidden ? '••••••' : `$${data.summary.withdrawableBalanceUsd.toFixed(2)} USD`})
             </div>
             <form onSubmit={handleWithdraw} className="space-y-3">
               <div>
@@ -2173,8 +2433,10 @@ export const EarningsDashboard: React.FC<EarningsDashboardProps> = ({
                     setWithdrawChannel(ch);
                     setWithdrawDest(
                       ch === 'paypal'
-                        ? savedPaypalEmail || adminEmail
-                        : savedMpesaPhone || '+254712000001'
+                        ? serverPayoutSettings?.paypalEmail || savedPaypalEmail || ''
+                        : ch === 'bank'
+                          ? serverPayoutSettings?.bankSummary || ''
+                          : serverPayoutSettings?.mpesaPhone || savedMpesaPhone || ''
                     );
                   }}
                   className="w-full px-3 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black"

@@ -1293,7 +1293,7 @@ export function ArViewfinder({
                 {activeHistoricalOverlay.title}
               </h4>
               <p className="text-xs text-slate-600 dark:text-slate-300">
-                {activeHistoricalOverlay.eraLabel} · VoyaGlobal Archive Score{' '}
+                {activeHistoricalOverlay.eraLabel} · NaviaGlobal Archive Score{' '}
                 {activeHistoricalOverlay.rating}/5
                 {activeHistoricalOverlay.categories?.length
                   ? ` · ${activeHistoricalOverlay.categories.join(' / ')}`

@@ -74,7 +74,7 @@ function roleLabel(role: MessageRole): string {
   if (role === 'stay_host') return 'Stay Host';
   if (role === 'mobility_driver') return 'Taxi & Car Hire';
   if (role === 'aviation_desk') return 'Airport & Flight Desk';
-  return 'VoyaGlobal Support';
+  return 'NaviaGlobal Support';
 }
 
 export function MessagesHub({
@@ -113,7 +113,7 @@ export function MessagesHub({
 
     map.set('thread-ezora-support', {
       threadId: 'thread-ezora-support',
-      counterpartName: 'VoyaGlobal Concierge Desk',
+      counterpartName: 'NaviaGlobal Concierge Desk',
       counterpartRole: 'support',
       city: activeCity.city,
       phone: activeCity.emergency.touristPolice || '+1 800 555 0199',
@@ -482,7 +482,7 @@ export function MessagesHub({
                     Start a conversation with {activeThread.counterpartName}
                   </div>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 max-w-md">
-                    Messages are saved securely to your VoyaGlobal account. Send a custom message or tap a quick template below to coordinate in {languageName}.
+                    Messages are saved securely to your NaviaGlobal account. Send a custom message or tap a quick template below to coordinate in {languageName}.
                   </p>
                 </div>
               ) : (

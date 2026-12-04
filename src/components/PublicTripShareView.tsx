@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { sanitizeHttpUrl, sanitizeTelHref } from '../utils/securityValidation';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -103,7 +104,7 @@ export function PublicTripShareView({
             </div>
             <div>
               <div className="font-display text-sm font-bold text-neutral-950 dark:text-white">
-                VoyaGlobal Live Trip Feed
+                NaviaGlobal Live Trip Feed
               </div>
               <div className="text-[11px] text-emerald-700 dark:text-emerald-400 font-medium">
                 Browser View · No App Install or Sign-In Required
@@ -149,7 +150,7 @@ export function PublicTripShareView({
               onClick={onExitToMainApp}
               className="px-4 py-2 rounded-lg bg-neutral-950 dark:bg-orange-600 text-white text-xs font-semibold cursor-pointer"
             >
-              Return to VoyaGlobal
+              Return to NaviaGlobal
             </button>
           </div>
         ) : (
@@ -217,7 +218,7 @@ export function PublicTripShareView({
                   )}
                 </div>
                 <a
-                  href={mapsLink}
+                  href={sanitizeHttpUrl(mapsLink)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shrink-0"
@@ -272,7 +273,7 @@ export function PublicTripShareView({
               </p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
                 <a
-                  href={`tel:${trip.emergency.police.replace(/\s+/g, '')}`}
+                  href={sanitizeTelHref(trip.emergency.police)}
                   className="p-3 rounded-xl border border-red-300 dark:border-red-500/40 bg-red-50 dark:bg-red-950/30 hover:border-red-500"
                 >
                   <div className="text-[11px] text-red-700 dark:text-red-300">Police</div>
@@ -282,7 +283,7 @@ export function PublicTripShareView({
                   </div>
                 </a>
                 <a
-                  href={`tel:${trip.emergency.ambulance.replace(/\s+/g, '')}`}
+                  href={sanitizeTelHref(trip.emergency.ambulance)}
                   className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black hover:border-orange-500"
                 >
                   <div className="text-[11px] text-neutral-500">Ambulance</div>
@@ -292,7 +293,7 @@ export function PublicTripShareView({
                   </div>
                 </a>
                 <a
-                  href={`tel:${trip.emergency.touristPolice.replace(/\s+/g, '')}`}
+                  href={sanitizeTelHref(trip.emergency.touristPolice)}
                   className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black hover:border-orange-500"
                 >
                   <div className="text-[11px] text-neutral-500">Tourist Police</div>
@@ -302,7 +303,7 @@ export function PublicTripShareView({
                   </div>
                 </a>
                 <a
-                  href={`tel:${trip.emergency.embassySupport.replace(/\s+/g, '')}`}
+                  href={sanitizeTelHref(trip.emergency.embassySupport)}
                   className="p-3 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black hover:border-orange-500"
                 >
                   <div className="text-[11px] text-neutral-500">Embassy Desk</div>

@@ -52,7 +52,7 @@ import {
   PriceDropHistoryModal,
 } from './PriceDropHistoryChart';
 import { normalizeMpesaPhoneInput } from '../utils/mpesa';
-import { OWNER_PAYPAL_EMAIL, isValidPayPalEmail } from '../utils/paypal';
+import { OWNER_PAYOUT_MERCHANT_LABEL } from '../utils/paypal';
 import { safeParseResponseJson } from '../utils/safeFetch';
 import {
   calculateDistanceKm,
@@ -177,7 +177,7 @@ export function HotelsBookingPlatform({
   defaultEmail = '',
   defaultMpesaPhone = '',
   ownerMpesaPhone = '',
-  ownerPaypalEmail = OWNER_PAYPAL_EMAIL,
+  ownerPaypalEmail = '',
   upgradePayoutChannel = 'mpesa',
   mapBookTarget = null,
   livePriceReports = [],
@@ -186,30 +186,16 @@ export function HotelsBookingPlatform({
   onDirectionsTo,
   onConfirmBooking,
 }: HotelsBookingPlatformProps) {
-  const activePaypalTarget =
-    ownerPaypalEmail && isValidPayPalEmail(ownerPaypalEmail)
-      ? ownerPaypalEmail
-      : OWNER_PAYPAL_EMAIL;
-  const normalizedOwnerMpesa = normalizeMpesaPhoneInput(ownerMpesaPhone);
-  const activeMpesaDisplay =
-    normalizedOwnerMpesa.valid && !normalizedOwnerMpesa.isSampleDefault
-      ? normalizedOwnerMpesa.displayPhone
-      : '';
-  const activeMpesaLocal = activeMpesaDisplay.startsWith('+254')
-    ? `0${activeMpesaDisplay.slice(4)}`
-    : activeMpesaDisplay;
+  void ownerMpesaPhone;
+  void ownerPaypalEmail;
   const activeRecipientLabel =
     upgradePayoutChannel === 'paypal'
-      ? `PayPal · ${activePaypalTarget}`
-      : activeMpesaLocal
-        ? `M-Pesa Daraja · ${activeMpesaLocal} (${activeMpesaDisplay})`
-        : 'Owner M-Pesa Daraja (Verified)';
+      ? `PayPal · ${OWNER_PAYOUT_MERCHANT_LABEL}`
+      : 'Owner M-Pesa Daraja (Verified)';
   const activeRecipientShort =
     upgradePayoutChannel === 'paypal'
-      ? `PayPal ${activePaypalTarget}`
-      : activeMpesaLocal
-        ? `M-Pesa Daraja ${activeMpesaLocal}`
-        : 'Owner M-Pesa Daraja';
+      ? `PayPal ${OWNER_PAYOUT_MERCHANT_LABEL}`
+      : 'Owner M-Pesa Daraja';
   const fallbackUpgradeMethod: PaymentMethodType =
     upgradePayoutChannel === 'paypal' ? 'paypal' : 'mpesa';
 
@@ -261,7 +247,7 @@ export function HotelsBookingPlatform({
         walletBalanceUsd >= HOTELS_INSIDER_MONTHLY_USD
           ? 'wallet'
           : fallbackUpgradeMethod,
-      paypalEmail: defaultEmail || activePaypalTarget,
+      paypalEmail: defaultEmail,
       mpesaPhone: defaultMpesaPhone,
     })
   );
@@ -502,7 +488,7 @@ export function HotelsBookingPlatform({
           walletBalanceUsd >= HOTELS_INSIDER_MONTHLY_USD
             ? 'wallet'
             : fallbackUpgradeMethod,
-        paypalEmail: defaultEmail || activePaypalTarget,
+        paypalEmail: defaultEmail,
         mpesaPhone: defaultMpesaPhone,
         cardHolder: leadGuestName,
       })
@@ -520,7 +506,7 @@ export function HotelsBookingPlatform({
       const authRes = await validateAndAuthorizePayment(
         insiderPaymentState,
         HOTELS_INSIDER_MONTHLY_USD,
-        'VoyaGlobal Hotels Insider Monthly Access ($5/mo)',
+        'NaviaGlobal Hotels Insider Monthly Access ($5/mo)',
         walletBalanceUsd,
         (msg) => setInsiderStkProgress(msg)
       );
@@ -557,7 +543,7 @@ export function HotelsBookingPlatform({
     const bookingCode = generateBookingVerificationCode(selectedHotel.city.slice(0, 3));
     const cancellationPolicy = selectedHotel.freeCancellation
       ? 'Free cancellation up to 24h before check-in; automatic refund & commission reversal.'
-      : 'Flexible refund up to 24h prior under VoyaGlobal Price Protection.';
+      : 'Flexible refund up to 24h prior under NaviaGlobal Price Protection.';
 
     setSubmitting(true);
     setBookingError(null);
@@ -681,7 +667,7 @@ export function HotelsBookingPlatform({
             </div>
             <div>
               <h2 className="font-display text-2xl font-bold text-neutral-950 dark:text-white">
-                VoyaGlobal Hotels &amp; Resorts Booking Platform
+                NaviaGlobal Hotels &amp; Resorts Booking Platform
               </h2>
               <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
                 Reserve vetted 5-star hotels, boutique houses, oceanfront resorts, and business suites worldwide with instant vouchers &amp; Wallet/Card/M-Pesa/PayPal checkout.

@@ -199,7 +199,7 @@ export const AIRPORT_ARRIVAL_GUIDES: AirportArrivalGuide[] = [
     fxAtmAdvice: 'Use Standard Chartered or KCB ATMs just past Arrivals Exit (decline GBP/USD conversion; withdraw KES). Avoid unofficial touts offering FX.',
     officialTransportOptions: [
       {
-        mode: 'VoyaGlobal / Uber / Bolt via Nairobi Expressway',
+        mode: 'NaviaGlobal / Uber / Bolt via Nairobi Expressway',
         pickupPoint: 'Designated Ride-Share Zone across from Terminal 1A Parking',
         fairFareRange: '$14 – $24 (KES 1,800 – 3,100) incl. expressway toll',
         durationMins: '25 – 35 mins',
@@ -791,7 +791,7 @@ export const LOST_FOUND_PLAYBOOKS: LostFoundPlaybook[] = [
     steps: [
       {
         stepTitle: '1. Lock Digital Copy & Gather Reference Numbers',
-        detail: 'Open VoyaGlobal Doc Vault -> reveal your saved Passport ID & entry stamp photo for serial number, issue date, and place of issue.',
+        detail: 'Open NaviaGlobal Doc Vault -> reveal your saved Passport ID & entry stamp photo for serial number, issue date, and place of issue.',
         citySpecificTip: true,
       },
       {
@@ -865,7 +865,7 @@ export const CURATED_ROAD_CLOSURE_ALERTS: CrowdAlertRecord[] = [
   {
     id: 'cur-road-nbo-1',
     authorUid: 'curated',
-    authorName: 'VoyaGlobal Transit Desk',
+    authorName: 'NaviaGlobal Transit Desk',
     cityId: 'nairobi',
     city: 'Nairobi',
     category: 'closure',
@@ -879,7 +879,7 @@ export const CURATED_ROAD_CLOSURE_ALERTS: CrowdAlertRecord[] = [
   {
     id: 'cur-road-ldn-1',
     authorUid: 'curated',
-    authorName: 'VoyaGlobal Transit Desk',
+    authorName: 'NaviaGlobal Transit Desk',
     cityId: 'london',
     city: 'London',
     category: 'closure',
@@ -893,7 +893,7 @@ export const CURATED_ROAD_CLOSURE_ALERTS: CrowdAlertRecord[] = [
   {
     id: 'cur-road-par-1',
     authorUid: 'curated',
-    authorName: 'VoyaGlobal Transit Desk',
+    authorName: 'NaviaGlobal Transit Desk',
     cityId: 'paris',
     city: 'Paris',
     category: 'closure',
@@ -907,7 +907,7 @@ export const CURATED_ROAD_CLOSURE_ALERTS: CrowdAlertRecord[] = [
   {
     id: 'cur-road-bal-1',
     authorUid: 'curated',
-    authorName: 'VoyaGlobal Transit Desk',
+    authorName: 'NaviaGlobal Transit Desk',
     cityId: 'bali',
     city: 'Bali',
     category: 'closure',

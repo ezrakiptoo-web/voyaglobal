@@ -62,7 +62,7 @@ export const CITY_ETIQUETTE_GUIDES: Record<string, CityEtiquetteGuide> = {
       ],
       scamsToWatch: [
         'Unlicensed "guides" at Uhuru Park or outside major markets offering free tours then demanding large fees.',
-        'Unmarked airport touts claiming hotel shuttles are cancelled—confirm plates inside VoyaGlobal or official JKIA yellow cabs.',
+        'Unmarked airport touts claiming hotel shuttles are cancelled—confirm plates inside NaviaGlobal or official JKIA yellow cabs.',
       ],
     },
   },

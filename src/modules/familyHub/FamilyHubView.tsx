@@ -144,7 +144,7 @@ export function FamilyHubView({
     const amt = Number(depositUsd);
     if (!Number.isFinite(amt) || amt <= 0) return;
     if (amt > personalWalletUsd) {
-      setFeedback('Not enough funds in your personal Voya Wallet for this contribution.');
+      setFeedback('Not enough funds in your personal Navia Wallet for this contribution.');
       return;
     }
     if (onDebitPersonalWallet) {
@@ -464,7 +464,7 @@ export function FamilyHubView({
           <div className="space-y-1">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-teal-300">
               <HeartHandshake className="w-4 h-4" />
-              <span>Voya Family Circle · {family.members.length}/{maxMembersForPlan} members</span>
+              <span>Navia Family Circle · {family.members.length}/{maxMembersForPlan} members</span>
             </div>
             <h1 className="font-display text-2xl font-bold">{family.groupName}</h1>
             <p className="text-xs text-slate-300 max-w-2xl">
@@ -523,7 +523,7 @@ export function FamilyHubView({
             </div>
           </div>
           <div className="rounded-xl bg-white/10 px-3.5 py-2.5">
-            <div className="text-[11px] text-slate-300">Combined Voya Points</div>
+            <div className="text-[11px] text-slate-300">Combined Navia Points</div>
             <div className="font-mono text-lg font-bold text-white tabular-nums">
               {family.familyPoints.toLocaleString()} pts
             </div>

@@ -4,6 +4,7 @@ import {
   Briefcase,
   Camera,
   Compass,
+  Headphones,
   Hotel,
   Loader2,
   MapPin,
@@ -16,6 +17,7 @@ import {
   Utensils,
   Volume2,
   Wallet,
+  BookOpen,
 } from 'lucide-react';
 import {
   FLIGHT_ROUTES,
@@ -33,12 +35,14 @@ import type { TripIntentType } from '../types';
 import { safeParseResponseJson } from '../utils/safeFetch';
 import { SmartItineraryBuilder } from './SmartItineraryBuilder';
 import { CameraIdentifierPanel } from './CameraIdentifierModal';
+import { VisaEntryTippingGuide } from './VisaEntryTippingGuide';
 
 interface AiGuideHubProps {
   selectedCityId: string;
   languageName: string;
   onSelectCity: (cityId: string) => void;
   onOpenConciergeDrawer: () => void;
+  onOpenHumanConcierge?: () => void;
   onSaveToTripPlans: (payload: {
     cityId: string;
     destinationName: string;
@@ -101,6 +105,13 @@ const SPECIALIZED_AI_PROMPTS = [
       'Build a smart packing checklist tailored to this city’s current season weather, local dress etiquette, power plug adapters, and day-excursion essentials.',
   },
   {
+    id: 'visatipping',
+    label: 'Visa, Plugs & Tipping',
+    icon: BookOpen,
+    prompt:
+      'Check official visa entry rules, electric plug shapes/voltage, tap water safety, and local tipping etiquette for this destination.',
+  },
+  {
     id: 'hidden',
     label: 'Hidden Gems & Q&A',
     icon: Compass,
@@ -123,13 +134,14 @@ export function AiGuideHub({
   languageName,
   onSelectCity,
   onOpenConciergeDrawer,
+  onOpenHumanConcierge,
   onSaveToTripPlans,
   onLogScannedReceipt,
   onDirectionsTo,
 }: AiGuideHubProps) {
-  const [section, setSection] = useState<'guide' | 'tripbuilder' | 'mood' | 'scanner'>(
-    'guide'
-  );
+  const [section, setSection] = useState<
+    'guide' | 'tripbuilder' | 'mood' | 'scanner' | 'visatipping'
+  >('guide');
 
   // Quick Q&A Guide State
   const [question, setQuestion] = useState<string>(SPECIALIZED_AI_PROMPTS[0].prompt);
@@ -360,14 +372,26 @@ export function AiGuideHub({
             Ask voice-ready budget, hotel, flight, packing, and dining questions, generate multi-day itineraries, discover destinations by mood, or scan dishes &amp; landmarks.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onOpenConciergeDrawer}
-          className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs sm:text-sm font-semibold cursor-pointer shrink-0"
-        >
-          <MessageSquare className="w-4 h-4" />
-          <span>Open Voice &amp; Live AI Chat</span>
-        </button>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onOpenConciergeDrawer}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0D9488] hover:bg-[#0F766E] text-white text-xs sm:text-sm font-semibold cursor-pointer"
+          >
+            <MessageSquare className="w-4 h-4" />
+            <span>Open Voice &amp; Live AI Chat</span>
+          </button>
+          {onOpenHumanConcierge && (
+            <button
+              type="button"
+              onClick={onOpenHumanConcierge}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-black text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              <Headphones className="w-4 h-4" />
+              <span>Human Concierge (VIP)</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Sub-Tabs */}
@@ -375,6 +399,7 @@ export function AiGuideHub({
         {(
           [
             { id: 'guide', label: 'AI Concierge & Advisors', icon: MessageSquare },
+            { id: 'visatipping', label: 'Visa, Plugs & Tipping', icon: BookOpen },
             { id: 'tripbuilder', label: 'AI Trip Generator', icon: Route },
             { id: 'mood', label: 'Mood Destination Finder', icon: Compass },
             { id: 'scanner', label: 'Photo / Dish Scanner', icon: Camera },
@@ -709,6 +734,19 @@ export function AiGuideHub({
             </div>
           </div>
         </div>
+      )}
+
+      {/* Section 5: Interactive Visa, Entry, Plugs & Tipping Intelligence */}
+      {section === 'visatipping' && (
+        <VisaEntryTippingGuide
+          selectedCityId={selectedCityId}
+          onSelectCity={onSelectCity}
+          onAskNaviaAi={(p) => {
+            setQuestion(p);
+            setSection('guide');
+            void handleAskGuide(p);
+          }}
+        />
       )}
     </div>
   );

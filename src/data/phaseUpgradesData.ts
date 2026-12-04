@@ -305,13 +305,13 @@ export const MEDICAL_EMERGENCY_CARDS: DietaryCardItem[] = [
         headline: 'TAKE ME TO NEAREST HOSPITAL EMERGENCY ROOM',
         statement:
           'I need urgent medical care. Please drive me to the nearest 24h accredited hospital emergency room and help call my emergency contact.',
-        avoidList: 'Show medical insurance card in VoyaGlobal Doc Vault',
+        avoidList: 'Show medical insurance card in NaviaGlobal Doc Vault',
       },
       sw: {
         headline: 'NIPELEKE HOSPITALI YA KARIBU HARAKA',
         statement:
           'Nahitaji matibabu ya dharura. Tafadhali nipeleke kwenye kitengo cha dharura (Emergency Room) cha hospitali iliyo karibu zaidi.',
-        avoidList: 'Onyesha kadi ya bima kwenye VoyaGlobal Doc Vault',
+        avoidList: 'Onyesha kadi ya bima kwenye NaviaGlobal Doc Vault',
       },
       fr: {
         headline: 'EMMENEZ-MOI AUX URGENCES DE L’HÔPITAL',
@@ -323,7 +323,7 @@ export const MEDICAL_EMERGENCY_CARDS: DietaryCardItem[] = [
         headline: '最寄りの病院の救急外来へ連れて行ってください',
         statement:
           '緊急の診察が必要です。一番近い24時間対応の救急病院（ER）まで案内してください。',
-        avoidList: '保険証はVoyaGlobal Doc Vaultに保存済み',
+        avoidList: '保険証はNaviaGlobal Doc Vaultに保存済み',
       },
       ar: {
         headline: 'خذني إلى أقرب قسم طوارئ مستشفى فوراً',
@@ -358,7 +358,7 @@ export const EXTENDED_GLOBAL_ESIM_PLANS: EsimPlanItem[] = [
     id: 'esim-global-10',
     cityId: 'global',
     regionLabel: 'Global 130+ Countries (Universal Pack)',
-    carrier: 'Airalo Discover · Voya Partner',
+    carrier: 'Airalo Discover · Navia Partner',
     dataLabel: '5 GB · 30 Days',
     validityDays: 30,
     priceUsd: 24,
@@ -434,13 +434,13 @@ export const FAIR_PRICE_SCAM_GUIDES: FairPriceScamGuide[] = [
         title: 'Unmetered JKIA Terminal Touts',
         riskLevel: 'high',
         description: 'Unlicensed drivers outside arrivals quote $45–$65 for Westlands/Kilimani rides.',
-        avoidanceTip: 'Use official yellow-line JKIA taxi desk, Uber/Bolt pickup bay, or pre-booked VoyaGlobal Transfer ($18–$26).',
+        avoidanceTip: 'Use official yellow-line JKIA taxi desk, Uber/Bolt pickup bay, or pre-booked NaviaGlobal Transfer ($18–$26).',
       },
       {
         title: '"M-Pesa Wrong Number" / Fake SMS',
         riskLevel: 'moderate',
         description: 'Scammers spoof confirmation SMS or ask you to dial USSD reversal strings.',
-        avoidanceTip: 'Only verify M-Pesa balance inside your official Safaricom/SIM Toolkit prompt; pay inside VoyaGlobal M-Pesa tab.',
+        avoidanceTip: 'Only verify M-Pesa balance inside your official Safaricom/SIM Toolkit prompt; pay inside NaviaGlobal M-Pesa tab.',
       },
     ],
     items: [
@@ -519,7 +519,7 @@ export const FAIR_PRICE_SCAM_GUIDES: FairPriceScamGuide[] = [
         title: 'Kabukicho / Roppongi Street Bar Touts',
         riskLevel: 'high',
         description: 'Street promoters promising "all-you-can-drink" clubs tack on hidden ¥15,000+ table charges.',
-        avoidanceTip: 'Never follow street touts; book verified izakayas inside VoyaGlobal.',
+        avoidanceTip: 'Never follow street touts; book verified izakayas inside NaviaGlobal.',
       },
     ],
     items: [
@@ -670,7 +670,7 @@ export const FAIR_PRICE_SCAM_GUIDES: FairPriceScamGuide[] = [
         fairMinUsd: 14,
         fairMaxUsd: 24,
         touristTrapAskUsd: 55,
-        bargainingScript: 'Book Uber Comfort or VoyaGlobal Vetted Transfer at designated airport bay.',
+        bargainingScript: 'Book Uber Comfort or NaviaGlobal Vetted Transfer at designated airport bay.',
       },
       {
         id: 'fp-cpt-food',
@@ -726,7 +726,7 @@ export const TRANSIT_MOBILITY_GUIDES: TransitMobilityGuide[] = [
     city: 'Nairobi',
     tapToPaySupported: false,
     localTransitCardName: 'M-Pesa Safaricom Paybill / Buy Goods + Expressway ETC',
-    cardWhereToBuy: 'JKIA Arrivals Safaricom Shop or instant via VoyaGlobal M-Pesa STK',
+    cardWhereToBuy: 'JKIA Arrivals Safaricom Shop or instant via NaviaGlobal M-Pesa STK',
     airportToCenterSummary: '20–30 mins via Nairobi Expressway toll road ($2.50 express fee); avoid Mombasa Rd rush-hour jams.',
     paymentAcceptanceSummary: 'M-Pesa is accepted nearly everywhere (95% of cafes, taxis, dukas). Cards work at hotels & malls; carry KES 1,000–2,000 cash for open-air markets & matatus.',
     routeExamples: [
@@ -734,7 +734,7 @@ export const TRANSIT_MOBILITY_GUIDES: TransitMobilityGuide[] = [
         id: 'tr-nbo-1',
         fromLabel: 'JKIA Terminal 1A',
         toLabel: 'Westlands / Kilimani',
-        mode: 'Ride-Hail / Voya Transfer (via Expressway)',
+        mode: 'Ride-Hail / Navia Transfer (via Expressway)',
         durationMins: 28,
         costMinUsd: 14,
         costMaxUsd: 22,

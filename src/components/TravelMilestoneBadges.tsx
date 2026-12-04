@@ -270,7 +270,7 @@ export function TravelMilestoneBadges({
         id: 'intercontinental_5000km',
         title: '5,000km Intercontinental',
         subtitle: 'Span 5,000+ km across continents in your log.',
-        tierLabel: 'Elite Voyager',
+        tierLabel: 'Elite Navigator',
         currentValue: stats.totalDistanceKm,
         targetValue: 5000,
         unit: 'km',

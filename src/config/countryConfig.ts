@@ -75,6 +75,7 @@ const DEFAULT_COMMISSIONS = {
   transport_drivers: 10,
   restaurants_experiences: 11,
   park_attraction_tickets: 9,
+  photographers_studios: 18,
 };
 
 export const COUNTRY_CONFIGS: Record<string, CountryLocalizationConfig> = {

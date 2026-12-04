@@ -1,7 +1,8 @@
 import { BookingCategory, CommissionCategoryKey } from '../types';
+import { generateSecureToken } from '../utils/securityValidation';
 
 /**
- * VoyaGlobal Modular Commission & Payment Split Configuration
+ * NaviaGlobal Modular Commission & Payment Split Configuration
  *
  * PRODUCTION MIGRATION NOTES:
  * 1. Persistence: Currently persisted in browser `localStorage` (`voyaglobal_commission_settings_v1`)
@@ -32,6 +33,7 @@ export const COMMISSION_CATEGORY_LABELS: Record<CommissionCategoryKey, string> =
   transport_drivers: 'Transport & Drivers',
   restaurants_experiences: 'Restaurants & Local Experiences',
   park_attraction_tickets: 'Park & Attraction Tickets',
+  photographers_studios: 'Photographers & Wedding Shoots',
 };
 
 export const DEFAULT_COMMISSION_SETTINGS: CommissionSettingsConfig = {
@@ -41,6 +43,7 @@ export const DEFAULT_COMMISSION_SETTINGS: CommissionSettingsConfig = {
     transport_drivers: 10,
     restaurants_experiences: 11,
     park_attraction_tickets: 9,
+    photographers_studios: 18,
   },
   customPartnerRatesPct: {
     // Example lower onboarding rate for verified new partners
@@ -109,6 +112,7 @@ export function mapBookingCategoryToCommissionCategory(
     return 'transport_drivers';
   }
   if (category === 'travel_pass') return 'park_attraction_tickets';
+  if (category === 'photographer') return 'photographers_studios';
   if (category === 'dining_lounge' || category === 'restaurant') return 'restaurants_experiences';
   return 'tours_activities';
 }
@@ -165,7 +169,7 @@ export function calculateBookingSplit(params: {
 
 export function generateBookingVerificationCode(cityCode = 'VG'): string {
   const cleanCity = cityCode.replace(/[^A-Z0-9]/gi, '').toUpperCase().slice(0, 3) || 'VOY';
-  const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+  const rand = generateSecureToken(5);
   const stamp = String(Date.now()).slice(-4);
   return `${cleanCity}-${stamp}-${rand}`;
 }

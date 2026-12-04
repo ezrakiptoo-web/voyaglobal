@@ -433,7 +433,7 @@ export function WorldClockPanel({
           </div>
           <div>
             <h3 className="font-display text-lg font-bold text-neutral-950 dark:text-white">
-              VoyaGlobal World Time System
+              NaviaGlobal World Time System
             </h3>
             <p className="text-xs text-neutral-500 dark:text-neutral-400">
               Synchronized live destination clocks, UTC offsets, and flight/meeting time converter across global travel hubs.
@@ -710,7 +710,7 @@ export function WorldClockModal({
       className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="VoyaGlobal World Time System"
+      aria-label="NaviaGlobal World Time System"
     >
       <div className="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-2xl border border-neutral-200 dark:border-orange-500/30 bg-white dark:bg-neutral-950 shadow-2xl">
         <div className="sticky top-0 z-10 px-5 py-3.5 border-b border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/95 backdrop-blur-md flex items-center justify-between">

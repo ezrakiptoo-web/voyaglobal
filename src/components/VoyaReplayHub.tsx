@@ -227,7 +227,7 @@ export default function VoyaReplayHub({
   const handlePublishReplay = async () => {
     const token = await auth.currentUser?.getIdToken().catch(() => null);
     if (!token) {
-      setPubNotice('Sign in to publish your verified trip as a Voya Replay.');
+      setPubNotice('Sign in to publish your verified trip as a Navia Replay.');
       return;
     }
     const targetDest = destinations.find((d) => d.id === pubCityId) || destinations[0];
@@ -270,7 +270,7 @@ export default function VoyaReplayHub({
         durationMinutes: 240,
         actualPaidUsd: Math.round(pubActualUsd * 0.4),
         receiptVerified: true,
-        tipOrRegret: 'Receipt verified via Voya Wallet.',
+        tipOrRegret: 'Receipt verified via Navia Wallet.',
       });
     }
 
@@ -307,9 +307,9 @@ export default function VoyaReplayHub({
       });
       const parsed = await safeParseResponseJson<{ ok?: boolean; pointsAwarded?: number; error?: string }>(resp);
       if (!resp.ok || !parsed.data?.ok) {
-        throw new Error(parsed.data?.error || 'Could not publish Voya Replay.');
+        throw new Error(parsed.data?.error || 'Could not publish Navia Replay.');
       }
-      setPubNotice(`Published! Earned +${parsed.data.pointsAwarded || bonusPoints} Voya Points + ${creatorCommissionPct}% partner booking share.`);
+      setPubNotice(`Published! Earned +${parsed.data.pointsAwarded || bonusPoints} Navia Points + ${creatorCommissionPct}% partner booking share.`);
       setShowPublishModal(false);
       await loadReplays();
     } catch (err) {
@@ -336,7 +336,7 @@ export default function VoyaReplayHub({
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-emerald-300">
-              <Repeat2 className="w-4 h-4" /> Exclusive · Voya Replay (Copy a Real Trip)
+              <Repeat2 className="w-4 h-4" /> Exclusive · Navia Replay (Copy a Real Trip)
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">
               Verified Real Trips With Receipt-Backed Reality Scores
@@ -517,7 +517,7 @@ export default function VoyaReplayHub({
                       type="button"
                       onClick={() => handleDeleteReplay(r.id)}
                       className="p-2 rounded-xl text-rose-600 hover:bg-rose-50"
-                      title="Delete your Voya Replay anytime"
+                      title="Delete your Navia Replay anytime"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -594,7 +594,7 @@ export default function VoyaReplayHub({
             {adaptingBusy ? (
               <div className="py-8 text-center text-xs text-slate-600">
                 <Loader2 className="w-6 h-6 animate-spin mx-auto mb-2 text-emerald-600" />
-                Adapting stops, live local rates, and Voya Verified partners...
+                Adapting stops, live local rates, and Navia Verified partners...
               </div>
             ) : adaptedResult ? (
               <div className="space-y-3">
@@ -657,7 +657,7 @@ export default function VoyaReplayHub({
           <div className="bg-white rounded-3xl max-w-xl w-full max-h-[90vh] overflow-y-auto p-6 shadow-2xl space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h3 className="text-lg font-extrabold text-slate-900">Publish Verified Voya Replay</h3>
+                <h3 className="text-lg font-extrabold text-slate-900">Publish Verified Navia Replay</h3>
                 <p className="text-xs text-slate-600">
                   Imports {bookings.length} in-app booking(s) & {visitedPlaces.length} visited stop(s). Earn +{bonusPoints} pts & {creatorCommissionPct}% partner booking share.
                 </p>

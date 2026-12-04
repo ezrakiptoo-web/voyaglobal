@@ -6,6 +6,7 @@ import type {
 } from '../../types';
 
 const VAULT_SEC_PREFIX = 'vg_vault_sec_v1_';
+const VAULT_MED_SESSION_PREFIX = 'vg_vault_med_s1_';
 const VAULT_ENC_PREFIX = 'vg_vault_enc_v1_';
 const VAULT_SHARES_PREFIX = 'vg_vault_shares_v1_';
 
@@ -24,10 +25,41 @@ export function loadVaultSecuritySettings(userId: string): TravelVaultSecuritySe
   if (typeof window === 'undefined' || !userId) return DEFAULT_VAULT_SECURITY;
   try {
     const raw = localStorage.getItem(`${VAULT_SEC_PREFIX}${userId}`);
-    if (!raw) return DEFAULT_VAULT_SECURITY;
+    const parsed = raw ? (JSON.parse(raw) as Partial<TravelVaultSecuritySettings>) : {};
+    // Strip any legacy plain-text medical/ICE PII from localStorage if present
+    if (
+      parsed.medicalBloodGroup ||
+      parsed.medicalAllergies ||
+      parsed.emergencyContactSummary
+    ) {
+      const medLegacy = {
+        medicalBloodGroup: parsed.medicalBloodGroup || '',
+        medicalAllergies: parsed.medicalAllergies || '',
+        emergencyContactSummary: parsed.emergencyContactSummary || '',
+      };
+      sessionStorage.setItem(`${VAULT_MED_SESSION_PREFIX}${userId}`, JSON.stringify(medLegacy));
+      localStorage.setItem(
+        `${VAULT_SEC_PREFIX}${userId}`,
+        JSON.stringify({
+          extraVaultPinEnabled: Boolean(parsed.extraVaultPinEnabled),
+          extraVaultPinHash: parsed.extraVaultPinHash,
+          requireReauthOnOpen: parsed.requireReauthOnOpen ?? true,
+          offlineDocIds: Array.isArray(parsed.offlineDocIds) ? parsed.offlineDocIds : [],
+          sosEmergencyDocIds: Array.isArray(parsed.sosEmergencyDocIds) ? parsed.sosEmergencyDocIds : [],
+          hideOnAppSwitch: parsed.hideOnAppSwitch ?? true,
+        })
+      );
+    }
+    const medRaw = sessionStorage.getItem(`${VAULT_MED_SESSION_PREFIX}${userId}`);
+    const medParsed = medRaw
+      ? (JSON.parse(medRaw) as Partial<TravelVaultSecuritySettings>)
+      : {};
     return {
       ...DEFAULT_VAULT_SECURITY,
-      ...(JSON.parse(raw) as Partial<TravelVaultSecuritySettings>),
+      ...parsed,
+      medicalBloodGroup: medParsed.medicalBloodGroup || '',
+      medicalAllergies: medParsed.medicalAllergies || '',
+      emergencyContactSummary: medParsed.emergencyContactSummary || '',
     };
   } catch {
     return DEFAULT_VAULT_SECURITY;
@@ -40,7 +72,23 @@ export function saveVaultSecuritySettings(
 ): void {
   if (typeof window === 'undefined' || !userId) return;
   try {
-    localStorage.setItem(`${VAULT_SEC_PREFIX}${userId}`, JSON.stringify(next));
+    const nonSensitiveFlags = {
+      extraVaultPinEnabled: next.extraVaultPinEnabled,
+      extraVaultPinHash: next.extraVaultPinHash,
+      requireReauthOnOpen: next.requireReauthOnOpen,
+      offlineDocIds: next.offlineDocIds,
+      sosEmergencyDocIds: next.sosEmergencyDocIds,
+      hideOnAppSwitch: next.hideOnAppSwitch,
+    };
+    localStorage.setItem(`${VAULT_SEC_PREFIX}${userId}`, JSON.stringify(nonSensitiveFlags));
+    sessionStorage.setItem(
+      `${VAULT_MED_SESSION_PREFIX}${userId}`,
+      JSON.stringify({
+        medicalBloodGroup: next.medicalBloodGroup || '',
+        medicalAllergies: next.medicalAllergies || '',
+        emergencyContactSummary: next.emergencyContactSummary || '',
+      })
+    );
   } catch {
     // Ignore storage quota issues
   }
@@ -49,7 +97,11 @@ export function saveVaultSecuritySettings(
 export function loadVaultShares(userId: string): VaultShareCardPayload[] {
   if (typeof window === 'undefined' || !userId) return [];
   try {
-    const raw = localStorage.getItem(`${VAULT_SHARES_PREFIX}${userId}`);
+    // Purge legacy plain-text share cards from localStorage
+    if (localStorage.getItem(`${VAULT_SHARES_PREFIX}${userId}`)) {
+      localStorage.removeItem(`${VAULT_SHARES_PREFIX}${userId}`);
+    }
+    const raw = sessionStorage.getItem(`${VAULT_SHARES_PREFIX}${userId}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw) as VaultShareCardPayload[];
     return Array.isArray(parsed) ? parsed : [];
@@ -61,7 +113,7 @@ export function loadVaultShares(userId: string): VaultShareCardPayload[] {
 export function saveVaultShares(userId: string, shares: VaultShareCardPayload[]): void {
   if (typeof window === 'undefined' || !userId) return;
   try {
-    localStorage.setItem(`${VAULT_SHARES_PREFIX}${userId}`, JSON.stringify(shares));
+    sessionStorage.setItem(`${VAULT_SHARES_PREFIX}${userId}`, JSON.stringify(shares));
   } catch {
     // Ignore storage quota issues
   }

@@ -1572,7 +1572,7 @@ export function SecurityPinPasswordModal({
                     </div>
                     <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                       {platformBioAvailable
-                        ? 'Approve payments without typing your 4-digit PIN and unlock VoyaGlobal with device biometrics.'
+                        ? 'Approve payments without typing your 4-digit PIN and unlock NaviaGlobal with device biometrics.'
                         : 'Platform WebAuthn authenticator is unavailable or restricted in this frame.'}
                     </p>
                   </div>
@@ -1655,7 +1655,7 @@ export function SecurityPinPasswordModal({
                       Automatic App Lock Timer
                     </div>
                     <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                      Lock VoyaGlobal when switching tabs or sitting idle. Unlock via Fingerprint/Face ID, 4-digit PIN, or Password.
+                      Lock NaviaGlobal when switching tabs or sitting idle. Unlock via Fingerprint/Face ID, 4-digit PIN, or Password.
                     </p>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">

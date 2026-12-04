@@ -1,6 +1,6 @@
 /**
  * WebRTC, MediaDevices, Audio Analyser, and Web Audio Ringtone Engine
- * for Voya Global In-App Calling Center.
+ * for Navia Global In-App Calling Center.
  */
 
 export interface AcquiredMediaResult {
@@ -387,7 +387,7 @@ export class CallRoomClient {
     };
 
     if (typeof BroadcastChannel !== 'undefined') {
-      this.bc = new BroadcastChannel(`voya_calls_${this.roomCode}`);
+      this.bc = new BroadcastChannel(`navia_calls_${this.roomCode}`);
       this.bc.onmessage = (ev) => {
         const msg = ev.data as {
           fromPeerId?: string;

@@ -12,7 +12,7 @@ export const DANGER_ZONES_CATALOG: DangerZoneRecord[] = [
     updatedDate: '2026-11-20',
     description:
       'High vehicular bottleneck and crowded sidewalks increase opportunistic bag or open-window device theft, especially in slow traffic.',
-    saferAlternative: 'Use Kenyatta Avenue bypass or request Voya Verified door-to-door chauffeur.',
+    saferAlternative: 'Use Kenyatta Avenue bypass or request Navia Verified door-to-door chauffeur.',
     timeRule: 'after_dark',
     coords: { lat: -1.2845, lng: 36.8295 },
     radiusMeters: 650,
@@ -79,7 +79,7 @@ export const DANGER_ZONES_CATALOG: DangerZoneRecord[] = [
     sourceType: 'police',
     updatedDate: '2026-11-22',
     description:
-      'Buy rail or monument passes only at official counters or via Voya Vault; keep zipped bags worn forward.',
+      'Buy rail or monument passes only at official counters or via Navia Vault; keep zipped bags worn forward.',
     saferAlternative: 'Use official RER ticket hall or Saint-Germain pickup zones.',
     timeRule: 'all_hours',
     coords: { lat: 48.8809, lng: 2.3553 },
@@ -97,7 +97,7 @@ export const DANGER_ZONES_CATALOG: DangerZoneRecord[] = [
     updatedDate: '2026-11-25',
     description:
       'High-speed shifting dunes and sudden visibility drops make unescorted off-road driving hazardous.',
-    saferAlternative: 'Book licensed Voya Verified conservation desert convoys with recovery rigs.',
+    saferAlternative: 'Book licensed Navia Verified conservation desert convoys with recovery rigs.',
     timeRule: 'all_hours',
     coords: { lat: 24.8355, lng: 55.3492 },
     radiusMeters: 2000,
@@ -113,7 +113,7 @@ export const DANGER_ZONES_CATALOG: DangerZoneRecord[] = [
     sourceType: 'police',
     updatedDate: '2026-11-21',
     description:
-      'Confirm official yellow medallion or Voya Verified plates before placing luggage in trunk.',
+      'Confirm official yellow medallion or Navia Verified plates before placing luggage in trunk.',
     saferAlternative: 'Board at Port Authority indoor taxi dispatch line.',
     timeRule: 'all_hours',
     coords: { lat: 40.757, lng: -73.9903 },
@@ -126,7 +126,7 @@ export const DANGER_ZONES_CATALOG: DangerZoneRecord[] = [
     title: 'Rapid Tablecloth Fog & Unlit Solo Trail Warning',
     areaName: 'Table Mountain Lower Platteklip West After Dusk',
     severity: 'avoid',
-    sourceName: 'SANParks Mountain Rescue & Voya Partner',
+    sourceName: 'SANParks Mountain Rescue & Navia Partner',
     sourceType: 'partner',
     updatedDate: '2026-11-23',
     description:

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Calendar,
   CheckCircle2,
   Eye,
   Film,
@@ -14,6 +15,8 @@ import {
   TrendingUp,
   Upload,
   Video,
+  Volume2,
+  VolumeX,
 } from 'lucide-react';
 import { auth } from '../firebase';
 import { SUPPORTED_CURRENCIES } from '../config/countryConfig';
@@ -33,6 +36,33 @@ export interface VideoAdvertisingPanelProps {
   isAdmin: boolean;
   adminEmail: string;
   onOpenEarningsDashboard?: () => void;
+}
+
+function toDateInputValue(ms: number): string {
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function addDaysToDateInput(baseIso: string, days: number): string {
+  const baseMs = Date.parse(`${baseIso}T00:00:00.000Z`);
+  if (!Number.isFinite(baseMs)) return toDateInputValue(Date.now() + days * 24 * 3600 * 1000);
+  return toDateInputValue(baseMs + Math.max(0, days - 1) * 24 * 3600 * 1000);
+}
+
+function computeScheduleDays(startIso: string, endIso: string): number {
+  const s = Date.parse(`${startIso}T00:00:00.000Z`);
+  const e = Date.parse(`${endIso}T23:59:59.999Z`);
+  if (!Number.isFinite(s) || !Number.isFinite(e) || e < s) return 1;
+  return Math.max(1, Math.ceil((e - s) / (24 * 3600 * 1000)));
+}
+
+function getCampaignScheduleState(ad: VideoPanelAdCampaign, nowMs: number): 'live' | 'scheduled' | 'ended' | 'paused' | 'completed' {
+  if (ad.status === 'completed') return 'completed';
+  if (ad.status === 'paused' || ad.status === 'pending') return 'paused';
+  const startMs = typeof ad.scheduledStartAtMs === 'number' ? ad.scheduledStartAtMs : ad.createdAtMs;
+  const endMs = typeof ad.scheduledEndAtMs === 'number' ? ad.scheduledEndAtMs : ad.expiresAtMs;
+  if (typeof startMs === 'number' && nowMs < startMs) return 'scheduled';
+  if (typeof endMs === 'number' && nowMs > endMs) return 'ended';
+  return 'live';
 }
 
 export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
@@ -73,12 +103,21 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
   const [offerPriceUsd, setOfferPriceUsd] = useState('145');
   const [budgetAmount, setBudgetAmount] = useState('250');
   const [budgetCurrency, setBudgetCurrency] = useState<SupportedCurrencyCode>('USD');
+  const [startDate, setStartDate] = useState(() => toDateInputValue(Date.now()));
+  const [endDate, setEndDate] = useState(() => addDaysToDateInput(toDateInputValue(Date.now()), 14));
   const [durationDays, setDurationDays] = useState(14);
+  const [autoPlayMuted, setAutoPlayMuted] = useState(true);
   const [paymentMethod, setPaymentMethod] = useState<OwnerPaymentChannel>('mpesa');
   const [posterPreset, setPosterPreset] =
     useState<VideoPanelAdCampaign['videoPosterPreset']>('safari');
   const [initialStatus, setInitialStatus] = useState<'active' | 'paused'>('active');
   const [creating, setCreating] = useState(false);
+
+  // Inline schedule editor for existing campaigns
+  const [editingScheduleId, setEditingScheduleId] = useState<string | null>(null);
+  const [editStartDate, setEditStartDate] = useState('');
+  const [editEndDate, setEditEndDate] = useState('');
+  const [savingSchedule, setSavingSchedule] = useState(false);
 
   const getAdminToken = useCallback(async (): Promise<string> => {
     const token = await auth.currentUser?.getIdToken();
@@ -235,6 +274,14 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
       setError('Enter a valid campaign budget of at least 5.');
       return;
     }
+    if (!startDate || !endDate) {
+      setError('Please select both a campaign start date and end date.');
+      return;
+    }
+    if (Date.parse(`${endDate}T23:59:59.999Z`) < Date.parse(`${startDate}T00:00:00.000Z`)) {
+      setError('Campaign end date must be on or after the start date.');
+      return;
+    }
 
     setCreating(true);
     try {
@@ -246,7 +293,7 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          partnerName: partnerName.trim() || 'Voya Featured Partner',
+          partnerName: partnerName.trim() || 'Navia Featured Partner',
           title: title.trim(),
           caption: caption.trim(),
           city: city.trim() || 'Nairobi',
@@ -257,6 +304,9 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
           originalAmount: amount,
           originalCurrency: budgetCurrency,
           durationDays,
+          startDate,
+          endDate,
+          autoPlayMuted,
           paymentMethod,
           status: initialStatus,
           videoPosterPreset: posterPreset,
@@ -281,7 +331,7 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
         await loadData();
       }
       setNotice(
-        `Published video ad "${json.adCampaign.title}" (${json.adCampaign.receiptCode}) and linked revenue to Earnings Dashboard.`
+        `Published video ad "${json.adCampaign.title}" (${json.adCampaign.receiptCode}) scheduled ${startDate} to ${endDate}.`
       );
       setTitle('');
       setCaption('');
@@ -294,6 +344,70 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
       setError(err instanceof Error ? err.message : 'Unable to create campaign.');
     } finally {
       setCreating(false);
+    }
+  };
+
+  const handleToggleAutoPlayMuted = async (adId: string, nextValue: boolean) => {
+    setError(null);
+    try {
+      const token = await getAdminToken();
+      const res = await fetch(`/api/owner/earnings/video-ads/${encodeURIComponent(adId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ autoPlayMuted: nextValue }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        overview?: OwnerEarningsOverviewPayload;
+      };
+      if (!res.ok) throw new Error(json.error || 'Failed to update auto-play muted setting.');
+      if (json.overview) setOverview(json.overview);
+      else await loadData();
+      setNotice(`Auto-play muted ${nextValue ? 'enabled' : 'disabled'} for campaign.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to update auto-play setting.');
+    }
+  };
+
+  const handleSaveSchedule = async (adId: string) => {
+    setError(null);
+    if (!editStartDate || !editEndDate) {
+      setError('Both start date and end date are required.');
+      return;
+    }
+    if (Date.parse(`${editEndDate}T23:59:59.999Z`) < Date.parse(`${editStartDate}T00:00:00.000Z`)) {
+      setError('End date must be on or after the start date.');
+      return;
+    }
+    setSavingSchedule(true);
+    try {
+      const token = await getAdminToken();
+      const res = await fetch(`/api/owner/earnings/video-ads/${encodeURIComponent(adId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ startDate: editStartDate, endDate: editEndDate }),
+      });
+      const json = (await res.json()) as {
+        ok?: boolean;
+        error?: string;
+        overview?: OwnerEarningsOverviewPayload;
+      };
+      if (!res.ok) throw new Error(json.error || 'Failed to update campaign schedule.');
+      if (json.overview) setOverview(json.overview);
+      else await loadData();
+      setEditingScheduleId(null);
+      setNotice(`Updated campaign schedule (${editStartDate} → ${editEndDate}).`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to save schedule.');
+    } finally {
+      setSavingSchedule(false);
     }
   };
 
@@ -405,8 +519,15 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
   const filteredAds = useMemo(() => {
     const list = overview?.videoAds || [];
     const q = searchQuery.trim().toLowerCase();
+    const nowMs = Date.now();
     return list.filter((ad) => {
-      if (statusFilter !== 'all' && ad.status !== statusFilter) return false;
+      const schedState = getCampaignScheduleState(ad, nowMs);
+      if (statusFilter === 'live' && schedState !== 'live') return false;
+      if (statusFilter === 'scheduled' && schedState !== 'scheduled') return false;
+      if (statusFilter === 'ended' && schedState !== 'ended' && schedState !== 'completed') return false;
+      if (['active', 'paused', 'completed'].includes(statusFilter) && ad.status !== statusFilter) {
+        return false;
+      }
       if (q) {
         return (
           ad.title.toLowerCase().includes(q) ||
@@ -606,6 +727,9 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                   <video
                     src={uploadedVideoUrl}
                     controls
+                    autoPlay={autoPlayMuted}
+                    muted={autoPlayMuted}
+                    loop
                     playsInline
                     onLoadedMetadata={(e) => {
                       const dur = Math.round(e.currentTarget.duration || 20);
@@ -614,7 +738,7 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                     className="w-full max-h-56 rounded-lg bg-black border border-neutral-800"
                   />
                   <div className="text-[11px] font-mono text-neutral-500 truncate">
-                    {uploadedFileName || uploadedVideoUrl} · {detectedDurationSec}s
+                    {uploadedFileName || uploadedVideoUrl} · {detectedDurationSec}s · {autoPlayMuted ? 'Auto-play muted' : 'Tap-to-play audio'}
                   </div>
                 </div>
               ) : (
@@ -633,6 +757,39 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                   </span>
                 </button>
               )}
+
+              {/* Auto-play Muted Toggle */}
+              <div className="p-3 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 flex items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <div className="font-semibold text-neutral-900 dark:text-white flex items-center gap-1.5">
+                    {autoPlayMuted ? (
+                      <VolumeX className="w-3.5 h-3.5 text-[#0D9488]" />
+                    ) : (
+                      <Volume2 className="w-3.5 h-3.5 text-neutral-500" />
+                    )}
+                    <span>Auto-play muted</span>
+                  </div>
+                  <p className="text-[11px] text-neutral-500">
+                    Starts playing silently in traveler reels until tapped to unmute.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={autoPlayMuted}
+                  aria-label="Toggle Auto-play muted"
+                  onClick={() => setAutoPlayMuted((v) => !v)}
+                  className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors cursor-pointer ${
+                    autoPlayMuted ? 'bg-[#0D9488]' : 'bg-neutral-300 dark:bg-neutral-700'
+                  }`}
+                >
+                  <span
+                    className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                      autoPlayMuted ? 'translate-x-6' : 'translate-x-1'
+                    }`}
+                  />
+                </button>
+              </div>
 
               <div>
                 <label className="block font-semibold mb-1 text-[11px] text-neutral-600 dark:text-neutral-400">
@@ -742,7 +899,7 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
                 <label className="block font-semibold mb-1">Ad Budget Paid</label>
                 <input
@@ -784,17 +941,6 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                 </select>
               </div>
               <div>
-                <label className="block font-semibold mb-1">Days</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={180}
-                  value={durationDays}
-                  onChange={(e) => setDurationDays(Number(e.target.value))}
-                  className="w-full px-2.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black font-mono tabular-nums"
-                />
-              </div>
-              <div>
                 <label className="block font-semibold mb-1">Offer Price ($)</label>
                 <input
                   type="number"
@@ -803,6 +949,80 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                   onChange={(e) => setOfferPriceUsd(e.target.value)}
                   className="w-full px-2.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black font-mono tabular-nums"
                 />
+              </div>
+            </div>
+
+            {/* Campaign Scheduling System (Start Date & End Date) */}
+            <div className="p-3.5 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black space-y-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="font-semibold text-neutral-800 dark:text-neutral-200 flex items-center gap-1.5">
+                  <Calendar className="w-3.5 h-3.5 text-[#EA580C]" />
+                  <span>Campaign Schedule Window</span>
+                </div>
+                <span className="text-[11px] font-mono text-neutral-500 tabular-nums">
+                  {computeScheduleDays(startDate, endDate)} days ·{' '}
+                  {Date.parse(`${startDate}T00:00:00.000Z`) > Date.now()
+                    ? `Scheduled (${startDate} → ${endDate})`
+                    : `Live window (${startDate} → ${endDate})`}
+                </span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block font-semibold mb-1 text-[11px]">Start Date</label>
+                  <input
+                    type="date"
+                    required
+                    value={startDate}
+                    onChange={(e) => {
+                      const nextStart = e.target.value;
+                      setStartDate(nextStart);
+                      if (nextStart && endDate && nextStart > endDate) {
+                        const adjustedEnd = addDaysToDateInput(nextStart, Math.max(1, durationDays));
+                        setEndDate(adjustedEnd);
+                        setDurationDays(computeScheduleDays(nextStart, adjustedEnd));
+                      } else if (nextStart && endDate) {
+                        setDurationDays(computeScheduleDays(nextStart, endDate));
+                      }
+                    }}
+                    aria-label="Campaign Start Date"
+                    className="w-full px-2.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1 text-[11px]">End Date</label>
+                  <input
+                    type="date"
+                    required
+                    min={startDate}
+                    value={endDate}
+                    onChange={(e) => {
+                      const nextEnd = e.target.value;
+                      setEndDate(nextEnd);
+                      if (startDate && nextEnd) {
+                        setDurationDays(computeScheduleDays(startDate, nextEnd));
+                      }
+                    }}
+                    aria-label="Campaign End Date"
+                    className="w-full px-2.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold mb-1 text-[11px]">Duration (Days)</label>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    value={durationDays}
+                    onChange={(e) => {
+                      const d = Math.max(1, Math.min(365, Number(e.target.value) || 1));
+                      setDurationDays(d);
+                      if (startDate) {
+                        setEndDate(addDaysToDateInput(startDate, d));
+                      }
+                    }}
+                    className="w-full px-2.5 py-2 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 font-mono tabular-nums"
+                  />
+                </div>
               </div>
             </div>
 
@@ -880,9 +1100,10 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
               className="px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-black"
             >
               <option value="all">All Statuses</option>
-              <option value="active">Active</option>
+              <option value="live">Live Now (In Schedule)</option>
+              <option value="scheduled">Upcoming (Scheduled)</option>
               <option value="paused">Paused</option>
-              <option value="completed">Completed</option>
+              <option value="ended">Ended / Completed</option>
             </select>
           </div>
         </div>
@@ -898,9 +1119,10 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                 <tr>
                   <th className="py-2 pr-3">Campaign &amp; Creative</th>
                   <th className="py-2 pr-3">Partner &amp; City</th>
+                  <th className="py-2 pr-3">Schedule Window</th>
+                  <th className="py-2 pr-3">Playback</th>
                   <th className="py-2 pr-3">Impressions</th>
                   <th className="py-2 pr-3">Clicks / CTR</th>
-                  <th className="py-2 pr-3">Paid Budget</th>
                   <th className="py-2 pr-3">Confirmed Earnings ({displayCurrency})</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2">Actions</th>
@@ -911,6 +1133,12 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                   const rowEarn = earningsByAdId.get(ad.id);
                   const ctr =
                     ad.impressions > 0 ? ((ad.clicks / ad.impressions) * 100).toFixed(2) : '0.00';
+                  const startMs = typeof ad.scheduledStartAtMs === 'number' ? ad.scheduledStartAtMs : ad.createdAtMs;
+                  const endMs = typeof ad.scheduledEndAtMs === 'number' ? ad.scheduledEndAtMs : ad.expiresAtMs;
+                  const startIso = toDateInputValue(startMs);
+                  const endIso = toDateInputValue(endMs);
+                  const schedState = getCampaignScheduleState(ad, Date.now());
+                  const isAutoPlayMuted = ad.autoPlayMuted !== false;
                   return (
                     <React.Fragment key={ad.id}>
                       <tr className="hover:bg-neutral-50/70 dark:hover:bg-neutral-900/40">
@@ -958,6 +1186,45 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                             {ad.city}, {ad.country}
                           </div>
                         </td>
+                        <td className="py-3 pr-3 font-mono text-[11px] whitespace-nowrap">
+                          <div>{startIso} → {endIso}</div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (editingScheduleId === ad.id) {
+                                setEditingScheduleId(null);
+                              } else {
+                                setEditStartDate(startIso);
+                                setEditEndDate(endIso);
+                                setEditingScheduleId(ad.id);
+                              }
+                            }}
+                            className="text-[10px] text-[#0D9488] hover:underline font-sans font-semibold cursor-pointer"
+                          >
+                            {editingScheduleId === ad.id ? 'Close Schedule' : 'Edit Schedule'}
+                          </button>
+                        </td>
+                        <td className="py-3 pr-3 whitespace-nowrap">
+                          <button
+                            type="button"
+                            role="switch"
+                            aria-checked={isAutoPlayMuted}
+                            onClick={() => void handleToggleAutoPlayMuted(ad.id, !isAutoPlayMuted)}
+                            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold cursor-pointer ${
+                              isAutoPlayMuted
+                                ? 'border-teal-500/40 bg-teal-50 dark:bg-teal-950/30 text-[#0D9488] dark:text-teal-300'
+                                : 'border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300'
+                            }`}
+                            title="Toggle Auto-play muted"
+                          >
+                            {isAutoPlayMuted ? (
+                              <VolumeX className="w-3 h-3" />
+                            ) : (
+                              <Volume2 className="w-3 h-3" />
+                            )}
+                            <span>{isAutoPlayMuted ? 'Auto-play Muted' : 'Tap-to-Play'}</span>
+                          </button>
+                        </td>
                         <td className="py-3 pr-3 font-mono tabular-nums">
                           <div>{ad.impressions.toLocaleString()}</div>
                           <button
@@ -980,33 +1247,37 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                             + Track Click
                           </button>
                         </td>
-                        <td className="py-3 pr-3 font-mono tabular-nums whitespace-nowrap">
-                          <div>
-                            {formatMoneyInCurrency(ad.originalAmount, ad.originalCurrency)}{' '}
-                            <span className="text-neutral-500">{ad.originalCurrency}</span>
-                          </div>
-                          <div className="text-[10px] text-neutral-500 uppercase">
-                            {ad.paymentMethod} · {ad.durationDays}d
-                          </div>
-                        </td>
                         <td className="py-3 pr-3 font-mono font-bold tabular-nums text-[#0D9488] dark:text-teal-300">
-                          {formatUsdConverted(
-                            rowEarn?.confirmedNetUsd ?? 0,
-                            displayCurrency,
-                            overview?.exchangeRates
-                          )}
+                          <div>
+                            {formatUsdConverted(
+                              rowEarn?.confirmedNetUsd ?? 0,
+                              displayCurrency,
+                              overview?.exchangeRates
+                            )}
+                          </div>
+                          <div className="text-[10px] font-normal text-neutral-500">
+                            {formatMoneyInCurrency(ad.originalAmount, ad.originalCurrency)} {ad.originalCurrency}
+                          </div>
                         </td>
-                        <td className="py-3 pr-3 font-mono text-[11px] uppercase font-bold">
+                        <td className="py-3 pr-3 font-mono text-[11px] uppercase font-bold whitespace-nowrap">
                           <span
                             className={
-                              ad.status === 'active'
+                              schedState === 'live'
                                 ? 'text-emerald-600 dark:text-emerald-400'
-                                : ad.status === 'paused'
-                                  ? 'text-amber-600 dark:text-amber-400'
-                                  : 'text-neutral-500'
+                                : schedState === 'scheduled'
+                                  ? 'text-indigo-600 dark:text-indigo-400'
+                                  : schedState === 'paused'
+                                    ? 'text-amber-600 dark:text-amber-400'
+                                    : 'text-neutral-500'
                             }
                           >
-                            {ad.status}
+                            {schedState === 'live'
+                              ? 'Live Now'
+                              : schedState === 'scheduled'
+                                ? 'Scheduled'
+                                : schedState === 'ended'
+                                  ? 'Ended'
+                                  : schedState}
                           </span>
                         </td>
                         <td className="py-3">
@@ -1074,13 +1345,60 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                           </div>
                         </td>
                       </tr>
+                      {editingScheduleId === ad.id && (
+                        <tr>
+                          <td colSpan={9} className="p-3.5 bg-neutral-50 dark:bg-black border-b border-neutral-200 dark:border-neutral-800">
+                            <div className="flex flex-wrap items-end gap-3 text-xs">
+                              <div>
+                                <label className="block text-[11px] font-semibold mb-1">Start Date</label>
+                                <input
+                                  type="date"
+                                  value={editStartDate}
+                                  onChange={(e) => setEditStartDate(e.target.value)}
+                                  aria-label="Edit Start Date"
+                                  className="px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 font-mono"
+                                />
+                              </div>
+                              <div>
+                                <label className="block text-[11px] font-semibold mb-1">End Date</label>
+                                <input
+                                  type="date"
+                                  min={editStartDate}
+                                  value={editEndDate}
+                                  onChange={(e) => setEditEndDate(e.target.value)}
+                                  aria-label="Edit End Date"
+                                  className="px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-950 font-mono"
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                disabled={savingSchedule}
+                                onClick={() => void handleSaveSchedule(ad.id)}
+                                className="px-3.5 py-1.5 rounded-lg bg-[#0D9488] hover:bg-teal-700 text-white font-semibold cursor-pointer disabled:opacity-50"
+                              >
+                                {savingSchedule ? 'Saving...' : 'Save Schedule'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingScheduleId(null)}
+                                className="px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 font-semibold cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
                       {previewAdId === ad.id && ad.videoUrl && (
                         <tr>
-                          <td colSpan={8} className="p-4 bg-neutral-50 dark:bg-black">
+                          <td colSpan={9} className="p-4 bg-neutral-50 dark:bg-black">
                             <div className="flex flex-col sm:flex-row items-start gap-4">
                               <video
                                 src={ad.videoUrl}
                                 controls
+                                autoPlay={isAutoPlayMuted}
+                                muted={isAutoPlayMuted}
+                                loop
                                 playsInline
                                 className="w-full max-w-sm rounded-lg border border-neutral-200 dark:border-neutral-800 bg-black"
                               />
@@ -1091,6 +1409,9 @@ export const VideoAdvertisingPanel: React.FC<VideoAdvertisingPanelProps> = ({
                                 <p className="text-neutral-600 dark:text-neutral-300 max-w-md">
                                   {ad.caption}
                                 </p>
+                                <div className="font-mono text-[11px] text-neutral-500">
+                                  Schedule: {startIso} → {endIso} · Playback: {isAutoPlayMuted ? 'Auto-play muted' : 'Tap to play'}
+                                </div>
                                 <div className="font-mono text-[11px] text-neutral-500">
                                   CTA: {ad.ctaLabel}
                                   {ad.offerPriceUsd ? ` · Offer $${ad.offerPriceUsd}` : ''}

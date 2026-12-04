@@ -31,6 +31,7 @@ import type {
 import { getT } from '../i18n/translations';
 import { CurrencyConverterPanel } from './CurrencyConverter';
 import { BudgetTracker } from './BudgetTracker';
+import { BudgetGuardBanner } from './BudgetGuardBanner';
 import { ExpenseBreakdownChart } from './ExpenseBreakdownChart';
 import { GroupExpenseSplitter } from './GroupExpenseSplitter';
 import { MpesaAccountCard } from './MpesaAccountPanel';
@@ -131,6 +132,7 @@ interface WalletSavingsViewProps {
   }) => Promise<void>;
   onToggleSplitExpenseSettled: (expenseId: string, nextSettled: boolean) => Promise<void>;
   onDeleteSplitExpense: (expenseId: string) => Promise<void>;
+  initialWalletTab?: 'wallet' | 'splitter';
 }
 
 export function WalletSavingsView({
@@ -183,9 +185,15 @@ export function WalletSavingsView({
   onCreateSplitExpense,
   onToggleSplitExpenseSettled,
   onDeleteSplitExpense,
+  initialWalletTab,
 }: WalletSavingsViewProps) {
   const t = getT(language);
-  const [walletTab, setWalletTab] = useState<'wallet' | 'splitter'>('wallet');
+  const [walletTab, setWalletTab] = useState<'wallet' | 'splitter'>(initialWalletTab || 'wallet');
+  useEffect(() => {
+    if (initialWalletTab) {
+      setWalletTab(initialWalletTab);
+    }
+  }, [initialWalletTab]);
   const [depositInput, setDepositInput] = useState('250');
   const [depositMethod, setDepositMethod] = useState<
     'PayPal' | 'Visa Card' | 'Mastercard' | 'M-Pesa Express' | 'Bank Transfer'
@@ -337,7 +345,7 @@ export function WalletSavingsView({
             mpesaPhone: norm.displayPhone,
           }),
           amt,
-          'VoyaGlobal Wallet M-Pesa Top-Up',
+          'NaviaGlobal Wallet M-Pesa Top-Up',
           0,
           (progressMsg) => setStatusMsg(progressMsg)
         );
@@ -347,7 +355,7 @@ export function WalletSavingsView({
           `${authRes.maskedAccount} · Ref ${authRes.receiptCode}`
         );
         setStatusMsg(
-          `Added $${amt.toFixed(2)} via ${authRes.providerLabel} (${authRes.maskedAccount} · Ref ${authRes.receiptCode}) into your VoyaGlobal wallet.`
+          `Added $${amt.toFixed(2)} via ${authRes.providerLabel} (${authRes.maskedAccount} · Ref ${authRes.receiptCode}) into your NaviaGlobal wallet.`
         );
       } catch (err) {
         setStatusMsg(err instanceof Error ? err.message : 'M-Pesa top-up failed.');
@@ -369,13 +377,13 @@ export function WalletSavingsView({
             paypalEmail: userEmail.trim(),
           }),
           amt,
-          'VoyaGlobal Wallet Top-Up'
+          'NaviaGlobal Wallet Top-Up'
         );
         methodTitle = `${authRes.providerLabel} Top-Up`;
         note = `${authRes.maskedAccount} · Ref ${authRes.receiptCode}`;
       }
       await onDepositWallet(amt, methodTitle, note);
-      setStatusMsg(`Added $${amt.toFixed(2)} via ${depositMethod} into your VoyaGlobal wallet.`);
+      setStatusMsg(`Added $${amt.toFixed(2)} via ${depositMethod} into your NaviaGlobal wallet.`);
     } catch (err) {
       setStatusMsg(err instanceof Error ? err.message : 'Unable to complete wallet deposit.');
     } finally {
@@ -891,7 +899,7 @@ export function WalletSavingsView({
                   </span>
                 </div>
                 <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                  Redeem VoyaGlobal Rewards at <strong className="text-neutral-900 dark:text-white">100 pts = $1.00 USD</strong> directly into your Spending Wallet.
+                  Redeem NaviaGlobal Rewards at <strong className="text-neutral-900 dark:text-white">100 pts = $1.00 USD</strong> directly into your Spending Wallet.
                 </p>
                 <div className="flex flex-wrap items-center gap-2">
                   <input
@@ -1215,6 +1223,19 @@ export function WalletSavingsView({
         isAdmin={isAdmin}
         onSavePhone={onSaveMpesaPhone}
         onTopUpWithMpesa={onOpenMpesaTopUp}
+      />
+
+      {/* Budget Guard Live Alert Banner */}
+      <BudgetGuardBanner
+        dailySpendLimitUsd={profile.dailySpendLimitUsd}
+        budgets={budgets}
+        bookings={bookings}
+        transactions={transactions}
+        onUpdateDailyLimit={
+          onSaveWalletGuards
+            ? (limitUsd) => onSaveWalletGuards({ dailySpendLimitUsd: limitUsd })
+            : undefined
+        }
       />
 
       {/* Trip Category Budget Tracker */}

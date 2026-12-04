@@ -195,7 +195,7 @@ export function TripInSentencePlanner({
         paymentMethod: payMethod,
       });
       setBookingFeedback(
-        `One-tap booked "${listing.title}" (${formatMoney(listing.priceUsd)}) under Voya Escrow Protection!`
+        `One-tap booked "${listing.title}" (${formatMoney(listing.priceUsd)}) under Navia Escrow Protection!`
       );
     } catch (err) {
       setBookingFeedback(
@@ -216,7 +216,7 @@ export function TripInSentencePlanner({
               Trip-in-a-Sentence Concierge Builder
             </h2>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Describe your dream trip in one sentence — get a day-by-day route matched to Voya Verified stays &amp; instant 1-tap booking.
+              Describe your dream trip in one sentence — get a day-by-day route matched to Navia Verified stays &amp; instant 1-tap booking.
             </p>
           </div>
         </div>
@@ -337,7 +337,7 @@ export function TripInSentencePlanner({
           <div className="space-y-2">
             <div className="text-xs font-bold text-[#0B1D3A] dark:text-white flex items-center gap-1.5">
               <BedDouble className="w-4 h-4 text-[#0D9488]" />
-              <span>Matched Voya Verified Stays in {activeCity.city} (1-Tap Booking)</span>
+              <span>Matched Navia Verified Stays in {activeCity.city} (1-Tap Booking)</span>
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {matchedHotelsAndStays.map((item) => (

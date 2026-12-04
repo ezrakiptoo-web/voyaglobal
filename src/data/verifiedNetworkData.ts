@@ -372,7 +372,7 @@ export const CURATED_PRICE_REPORTS: LivePriceReportRecord[] = [
     paidUsd: 24,
     localPriceLabel: 'AED 89',
     verdict: 'fair',
-    notes: 'Picked up faster via VoyaGlobal eSIM pass before landing.',
+    notes: 'Picked up faster via NaviaGlobal eSIM pass before landing.',
     createdAtMs: Date.now() - 12 * 60 * 60 * 1000,
   },
   {
@@ -386,7 +386,7 @@ export const CURATED_PRICE_REPORTS: LivePriceReportRecord[] = [
     paidUsd: 38,
     localPriceLabel: 'IDR 600,000',
     verdict: 'bargain',
-    notes: 'Fuel & parking included with verified VoyaGlobal driver.',
+    notes: 'Fuel & parking included with verified NaviaGlobal driver.',
     createdAtMs: Date.now() - 16 * 60 * 60 * 1000,
   },
   // Historical Stay & Hotel Observations

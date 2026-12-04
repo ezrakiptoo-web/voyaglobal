@@ -122,7 +122,7 @@ function synthesizeRoute(origin: AirportHub, dest: AirportHub): FlightRoute {
   return {
     id: `fl-dyn-${origin.iata.toLowerCase()}-${dest.iata.toLowerCase()}`,
     flightNumber: `EZ-${100 + ((origin.iata.charCodeAt(0) + dest.iata.charCodeAt(1)) % 850)}`,
-    airline: 'VoyaGlobal Alliance',
+    airline: 'NaviaGlobal Alliance',
     aircraft: km > 4500 ? 'Boeing 787-9 Dreamliner' : 'Airbus A321neo XLR',
     originCityId: origin.cityId,
     originIata: origin.iata,
@@ -176,7 +176,7 @@ export function PlaneBookingPlatform({
   const [apiFlights, setApiFlights] = useState<FlightRoute[]>(FLIGHT_ROUTES);
   const [flightsLoading, setFlightsLoading] = useState(false);
   const [flightProviderLabel, setFlightProviderLabel] = useState<string>(
-    'VoyaGlobal Real-Time Availability Engine'
+    'NaviaGlobal Real-Time Availability Engine'
   );
   const [flightSearchError, setFlightSearchError] = useState<string | null>(null);
   const [flightLastSyncedAt, setFlightLastSyncedAt] = useState<string | null>(null);
@@ -365,7 +365,7 @@ export function PlaneBookingPlatform({
           ...primary,
           id: `${primary.id}-jet`,
           flightNumber: `EZ-JET-${(originHub.iata.charCodeAt(0) + destHub.iata.charCodeAt(0)) % 99}`,
-          airline: 'VoyaGlobal Private Jets',
+          airline: 'NaviaGlobal Private Jets',
           aircraft: 'Bombardier Global 6500 (Charter)',
           departureTime: '11:30',
           stops: 0,
@@ -524,7 +524,7 @@ export function PlaneBookingPlatform({
             </div>
             <div>
               <h2 className="font-display text-2xl font-bold text-neutral-950 dark:text-white">
-                VoyaGlobal SkyDesk — Plane Booking Platform
+                NaviaGlobal SkyDesk — Plane Booking Platform
               </h2>
               <p className="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
                 Search live commercial flights &amp; private jet availability, check real-time fares &amp; seat counts, and confirm e-tickets instantly.

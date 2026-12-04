@@ -139,7 +139,7 @@ export function TripIntentPlanner({
             Where are you going &amp; what are you intending to do?
           </h2>
           <p className="text-xs text-neutral-600 dark:text-neutral-400">
-            Tell VoyaGlobal your destination and plans to save your itinerary and tailor bookings, maps, and community recommendations.
+            Tell NaviaGlobal your destination and plans to save your itinerary and tailor bookings, maps, and community recommendations.
           </p>
         </div>
         {tripPlans.length > 0 && (

@@ -27,6 +27,12 @@ import { auth } from '../firebase';
 import { safeParseResponseJson } from '../utils/safeFetch';
 import type { TravelDocumentRecord } from '../types';
 import { loadVaultSecuritySettings } from '../modules/travelVault/vaultCryptoService';
+import {
+  sanitizeHttpUrl,
+  sanitizeMailtoHref,
+  sanitizeSmsHref,
+  sanitizeTelHref,
+} from '../utils/securityValidation';
 
 interface RescueSosModalProps {
   open: boolean;
@@ -57,7 +63,7 @@ export function RescueSosModal({
   selectedCityId,
   userId = '',
   travelDocuments = [],
-  travelerName = 'VoyaGlobal Traveler',
+  travelerName = 'NaviaGlobal Traveler',
   activeBookingSummary = '',
   activeShareUrl = null,
   activeShareToken = null,
@@ -72,21 +78,33 @@ export function RescueSosModal({
   const [locError, setLocError] = useState<string | null>(null);
   const [liveSharing, setLiveSharing] = useState(false);
   const [shareBusy, setShareBusy] = useState(false);
-  const [shareRecipient, setShareRecipient] = useState(() =>
-    typeof window !== 'undefined'
-      ? localStorage.getItem('vg_sos_contact_name') || 'Family / Emergency Contact'
-      : 'Family / Emergency Contact'
-  );
-  const [trustedPhone, setTrustedPhone] = useState(() =>
-    typeof window !== 'undefined'
-      ? localStorage.getItem('vg_sos_contact_phone') || ''
-      : ''
-  );
-  const [trustedEmail, setTrustedEmail] = useState(() =>
-    typeof window !== 'undefined'
-      ? localStorage.getItem('vg_sos_contact_email') || ''
-      : ''
-  );
+  const [shareRecipient, setShareRecipient] = useState(() => {
+    if (typeof window === 'undefined') return 'Family / Emergency Contact';
+    const legacy = localStorage.getItem('vg_sos_contact_name');
+    if (legacy) {
+      sessionStorage.setItem('vg_sos_contact_name', legacy);
+      localStorage.removeItem('vg_sos_contact_name');
+    }
+    return sessionStorage.getItem('vg_sos_contact_name') || 'Family / Emergency Contact';
+  });
+  const [trustedPhone, setTrustedPhone] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const legacy = localStorage.getItem('vg_sos_contact_phone');
+    if (legacy) {
+      sessionStorage.setItem('vg_sos_contact_phone', legacy);
+      localStorage.removeItem('vg_sos_contact_phone');
+    }
+    return sessionStorage.getItem('vg_sos_contact_phone') || '';
+  });
+  const [trustedEmail, setTrustedEmail] = useState(() => {
+    if (typeof window === 'undefined') return '';
+    const legacy = localStorage.getItem('vg_sos_contact_email');
+    if (legacy) {
+      sessionStorage.setItem('vg_sos_contact_email', legacy);
+      localStorage.removeItem('vg_sos_contact_email');
+    }
+    return sessionStorage.getItem('vg_sos_contact_email') || '';
+  });
   const [quickSosChannel, setQuickSosChannel] = useState<'auto' | 'sms' | 'email'>('auto');
   const [quickSosBusy, setQuickSosBusy] = useState(false);
   const [quickSosResult, setQuickSosResult] = useState<{
@@ -124,9 +142,12 @@ export function RescueSosModal({
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      localStorage.setItem('vg_sos_contact_name', shareRecipient);
-      localStorage.setItem('vg_sos_contact_phone', trustedPhone);
-      localStorage.setItem('vg_sos_contact_email', trustedEmail);
+      localStorage.removeItem('vg_sos_contact_name');
+      localStorage.removeItem('vg_sos_contact_phone');
+      localStorage.removeItem('vg_sos_contact_email');
+      sessionStorage.setItem('vg_sos_contact_name', shareRecipient);
+      sessionStorage.setItem('vg_sos_contact_phone', trustedPhone);
+      sessionStorage.setItem('vg_sos_contact_email', trustedEmail);
     }
   }, [shareRecipient, trustedPhone, trustedEmail]);
 
@@ -192,7 +213,7 @@ export function RescueSosModal({
     (c) => c.distanceMeters > separationLimitMeters
   );
   const whatsappDeskUrl = `https://wa.me/254745184148?text=${encodeURIComponent(
-    `24/7 VoyaGlobal Emergency Support (${activeHub.city}): ${liveRouteMessage}`
+    `24/7 NaviaGlobal Emergency Support (${activeHub.city}): ${liveRouteMessage}`
   )}`;
 
   const handleCreateOrCopyLiveShareLink = async () => {
@@ -548,7 +569,7 @@ export function RescueSosModal({
           </div>
 
           <a
-            href={whatsappDeskUrl}
+            href={sanitizeHttpUrl(whatsappDeskUrl)}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold whitespace-nowrap shrink-0"
@@ -659,14 +680,14 @@ export function RescueSosModal({
               </div>
               <div className="flex flex-wrap items-center gap-3">
                 <a
-                  href={quickSosResult.smsHref}
+                  href={sanitizeSmsHref(quickSosResult.smsHref)}
                   className="font-semibold text-red-600 dark:text-red-400 underline inline-flex items-center gap-1"
                 >
                   <Phone className="w-3 h-3" />
                   <span>Open SMS Notification</span>
                 </a>
                 <a
-                  href={quickSosResult.emailHref}
+                  href={sanitizeMailtoHref(quickSosResult.emailHref)}
                   className="font-semibold text-orange-600 dark:text-orange-400 underline inline-flex items-center gap-1"
                 >
                   <Mail className="w-3 h-3" />
@@ -942,7 +963,7 @@ export function RescueSosModal({
         {/* One-Tap Direct Call Buttons */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <a
-            href={`tel:${em.police.replace(/\s+/g, '')}`}
+            href={sanitizeTelHref(em.police)}
             className="p-3.5 rounded-lg bg-red-600 hover:bg-red-700 text-white flex items-center justify-between transition-colors"
           >
             <div>
@@ -953,7 +974,7 @@ export function RescueSosModal({
           </a>
 
           <a
-            href={`tel:${em.ambulance.replace(/\s+/g, '')}`}
+            href={sanitizeTelHref(em.ambulance)}
             className="p-3.5 rounded-lg bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 dark:hover:bg-neutral-700 text-white flex items-center justify-between transition-colors"
           >
             <div>
@@ -964,7 +985,7 @@ export function RescueSosModal({
           </a>
 
           <a
-            href={`tel:${em.fire.replace(/\s+/g, '')}`}
+            href={sanitizeTelHref(em.fire)}
             className="p-3 rounded-lg border border-neutral-200 dark:border-orange-500/25 hover:bg-orange-50 dark:hover:bg-neutral-900 flex items-center justify-between text-xs"
           >
             <div>
@@ -977,7 +998,7 @@ export function RescueSosModal({
           </a>
 
           <a
-            href={`tel:${em.touristPolice.replace(/\s+/g, '')}`}
+            href={sanitizeTelHref(em.touristPolice)}
             className="p-3 rounded-lg border border-neutral-200 dark:border-orange-500/25 hover:bg-orange-50 dark:hover:bg-neutral-900 flex items-center justify-between text-xs"
           >
             <div>
@@ -1001,7 +1022,7 @@ export function RescueSosModal({
               {em.hospitals.map((hosp) => (
                 <a
                   key={hosp.name}
-                  href={`tel:${hosp.phone.replace(/\s+/g, '')}`}
+                  href={sanitizeTelHref(hosp.phone)}
                   className="p-3 rounded-lg border border-neutral-200 dark:border-orange-500/20 bg-neutral-50 dark:bg-black hover:border-red-400 flex items-center justify-between gap-2 text-xs transition-colors"
                 >
                   <div className="min-w-0">
@@ -1187,7 +1208,7 @@ export function RescueSosModal({
               </button>
               {trustedPhone.trim() && (
                 <a
-                  href={`sms:${trustedPhone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(liveRouteMessage)}`}
+                  href={sanitizeSmsHref(`sms:${trustedPhone.replace(/[^\d+]/g, '')}?body=${encodeURIComponent(liveRouteMessage)}`)}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-neutral-900 dark:bg-neutral-800 hover:bg-neutral-800 text-white font-semibold"
                 >
                   <Phone className="w-3 h-3" />

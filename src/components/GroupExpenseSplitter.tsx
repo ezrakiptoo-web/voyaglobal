@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  CheckCircle2,
   Copy,
   Plus,
   Receipt,
@@ -9,8 +10,12 @@ import {
   UserPlus,
   Users,
 } from 'lucide-react';
+import { SUPPORTED_CURRENCIES } from '../config/countryConfig';
+import { useGlobalPreferences } from '../context/GlobalPreferencesContext';
 import { GLOBAL_CITIES } from '../data/globalData';
-import type { SplitExpenseRecord, SplitGroupRecord } from '../types';
+import type { SplitExpenseRecord, SplitGroupRecord, SupportedCurrencyCode } from '../types';
+import { formatCurrencyAmount as formatUsdCurrency } from '../utils/localization';
+import { getCityCurrencyCode } from './CurrencyConverter';
 
 export const SPLIT_GROUPS_CACHE_PREFIX = 'vg_split_groups_v1_';
 export const SPLIT_EXPENSES_CACHE_PREFIX = 'vg_split_expenses_v1_';
@@ -114,7 +119,10 @@ export function GroupExpenseSplitter({
   const activeCity =
     GLOBAL_CITIES.find((c) => c.id === selectedCityId) || GLOBAL_CITIES[0];
 
-  const [fxRates, setFxRates] = useState<Record<string, number>>(DEFAULT_FX_RATES);
+  const { userCurrency, fxRates: globalFxRates } = useGlobalPreferences();
+  const formatCurrencyAmount = (usd: number) =>
+    formatUsdCurrency(usd, userCurrency, globalFxRates);
+
   const [selectedGroupId, setSelectedGroupId] = useState<string | null>(null);
   const [creatingGroup, setCreatingGroup] = useState(groups.length === 0);
   const [newGroupTitle, setNewGroupTitle] = useState(`${activeCity.city} Trip Crew`);
@@ -129,21 +137,30 @@ export function GroupExpenseSplitter({
     useState<SplitExpenseRecord['category']>('meal');
   const [expPayer, setExpPayer] = useState('');
   const [expAmount, setExpAmount] = useState('');
-  const [expCurrency, setExpCurrency] = useState('USD');
+  const [expCurrency, setExpCurrency] = useState<SupportedCurrencyCode>(() =>
+    (getCityCurrencyCode(selectedCityId) as SupportedCurrencyCode) || userCurrency
+  );
   const [expParticipants, setExpParticipants] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
+  const [settlingKey, setSettlingKey] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [settleNotice, setSettleNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/fx/rates')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data: { rates?: Record<string, number> } | null) => {
-        if (data?.rates) {
-          setFxRates({ ...DEFAULT_FX_RATES, ...data.rates, USD: 1 });
-        }
-      })
-      .catch(() => {});
-  }, []);
+    const cityCur = getCityCurrencyCode(selectedCityId) as SupportedCurrencyCode;
+    if (SUPPORTED_CURRENCIES.some((c) => c.code === cityCur)) {
+      setExpCurrency(cityCur);
+    }
+  }, [selectedCityId]);
+
+  const mergedFxRates = useMemo(() => {
+    const next: Record<string, number> = { ...DEFAULT_FX_RATES };
+    SUPPORTED_CURRENCIES.forEach((c) => {
+      next[c.code] = globalFxRates[c.code] || c.defaultRatePerUsd;
+    });
+    next.USD = 1;
+    return next;
+  }, [globalFxRates]);
 
   const activeGroup = useMemo(
     () => groups.find((g) => g.id === selectedGroupId) || groups[0] || null,
@@ -266,7 +283,7 @@ export function GroupExpenseSplitter({
     const amt = Number(expAmount);
     if (!Number.isFinite(amt) || amt <= 0) return;
 
-    const rate = fxRates[expCurrency] || 1;
+    const rate = mergedFxRates[expCurrency] || 1;
     const usdEquivalent = Number(Math.max(0.01, amt / rate).toFixed(2));
     const participants =
       expParticipants.length > 0 ? expParticipants : activeGroup.memberNames;
@@ -290,15 +307,60 @@ export function GroupExpenseSplitter({
     }
   };
 
+  const handleOneTapSettleTransfer = async (transfer: SettlementTransfer) => {
+    if (!activeGroup || settlingKey) return;
+    const key = `${transfer.from}->${transfer.to}`;
+    setSettlingKey(key);
+    setSettleNotice(null);
+    try {
+      const rate = mergedFxRates[userCurrency] || 1;
+      const convertedAmount = Number(Math.max(0.01, transfer.usdAmount * rate).toFixed(2));
+      await onCreateExpense({
+        groupId: activeGroup.id,
+        title: `One-Tap Settlement: ${transfer.from} → ${transfer.to}`,
+        category: 'other',
+        payerName: transfer.from,
+        amount: convertedAmount,
+        currency: userCurrency,
+        usdEquivalent: Number(Math.max(0.01, transfer.usdAmount).toFixed(2)),
+        participantNames: [transfer.to],
+      });
+      setSettleNotice(
+        `Settled ${transfer.from} → ${transfer.to} (${formatCurrencyAmount(transfer.usdAmount)}).`
+      );
+    } finally {
+      setSettlingKey(null);
+    }
+  };
+
+  const handleSettleEntireGroupOneTap = async () => {
+    if (!activeGroup || settlingKey) return;
+    const unsettled = groupExpenses.filter((e) => !e.settled);
+    if (unsettled.length === 0) return;
+    setSettlingKey('all');
+    setSettleNotice(null);
+    try {
+      for (const exp of unsettled) {
+        await onToggleExpenseSettled(exp.id, true);
+      }
+      setSettleNotice(`All balances in ${activeGroup.title} marked settled.`);
+    } finally {
+      setSettlingKey(null);
+    }
+  };
+
   const copySettlementText = async () => {
     if (!activeGroup) return;
     const lines = [
-      `VoyaGlobal Group Split · ${activeGroup.title}`,
-      `Open Shared Total: $${totalGroupUsd.toFixed(2)} USD`,
+      `NaviaGlobal Group Split · ${activeGroup.title} (${userCurrency})`,
+      `Open Shared Total: ${formatCurrencyAmount(totalGroupUsd)} ($${totalGroupUsd.toFixed(2)} USD)`,
       settlements.length === 0
         ? 'All members are settled up.'
         : 'Recommended Transfers:',
-      ...settlements.map((s) => `- ${s.from} pays ${s.to}: $${s.usdAmount.toFixed(2)} USD`),
+      ...settlements.map(
+        (s) =>
+          `- ${s.from} pays ${s.to}: ${formatCurrencyAmount(s.usdAmount)} ($${s.usdAmount.toFixed(2)} USD)`
+      ),
     ];
     try {
       await navigator.clipboard.writeText(lines.join('\n'));
@@ -440,12 +502,12 @@ export function GroupExpenseSplitter({
                   <label className="block text-neutral-500 mb-1">Currency</label>
                   <select
                     value={expCurrency}
-                    onChange={(e) => setExpCurrency(e.target.value)}
+                    onChange={(e) => setExpCurrency(e.target.value as SupportedCurrencyCode)}
                     className="w-full px-2 py-2 font-mono rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-white"
                   >
-                    {Object.keys(DEFAULT_FX_RATES).map((code) => (
-                      <option key={code} value={code}>
-                        {code}
+                    {SUPPORTED_CURRENCIES.map((cur) => (
+                      <option key={cur.code} value={cur.code}>
+                        {cur.code} ({cur.symbol})
                       </option>
                     ))}
                   </select>
@@ -547,36 +609,62 @@ export function GroupExpenseSplitter({
           {/* Right: Simplified Settlement Plan & Ledger */}
           <div className="lg:col-span-7 space-y-4">
             <div className="p-5 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 space-y-4">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h4 className="font-display text-base font-bold text-neutral-950 dark:text-white">
                     Who Owes Whom · {activeGroup.title}
                   </h4>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                    Open Unsettled Total:{' '}
-                    <span className="font-mono font-semibold text-neutral-950 dark:text-white">
-                      ${totalGroupUsd.toFixed(2)} USD
+                    Open Shared Total:{' '}
+                    <span className="font-mono font-semibold tabular-nums text-neutral-950 dark:text-white">
+                      {formatCurrencyAmount(totalGroupUsd)}
                     </span>
+                    {userCurrency !== 'USD' && (
+                      <span className="ml-1.5 font-mono text-[11px] text-neutral-400 tabular-nums">
+                        (${totalGroupUsd.toFixed(2)} USD)
+                      </span>
+                    )}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void copySettlementText()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-orange-500/25 text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:border-orange-500 cursor-pointer whitespace-nowrap"
-                >
-                  {copiedSummary ? (
-                    <>
-                      <Check className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Copied Plan</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>Copy Summary</span>
-                    </>
+                <div className="flex flex-wrap items-center gap-2">
+                  {settlements.length > 0 && (
+                    <button
+                      type="button"
+                      disabled={settlingKey !== null}
+                      onClick={() => void handleSettleEntireGroupOneTap()}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 text-white text-xs font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                    >
+                      <CheckCircle2 className="w-3.5 h-3.5" />
+                      <span>
+                        {settlingKey === 'all' ? 'Settling...' : 'Settle All (1-Tap)'}
+                      </span>
+                    </button>
                   )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => void copySettlementText()}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-orange-500/25 text-xs font-semibold text-neutral-800 dark:text-neutral-200 hover:border-orange-500 cursor-pointer whitespace-nowrap shrink-0"
+                  >
+                    {copiedSummary ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-emerald-500" />
+                        <span>Copied Plan</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        <span>Copy Summary</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {settleNotice && (
+                <div className="p-2.5 rounded-lg border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-950/30 text-xs font-medium text-emerald-800 dark:text-emerald-200">
+                  {settleNotice}
+                </div>
+              )}
 
               {/* Net Member Balances */}
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 pt-2 border-t border-neutral-100 dark:border-neutral-800">
@@ -600,10 +688,10 @@ export function GroupExpenseSplitter({
                         }`}
                       >
                         {net > 0.01
-                          ? `+$${net.toFixed(2)} owed`
+                          ? `+${formatCurrencyAmount(net)} owed`
                           : net < -0.01
-                            ? `-$${Math.abs(net).toFixed(2)} owes`
-                            : '$0.00 Even'}
+                            ? `-${formatCurrencyAmount(Math.abs(net))} owes`
+                            : `${formatCurrencyAmount(0)} Even`}
                       </div>
                     </div>
                   );
@@ -613,7 +701,7 @@ export function GroupExpenseSplitter({
               {/* Optimal Minimum Transfers */}
               <div className="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
                 <div className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  Simplified Settlement Transfers
+                  Simplified Settlement Transfers ({userCurrency})
                 </div>
                 {settlements.length === 0 ? (
                   <p className="text-xs text-emerald-700 dark:text-emerald-400">
@@ -621,21 +709,34 @@ export function GroupExpenseSplitter({
                   </p>
                 ) : (
                   <div className="space-y-2">
-                    {settlements.map((s, idx) => (
-                      <div
-                        key={idx}
-                        className="p-3 rounded-lg bg-orange-50/70 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/25 flex items-center justify-between text-xs"
-                      >
-                        <div className="flex items-center gap-2 font-semibold text-neutral-950 dark:text-white">
-                          <span>{s.from}</span>
-                          <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
-                          <span>{s.to}</span>
+                    {settlements.map((s, idx) => {
+                      const tKey = `${s.from}->${s.to}`;
+                      return (
+                        <div
+                          key={idx}
+                          className="p-3 rounded-lg bg-orange-50/70 dark:bg-orange-500/10 border border-orange-200 dark:border-orange-500/25 flex flex-wrap items-center justify-between gap-2 text-xs"
+                        >
+                          <div className="flex items-center gap-2 font-semibold text-neutral-950 dark:text-white">
+                            <span>{s.from}</span>
+                            <ArrowRight className="w-3.5 h-3.5 text-orange-600" />
+                            <span>{s.to}</span>
+                          </div>
+                          <div className="flex items-center gap-2.5">
+                            <span className="font-mono font-bold tabular-nums text-orange-700 dark:text-orange-300">
+                              {formatCurrencyAmount(s.usdAmount)}
+                            </span>
+                            <button
+                              type="button"
+                              disabled={settlingKey !== null}
+                              onClick={() => void handleOneTapSettleTransfer(s)}
+                              className="px-2.5 py-1 rounded-md bg-orange-600 hover:bg-orange-500 disabled:opacity-60 text-white text-[11px] font-semibold cursor-pointer whitespace-nowrap shrink-0"
+                            >
+                              {settlingKey === tKey ? 'Settling...' : 'Settle Up'}
+                            </button>
+                          </div>
                         </div>
-                        <span className="font-mono font-bold tabular-nums text-orange-700 dark:text-orange-300">
-                          ${s.usdAmount.toFixed(2)} USD
-                        </span>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -665,10 +766,9 @@ export function GroupExpenseSplitter({
                         <div className="font-semibold text-neutral-950 dark:text-white">
                           {exp.title}
                         </div>
-                        <div className="text-neutral-500 dark:text-neutral-400">
+                        <div className="text-neutral-500 dark:text-neutral-400 font-mono tabular-nums">
                           Paid by {exp.payerName} · Split {exp.participantNames.length} ways ·{' '}
-                          {exp.currency} {exp.amount.toLocaleString()} ($
-                          {exp.usdEquivalent.toFixed(2)})
+                          {exp.currency} {exp.amount.toLocaleString()} ({formatCurrencyAmount(exp.usdEquivalent)})
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">

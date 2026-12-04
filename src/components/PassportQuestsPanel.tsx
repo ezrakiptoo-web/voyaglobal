@@ -221,7 +221,7 @@ export function PassportQuestsPanel({
 
   const copyShareableStats = () => {
     const pct = Math.round((scratchedRegionIds.length / WORLD_SCRATCH_REGIONS.length) * 100);
-    const summary = `VoyaGlobal Digital Passport: ${scratchedRegionIds.length}/${WORLD_SCRATCH_REGIONS.length} regions unlocked (${pct}% world progress) · ${passportStamps.length} stamps · ${checkedUnescoIds.length}/${UNESCO_WORLD_HERITAGE_CATALOG.length} UNESCO sites · ${totalXp} Quest XP`;
+    const summary = `NaviaGlobal Digital Passport: ${scratchedRegionIds.length}/${WORLD_SCRATCH_REGIONS.length} regions unlocked (${pct}% world progress) · ${passportStamps.length} stamps · ${checkedUnescoIds.length}/${UNESCO_WORLD_HERITAGE_CATALOG.length} UNESCO sites · ${totalXp} Quest XP`;
     navigator.clipboard?.writeText(summary).catch(() => {});
     setCopiedPassportSummary(true);
     setTimeout(() => setCopiedPassportSummary(false), 2000);

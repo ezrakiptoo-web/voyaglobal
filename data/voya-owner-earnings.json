@@ -324,6 +324,56 @@
       "adCampaignId": "vad-seed-2",
       "description": "Video Panel Paid Ad · 10-Day Dawn Migration Balloon & River Camp",
       "createdAtMs": 1795857377358
+    },
+    {
+      "id": "oe-115",
+      "source": "video_panel_ad",
+      "status": "failed",
+      "paymentMethod": "card",
+      "paymentMethodDetail": "Visa",
+      "originalCurrency": "USD",
+      "originalAmount": 180,
+      "exchangeRateToUsd": 1,
+      "grossUsd": 180,
+      "gatewayFeeUsd": 0,
+      "netUsd": 0,
+      "refundedUsd": 0,
+      "country": "Spain",
+      "city": "Barcelona",
+      "partnerId": "ptr-bcn-tapas",
+      "partnerName": "Barcelona Night Tapas",
+      "memberUid": "ptr-bcn-tapas",
+      "memberName": "Mateo Ruiz",
+      "referenceCode": "VAD-FAIL-10",
+      "description": "Video Panel Campaign Card Authorization Declined (Attempt 2)",
+      "isUnusual": true,
+      "unusualReason": "Repeated failed card authorizations from same account within 24h",
+      "createdAtMs": 1796202736323
+    },
+    {
+      "id": "oe-116",
+      "source": "booking_commission",
+      "status": "refunded",
+      "paymentMethod": "mpesa",
+      "paymentMethodDetail": "M-Pesa Reversal",
+      "originalCurrency": "KES",
+      "originalAmount": 12302,
+      "exchangeRateToUsd": 129.5,
+      "grossUsd": 95,
+      "gatewayFeeUsd": 0,
+      "netUsd": 0,
+      "refundedUsd": 95,
+      "country": "Kenya",
+      "city": "Mombasa",
+      "partnerId": "ptr-mombasa-dhow",
+      "partnerName": "Old Town Dhow Charters",
+      "memberUid": "usr-traveler-8",
+      "memberName": "Grace Muthoni",
+      "referenceCode": "VG-REF-442",
+      "description": "Second Schedule Change Refund Requested by Traveler Account",
+      "isUnusual": true,
+      "unusualReason": "Multiple refunds issued to the same traveler account",
+      "createdAtMs": 1796055136323
     }
   ],
   "payouts": [
@@ -420,7 +470,7 @@
       "triggerType": "withdrawal_completed",
       "severity": "info",
       "title": "Owner Withdrawal Completed · M-Pesa",
-      "message": "Settled $1,200.00 USD (KSh 155,400) to +254 712 000 001 (Ref: MPESA-STL-88412).",
+      "message": "Settled $1,200.00 USD (KSh 155,400) to Private M-Pesa Settlement Account (Ref: MPESA-STL-88412).",
       "amountUsd": 1195.5,
       "originalCurrency": "KES",
       "originalAmount": 155400,
@@ -441,6 +491,30 @@
       "createdAtMs": 1795166177358
     }
   ],
+  "activityLog": [
+    {
+      "id": "act-1796227718049-1027",
+      "category": "payout_settings_changed",
+      "action": "Updated Private M-Pesa Payout Setting",
+      "detail": "Owner updated M-Pesa settlement target and preferred upgrade channel (mpesa).",
+      "actorEmail": "jacobsembele@gmail.com",
+      "deviceLabel": "Windows PC · Chrome",
+      "ipMasked": "197.232.•.139",
+      "severity": "warning",
+      "createdAtMs": 1796227718049
+    },
+    {
+      "id": "act-1796227701672-757",
+      "category": "security_event",
+      "action": "Automatic Inactivity Sign-Out",
+      "detail": "Owner session signed out automatically after inactivity timeout.",
+      "actorEmail": "jacobsembele@gmail.com",
+      "deviceLabel": "Windows PC · Chrome",
+      "ipMasked": "197.232.•.139",
+      "severity": "info",
+      "createdAtMs": 1796227701672
+    }
+  ],
   "preferences": {
     "visibleKpiIds": [
       "today",
@@ -457,19 +531,25 @@
     "showCharts": true,
     "sectionOrder": [
       "overview",
+      "net_profit_tax",
+      "unusual_alerts",
+      "ai_forecast",
+      "owner_comms_investor",
       "sources",
       "charts",
       "breakdowns",
       "video_ads",
       "notifications",
-      "ledger"
+      "ledger",
+      "activity_log"
     ],
     "monthlyGoalUsd": 12000,
     "yearlyGoalUsd": 140000,
     "accentColor": "teal",
     "layoutDensity": "comfortable",
     "displayCurrency": "USD",
-    "activeTimeframe": "monthly"
+    "activeTimeframe": "monthly",
+    "hideAmounts": false
   },
   "videoAds": [
     {
@@ -495,7 +575,10 @@
       "videoClipDurationSec": 18,
       "receiptCode": "VAD-40918",
       "createdAtMs": 1796098577358,
-      "expiresAtMs": 1797326177358
+      "expiresAtMs": 1797326177358,
+      "autoPlayMuted": true,
+      "scheduledStartAtMs": 1796098577358,
+      "scheduledEndAtMs": 1797326177358
     },
     {
       "id": "vad-seed-2",
@@ -520,7 +603,26 @@
       "videoClipDurationSec": 22,
       "receiptCode": "VAD-30114",
       "createdAtMs": 1795857377358,
-      "expiresAtMs": 1796721377358
+      "expiresAtMs": 1796721377358,
+      "autoPlayMuted": true,
+      "scheduledStartAtMs": 1795857377358,
+      "scheduledEndAtMs": 1796721377358
     }
-  ]
+  ],
+  "taxConfig": {
+    "enabled": true,
+    "taxRatePct": 20,
+    "reserveLabel": "Business Income & Digital Tax Reserve",
+    "jurisdictionNote": "Automated reserve on True Owner Net Profit for accountant filing",
+    "updatedAtMs": 1796227906385
+  },
+  "dailySummaryConfig": {
+    "enabled": true,
+    "channel": "email",
+    "sendHourLocal": 8,
+    "history": []
+  },
+  "investorLinks": [],
+  "acknowledgedAnomalyIds": [],
+  "lastForecast": null
 }

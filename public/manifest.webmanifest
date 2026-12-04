@@ -1,6 +1,6 @@
 {
-  "name": "VoyaGlobal — Universal Travel & Booking Super-App",
-  "short_name": "VoyaGlobal",
+  "name": "NaviaGlobal — Universal Travel & Booking Super-App",
+  "short_name": "NaviaGlobal",
   "description": "Offline-first survival packs, smart Gemini itineraries, fair-price estimator, QR check-in passes, and instant M-Pesa/card bookings.",
   "start_url": "/?source=pwa",
   "scope": "/",
@@ -29,7 +29,7 @@
       "purpose": "maskable"
     },
     {
-      "src": "/voyaglobal-logo.svg",
+      "src": "/naviaglobal-logo.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

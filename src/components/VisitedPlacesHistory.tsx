@@ -30,16 +30,21 @@ import type {
   VisitedPlaceRecord,
 } from '../types';
 import { TravelJournalPanel } from './TravelJournalPanel';
+import { TripCountdownMemoriesPanel } from './TripCountdownMemoriesPanel';
+import type { AppTab, TripPlanRecord } from '../types';
 
 interface VisitedPlacesHistoryProps {
   currentUserUid: string;
   selectedCityId: string;
   visitedPlaces: VisitedPlaceRecord[];
   bookings: BookingRecord[];
+  tripPlans?: TripPlanRecord[];
   savedRoutes: OfflineSavedRoute[];
   journalEntries: TravelJournalEntryRecord[];
   passportStamps?: PassportStampRecord[];
   ecoCarbonSavedKg?: number;
+  onSelectCity?: (cityId: string) => void;
+  onNavigateTab?: (tab: AppTab) => void;
   onCreateJournalEntry: (payload: {
     id?: string;
     cityId: string;
@@ -110,10 +115,13 @@ export function VisitedPlacesHistory({
   selectedCityId,
   visitedPlaces,
   bookings,
+  tripPlans = [],
   savedRoutes,
   journalEntries,
   passportStamps = [],
   ecoCarbonSavedKg = 0,
+  onSelectCity,
+  onNavigateTab,
   onCreateJournalEntry,
   onDeleteJournalEntry,
   onCreateVisitedPlace,
@@ -323,6 +331,15 @@ export function VisitedPlacesHistory({
 
   return (
     <div className="space-y-6">
+      <TripCountdownMemoriesPanel
+        tripPlans={tripPlans}
+        bookings={bookings}
+        visitedPlaces={visitedPlaces}
+        journalEntries={journalEntries}
+        onSelectCity={onSelectCity || (() => {})}
+        onNavigateTab={onNavigateTab || (() => {})}
+      />
+
       {/* Top Segmented Toggle: Visited Places Log | Automated Travel Journal */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-xl border border-neutral-200 dark:border-orange-500/20 bg-white/95 dark:bg-neutral-950/90 backdrop-blur-sm">
         <div className="flex items-center gap-1 p-1 rounded-lg bg-neutral-100 dark:bg-neutral-900">
@@ -439,7 +456,7 @@ export function VisitedPlacesHistory({
                 Recent Bookings Ready to Rate ({unreviewedBookings.length})
               </h3>
               <p className="text-xs text-neutral-600 dark:text-neutral-400">
-                Record your experience for stays, hotels, rides, or flights you booked on VoyaGlobal.
+                Record your experience for stays, hotels, rides, or flights you booked on NaviaGlobal.
               </p>
             </div>
           </div>

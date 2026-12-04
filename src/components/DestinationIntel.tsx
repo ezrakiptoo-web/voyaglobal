@@ -38,6 +38,7 @@ import { LanguageTranslatorPanel } from './LanguageTranslator';
 import { TaxFreeBargainPanel } from './TaxFreeBargainPanel';
 import { WorldClockPanel } from './WorldClockSystem';
 import { DestinationWeatherForecast } from './DestinationWeatherForecast';
+import { VisaEntryTippingGuide } from './VisaEntryTippingGuide';
 
 interface AiRecommendation {
   knownForSummary?: string;
@@ -288,6 +289,12 @@ export function DestinationIntel({
         cityId={city.id}
         cityName={city.city}
         countryName={city.country}
+      />
+
+      {/* Interactive Visa, Entry, Plugs & Tipping Guide */}
+      <VisaEntryTippingGuide
+        selectedCityId={selectedCityId}
+        onSelectCity={onSelectCity}
       />
 
       {/* Etiquette & Tipping Guides */}

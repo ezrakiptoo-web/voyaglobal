@@ -14,6 +14,7 @@ import type {
   OfflineTravelCache,
   TripPlanRecord,
 } from '../types';
+import { maskEmailValue } from './securityValidation';
 
 export const OFFLINE_MODE_FLAG_KEY = 'vg_offline_mode_v1';
 export const OFFLINE_CACHE_DATA_KEY = 'vg_offline_travel_cache_v1';
@@ -213,7 +214,7 @@ export function buildAndSaveOfflineCache(params: {
     version: 1,
     cachedAtMs: Date.now(),
     travelerName: params.travelerName,
-    travelerEmail: params.travelerEmail,
+    travelerEmail: params.travelerEmail ? maskEmailValue(params.travelerEmail) : '',
     activeCityId: params.activeCityId,
     flights,
     lodging,

@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { sanitizeHttpUrl } from '../utils/securityValidation';
 import {
   ArrowRight,
   BedDouble,
@@ -86,7 +87,7 @@ function buildWelcomeMessage(cityName: string, countryName: string): ChatMessage
   return {
     id: `welcome_${Date.now()}`,
     role: 'model',
-    text: `**Welcome to Voya AI for ${cityName}, ${countryName}.**\nAsk me for specific stays, taxis, flights, tourist sights, offline maps, or wallet & withdrawal guidance:\n- **Stays & Hotels** with verified nightly USD rates & phone contacts\n- **Taxis, Car Hire & Flights** including airport terminals & dispatch desks\n- **Wallet, Savings & Offline Withdrawals** (including queued voucher guidance)`,
+    text: `**Welcome to Navia AI for ${cityName}, ${countryName}.**\nAsk Navia AI for local sightseeing tours, hidden gems, stays, flights, or M-Pesa payouts or anything one may nedd or ask buring a trip or touring somewhere.`,
     timestamp: Date.now(),
   };
 }
@@ -611,7 +612,7 @@ export function AiConciergeDrawer({
       const qLower = effectivePrompt.toLowerCase();
       const customNote =
         qLower.includes('price') || qLower.includes('taxi') || qLower.includes('cost')
-          ? `- **Fair-Price Check:** Check the Fair-Price & Verified Drivers tab in VoyaGlobal Covered Hub. Always confirm flat airport fares before boarding.`
+          ? `- **Fair-Price Check:** Check the Fair-Price & Verified Drivers tab in NaviaGlobal Covered Hub. Always confirm flat airport fares before boarding.`
           : qLower.includes('hospital') || qLower.includes('doctor') || qLower.includes('sick') || qLower.includes('sos')
             ? `- **Urgent Medical & Rescue:** Police ${city.emergency.police} · Ambulance ${city.emergency.ambulance} · Embassy ${city.emergency.embassySupport}. Open Rescue SOS for 24h Pharmacy & Tele-MD numbers.`
             : `- **Local Etiquette:** ${city.localCustoms}`;
@@ -767,7 +768,7 @@ export function AiConciergeDrawer({
         const messageText =
           err instanceof Error
             ? err.message
-            : 'Unable to reach Voya AI right now.';
+            : 'Unable to reach Navia AI right now.';
         setMessages((prev) =>
           prev.map((m) =>
             m.id === botMsgId ? { ...m, text: messageText, error: true } : m
@@ -821,14 +822,14 @@ export function AiConciergeDrawer({
       <button
         type="button"
         onClick={onOpen}
-        aria-label="Open Voya AI Chatbot"
+        aria-label="Open Navia AI Chatbot"
         className="fixed bottom-20 md:bottom-5 right-4 md:right-5 z-40 inline-flex items-center gap-2 px-3.5 py-2.5 rounded-full bg-neutral-950 dark:bg-black text-white border border-orange-500/50 shadow-[0_8px_28px_rgba(249,115,22,0.32)] hover:border-orange-400 hover:bg-neutral-900 transition-all cursor-pointer group"
       >
         <span className="w-7 h-7 rounded-full bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center text-white shadow-xs">
           {isOnline ? <Bot className="w-4 h-4" /> : <WifiOff className="w-4 h-4" />}
         </span>
         <span className="text-xs font-semibold tracking-tight whitespace-nowrap pr-0.5">
-          {isOnline ? 'Voya AI' : 'Voya AI · Offline'}
+          {isOnline ? 'Navia AI' : 'Navia AI · Offline'}
         </span>
       </button>
     );
@@ -847,7 +848,7 @@ export function AiConciergeDrawer({
       className={containerPositionClasses}
       role="dialog"
       aria-modal={expanded}
-      aria-label="Voya AI Chatbot"
+      aria-label="Navia AI Chatbot"
     >
       <div className={panelClasses}>
         {/* Header */}
@@ -858,7 +859,7 @@ export function AiConciergeDrawer({
             </div>
             <div className="min-w-0">
               <h3 className="font-display text-sm font-bold text-neutral-950 dark:text-white truncate">
-                Voya AI Chatbot
+                Navia AI Chatbot
               </h3>
               <p className="text-[11px] text-neutral-500 dark:text-neutral-400 truncate">
                 {city.city}, {city.country} · {chatLanguage} · {dailyUsedCount}/{dailyQuotaLimit} today
@@ -938,8 +939,8 @@ export function AiConciergeDrawer({
             <button
               type="button"
               onClick={onClose}
-              title="Close Voya AI"
-              aria-label="Close Voya AI"
+              title="Close Navia AI"
+              aria-label="Close Navia AI"
               className="p-1.5 rounded-lg text-neutral-500 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white hover:bg-orange-50 dark:hover:bg-neutral-900 cursor-pointer"
             >
               <X className="w-4 h-4" />
@@ -1137,17 +1138,21 @@ export function AiConciergeDrawer({
                         Verified Web Sources
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        {m.citations.map((cit, cIdx) => (
-                          <a
-                            key={`${cit.url}-${cIdx}`}
-                            href={cit.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-black border border-neutral-200 dark:border-neutral-700 text-[10px] text-sky-700 dark:text-sky-300 underline"
-                          >
-                            {cit.title.slice(0, 36)}
-                          </a>
-                        ))}
+                        {m.citations.map((cit, cIdx) => {
+                          const safeCitationUrl = sanitizeHttpUrl(cit.url, '');
+                          if (!safeCitationUrl) return null;
+                          return (
+                            <a
+                              key={`${cit.url}-${cIdx}`}
+                              href={safeCitationUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-black border border-neutral-200 dark:border-neutral-700 text-[10px] text-sky-700 dark:text-sky-300 underline"
+                            >
+                              {cit.title.slice(0, 36)}
+                            </a>
+                          );
+                        })}
                       </div>
                     </div>
                   )}
@@ -1238,6 +1243,20 @@ export function AiConciergeDrawer({
               className="underline text-rose-600 cursor-pointer"
             >
               Remove
+            </button>
+          </div>
+        )}
+        {onNavigateTab && (
+          <div className="px-3 py-1.5 border-t border-neutral-200 dark:border-orange-500/20 bg-neutral-50 dark:bg-black flex items-center justify-between text-[11px]">
+            <span className="text-neutral-500 dark:text-neutral-400">
+              Need custom visas, private charter, or human help?
+            </span>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('messages')}
+              className="font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+            >
+              Human Concierge (VIP) →
             </button>
           </div>
         )}

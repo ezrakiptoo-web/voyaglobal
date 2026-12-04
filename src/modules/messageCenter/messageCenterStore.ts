@@ -271,7 +271,7 @@ export function buildSeedMessages(selectedCityId: string): CenterMessageRecord[]
         inclusions: [
           'Certified local host & private A/C vehicle',
           'Market tastings & museum fast-track passes',
-          '24/7 Voya Booking Escrow & 48h free cancellation',
+          '24/7 Navia Booking Escrow & 48h free cancellation',
         ],
         cancellationPolicy: 'Free cancellation up to 24 hours before pickup.',
         expiresAtMs: now + 48 * 3600 * 1000,

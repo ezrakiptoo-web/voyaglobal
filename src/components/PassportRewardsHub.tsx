@@ -33,6 +33,7 @@ import type {
 import { PassportQuestsPanel } from './PassportQuestsPanel';
 import { ArViewfinder } from './ArViewfinder';
 import { TravelMilestoneBadges } from './TravelMilestoneBadges';
+import { NaviaRewardsReferralWidget } from './NaviaRewardsReferralWidget';
 
 interface PassportRewardsHubProps {
   currentUserUid: string;
@@ -43,6 +44,13 @@ interface PassportRewardsHubProps {
   questProgress: QuestProgressRecord[];
   visitedPlaces?: VisitedPlaceRecord[];
   rewardsPoints: number;
+  walletBalanceUsd?: number;
+  referralCode?: string;
+  referredByCode?: string;
+  referralCreditsUsd?: number;
+  subscriptionTier?: 'free' | 'plus' | 'vip';
+  bookingsCount?: number;
+  initialInviteCode?: string | null;
   ecoCarbonSavedKg: number;
   onEarnStamp: (payload: {
     cityId: string;
@@ -62,6 +70,10 @@ interface PassportRewardsHubProps {
     photoNote?: string;
     pointsEarned: number;
   }) => Promise<void>;
+  onRedeemPointsToWallet?: (points: number, usdValue: number) => Promise<void>;
+  onRedeemVipConcierge?: (pointsCost: number, days: number) => Promise<void>;
+  onClaimReferralCode?: (friendCode: string) => Promise<void>;
+  onAwardBonusPoints?: (points: number, reason: string) => Promise<void>;
   onSelectCity?: (cityId: string) => void;
   onDirectionsTo: (label: string, coords: { lat: number; lng: number }) => void;
   onNavigateTab: (tab: AppTab) => void;
@@ -76,9 +88,20 @@ export function PassportRewardsHub({
   questProgress,
   visitedPlaces = [],
   rewardsPoints,
+  walletBalanceUsd = 0,
+  referralCode,
+  referredByCode,
+  referralCreditsUsd = 0,
+  subscriptionTier = 'free',
+  bookingsCount = 0,
+  initialInviteCode = null,
   ecoCarbonSavedKg,
   onEarnStamp,
   onSaveQuestProgress,
+  onRedeemPointsToWallet,
+  onRedeemVipConcierge,
+  onClaimReferralCode,
+  onAwardBonusPoints,
   onSelectCity,
   onDirectionsTo,
   onNavigateTab,
@@ -486,7 +509,25 @@ export function PassportRewardsHub({
 
       {/* View 4: Rewards, Digital Souvenirs & Eco-Travel */}
       {view === 'rewards' && (
-        <div className="grid md:grid-cols-2 gap-6">
+        <div className="space-y-6">
+          <NaviaRewardsReferralWidget
+            currentUserUid={currentUserUid}
+            currentUserName={displayName}
+            rewardsPoints={myPointsTotal}
+            walletBalanceUsd={walletBalanceUsd ?? 0}
+            referralCode={referralCode}
+            referredByCode={referredByCode}
+            referralCreditsUsd={referralCreditsUsd}
+            subscriptionTier={subscriptionTier}
+            bookingsCount={bookingsCount}
+            initialInviteCode={initialInviteCode}
+            onRedeemPointsToWallet={onRedeemPointsToWallet}
+            onRedeemVipConcierge={onRedeemVipConcierge}
+            onClaimReferralCode={onClaimReferralCode}
+            onAwardBonusPoints={onAwardBonusPoints}
+          />
+
+          <div className="grid md:grid-cols-2 gap-6">
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A]/85 p-5 space-y-4">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold text-[#0B1D3A] dark:text-white flex items-center gap-2">
@@ -573,10 +614,11 @@ export function PassportRewardsHub({
                     </button>
                   </div>
                 </div>
-              ))}
+               ))}
             </div>
           </div>
         </div>
+      </div>
       )}
     </div>
   );

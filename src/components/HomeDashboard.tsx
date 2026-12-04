@@ -36,8 +36,12 @@ import type {
   FeatureSwitchesState,
   LocalEventRecord,
   PassportStampRecord,
+  TravelJournalEntryRecord,
   TripPlanRecord,
+  VisitedPlaceRecord,
 } from '../types';
+import type { FieldKitSubView } from './FieldToolkitHub';
+import { TripCountdownMemoriesPanel } from './TripCountdownMemoriesPanel';
 
 interface HomeDashboardProps {
   displayName: string;
@@ -45,6 +49,8 @@ interface HomeDashboardProps {
   recentlyViewedCityIds: string[];
   tripPlans: TripPlanRecord[];
   bookings: BookingRecord[];
+  visitedPlaces?: VisitedPlaceRecord[];
+  journalEntries?: TravelJournalEntryRecord[];
   localEvents: LocalEventRecord[];
   passportStamps: PassportStampRecord[];
   rewardsPoints: number;
@@ -54,6 +60,7 @@ interface HomeDashboardProps {
   onSelectCity: (cityId: string) => void;
   onNavigateTab: (tab: AppTab) => void;
   onOpenAiGuide: () => void;
+  onOpenFieldKit?: (subView: FieldKitSubView) => void;
   onDirectionsTo: (label: string, coords: { lat: number; lng: number }) => void;
 }
 
@@ -65,6 +72,8 @@ export function HomeDashboard({
   recentlyViewedCityIds,
   tripPlans,
   bookings,
+  visitedPlaces = [],
+  journalEntries = [],
   localEvents,
   passportStamps,
   rewardsPoints,
@@ -74,6 +83,7 @@ export function HomeDashboard({
   onSelectCity,
   onNavigateTab,
   onOpenAiGuide,
+  onOpenFieldKit,
   onDirectionsTo,
 }: HomeDashboardProps) {
   const [searchQuery, setSearchQuery] = useState('');
@@ -873,6 +883,62 @@ export function HomeDashboard({
               <p className="text-xs text-slate-600 dark:text-slate-300">{deal.partnerName}</p>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Trip Countdowns & One-Year-Ago Travel Memories */}
+      <TripCountdownMemoriesPanel
+        tripPlans={tripPlans}
+        bookings={bookings}
+        visitedPlaces={visitedPlaces}
+        journalEntries={journalEntries}
+        onSelectCity={onSelectCity}
+        onNavigateTab={onNavigateTab}
+        onOpenBagTag={
+          onOpenFieldKit
+            ? () => onOpenFieldKit('bag_tag')
+            : () => onNavigateTab('fieldkit')
+        }
+      />
+
+      {/* Quick Smart Travel Tools Bar */}
+      <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B1D3A]/85 p-4 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="font-bold text-[#0B1D3A] dark:text-white">
+          Traveler Smart Protection &amp; Extras:
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() =>
+              onOpenFieldKit ? onOpenFieldKit('price_lens') : onNavigateTab('fieldkit')
+            }
+            className="px-3 py-1.5 rounded-lg bg-orange-500/15 text-orange-700 dark:text-orange-300 font-semibold hover:bg-orange-500/25 cursor-pointer"
+          >
+            Price Lens Camera
+          </button>
+          <button
+            type="button"
+            onClick={() =>
+              onOpenFieldKit ? onOpenFieldKit('bag_tag') : onNavigateTab('fieldkit')
+            }
+            className="px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold hover:bg-emerald-500/25 cursor-pointer"
+          >
+            Navia QR Bag Tag
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('explore')}
+            className="px-3 py-1.5 rounded-lg bg-sky-500/15 text-sky-700 dark:text-sky-300 font-semibold hover:bg-sky-500/25 cursor-pointer"
+          >
+            Book Photographers
+          </button>
+          <button
+            type="button"
+            onClick={() => onNavigateTab('covered')}
+            className="px-3 py-1.5 rounded-lg bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold hover:bg-amber-500/25 cursor-pointer"
+          >
+            Insurance Claim Helper
+          </button>
         </div>
       </section>
 

@@ -133,7 +133,7 @@ export function BrandLogo({ size = 42, showWordmark = true }: BrandLogoProps) {
         {/* Obsidian Inner Crest Vault */}
         <circle cx="32" cy="27" r="9.8" fill="#09090B" stroke="#FDE68A" strokeOpacity="0.32" strokeWidth="0.8" />
 
-        {/* Architectural Roofline + Stylized VoyaGlobal 'V' Crest */}
+        {/* Architectural Roofline + Stylized NaviaGlobal 'V' Crest */}
         <path
           d="M25.6 26.2L32 20.6L38.4 26.2"
           stroke="#FFFFFF"
@@ -160,7 +160,7 @@ export function BrandLogo({ size = 42, showWordmark = true }: BrandLogoProps) {
       {showWordmark && (
         <span className="flex flex-col leading-none">
           <span className="font-display text-xl font-bold tracking-tight text-neutral-950 dark:text-white whitespace-nowrap shrink-0">
-            Voya
+            Navia
             <span className="bg-gradient-to-r from-orange-600 via-orange-500 to-amber-500 dark:from-orange-400 dark:via-amber-300 dark:to-orange-400 bg-clip-text text-transparent">
               Global
             </span>

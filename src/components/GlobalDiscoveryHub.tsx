@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { sanitizeHttpUrl } from '../utils/securityValidation';
 import {
   AlertTriangle,
   Calendar,
@@ -292,7 +293,7 @@ export default function GlobalDiscoveryHub({
               onClick={() => onJumpToTab('replays')}
               className="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold"
             >
-              Browse Voya Replays
+              Browse Navia Replays
             </button>
             <button
               type="button"
@@ -516,7 +517,7 @@ export default function GlobalDiscoveryHub({
                           Explore City & Stays
                         </button>
                         <a
-                          href={destCfg.officialVisaSourceUrl}
+                          href={sanitizeHttpUrl(destCfg.officialVisaSourceUrl)}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 inline-flex items-center gap-1"
@@ -623,7 +624,7 @@ export default function GlobalDiscoveryHub({
                       🛂 {passportCountry} Passport: <strong className="text-sky-800">{visaInfo.tier.replace(/_/g, ' ').toUpperCase()}</strong> ({visaInfo.stayDays}d) — {visaInfo.note}
                     </span>
                     <a
-                      href={cfg.officialVisaSourceUrl}
+                      href={sanitizeHttpUrl(cfg.officialVisaSourceUrl)}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-sky-700 font-bold hover:underline inline-flex items-center gap-1"

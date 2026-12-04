@@ -24,7 +24,8 @@ export type BookingCategory =
   | 'car_hire'
   | 'flight'
   | 'helicopter'
-  | 'travel_pass';
+  | 'travel_pass'
+  | 'photographer';
 
 export type StaySubtype = 'Airbnb' | 'Penthouse' | 'House' | 'Hotel';
 
@@ -102,7 +103,8 @@ export type CommissionCategoryKey =
   | 'accommodation'
   | 'transport_drivers'
   | 'restaurants_experiences'
-  | 'park_attraction_tickets';
+  | 'park_attraction_tickets'
+  | 'photographers_studios';
 
 export interface BookingRecord {
   id: string;
@@ -2433,12 +2435,17 @@ export type OwnerNotificationTriggerType =
 
 export type OwnerDashboardSectionId =
   | 'overview'
+  | 'net_profit_tax'
+  | 'ai_forecast'
+  | 'unusual_alerts'
+  | 'owner_comms_investor'
   | 'sources'
   | 'charts'
   | 'breakdowns'
   | 'video_ads'
   | 'notifications'
-  | 'ledger';
+  | 'ledger'
+  | 'activity_log';
 
 export interface OwnerCustomRevenueSource {
   id: string;
@@ -2458,9 +2465,14 @@ export interface OwnerLedgerEntry {
   originalAmount: number;
   exchangeRateToUsd: number;
   grossUsd: number;
+  grossCustomerVolumeUsd?: number;
   gatewayFeeUsd: number;
   netUsd: number;
   refundedUsd: number;
+  partnerShareUsd?: number;
+  partnerPayoutSettled?: boolean;
+  creatorShareUsd?: number;
+  communityFundUsd?: number;
   country: string;
   city: string;
   partnerId?: string;
@@ -2514,6 +2526,196 @@ export interface OwnerDashboardPreferences {
   layoutDensity: 'comfortable' | 'compact';
   displayCurrency: SupportedCurrencyCode;
   activeTimeframe: 'daily' | 'weekly' | 'monthly' | 'yearly';
+  hideAmounts?: boolean;
+}
+
+export type OwnerActivityCategory =
+  | 'earnings_opened'
+  | 'earnings_changed'
+  | 'payout_changed'
+  | 'payout_settings_changed'
+  | 'preferences_changed'
+  | 'video_ad_changed'
+  | 'role_changed'
+  | 'security_event';
+
+export interface OwnerActivityLogItem {
+  id: string;
+  category: OwnerActivityCategory;
+  action: string;
+  detail: string;
+  actorEmail: string;
+  deviceLabel?: string;
+  ipMasked?: string;
+  severity: 'info' | 'warning' | 'critical';
+  createdAtMs: number;
+}
+
+export type HelperRoleKey = 'support_only' | 'moderation_only';
+
+export interface PlatformHelperRecord {
+  id: string;
+  email: string;
+  displayName: string;
+  role: HelperRoleKey;
+  canAccessEarnings: false;
+  canAccessPayouts: false;
+  grantedByEmail: string;
+  createdAtMs: number;
+  active: boolean;
+}
+
+export interface OwnerKnownDeviceRecord {
+  id: string;
+  fingerprint: string;
+  deviceLabel: string;
+  userAgentSummary: string;
+  ipMasked: string;
+  firstSeenAtMs: number;
+  lastSeenAtMs: number;
+  acknowledged: boolean;
+}
+
+export interface OwnerSecuritySettings {
+  autoLogoutMinutes: 0 | 2 | 5 | 10 | 15;
+  requireTwoStepOnOwnerOpen: boolean;
+  twoStepChannel: 'email' | 'sms' | 'totp';
+  recoveryPhone: string;
+  recoveryEmail: string;
+  hideAmountsDefault: boolean;
+}
+
+export interface OwnerPrivatePayoutSettings {
+  paypalEmail: string;
+  mpesaPhone: string;
+  bankSummary: string;
+  upgradePayoutChannel: 'paypal' | 'mpesa';
+  updatedAtMs: number;
+}
+
+export interface SessionRoleResponse {
+  authenticated: boolean;
+  role: 'owner' | 'helper' | 'traveler' | 'guest';
+  isOwner: boolean;
+  helperRole: HelperRoleKey | null;
+  permissions: {
+    canAccessOwnerBar: boolean;
+    canAccessEarnings: boolean;
+    canAccessPayouts: boolean;
+    canResolveSupport: boolean;
+    canModerateReports: boolean;
+  };
+  autoLogoutMinutes: number;
+  twoStepRequired: boolean;
+  twoStepVerified: boolean;
+  twoStepChannel: 'email' | 'sms' | 'totp';
+  newDeviceAlert: OwnerKnownDeviceRecord | null;
+}
+
+export interface OwnerTaxReserveConfig {
+  enabled: boolean;
+  taxRatePct: number;
+  reserveLabel: string;
+  jurisdictionNote: string;
+  updatedAtMs: number;
+}
+
+export interface OwnerDailySummaryDeliveryRecord {
+  id: string;
+  channel: 'email' | 'sms' | 'both';
+  targetMasked: string;
+  deliveryMode: 'live_email' | 'live_sms' | 'live_both' | 'private_vault_dispatch';
+  summaryText: string;
+  yesterdayNetUsd: number;
+  yesterdayProfitUsd: number;
+  sentAtMs: number;
+}
+
+export interface OwnerDailySummaryConfig {
+  enabled: boolean;
+  channel: 'email' | 'sms' | 'both';
+  sendHourLocal: number;
+  lastSentAtMs?: number;
+  history: OwnerDailySummaryDeliveryRecord[];
+}
+
+export type OwnerInvestorMetricKey =
+  | 'gross_volume'
+  | 'bookings_count'
+  | 'growth_pct'
+  | 'net_margin'
+  | 'top_countries'
+  | 'source_mix'
+  | 'monthly_trend';
+
+export interface OwnerInvestorLinkRecord {
+  id: string;
+  token: string;
+  label: string;
+  recipientHint?: string;
+  allowedMetrics: OwnerInvestorMetricKey[];
+  expiresAtMs: number;
+  revoked: boolean;
+  revokedAtMs?: number;
+  viewsCount: number;
+  lastViewedAtMs?: number;
+  createdAtMs: number;
+}
+
+export interface PublicInvestorViewPayload {
+  valid: boolean;
+  label: string;
+  recipientHint?: string;
+  expiresAtMs: number;
+  generatedAtMs: number;
+  allowedMetrics: OwnerInvestorMetricKey[];
+  metrics: {
+    grossCustomerVolumeUsd?: number;
+    confirmedPlatformRevenueUsd?: number;
+    bookingsCount?: number;
+    confirmedTransactionsCount?: number;
+    growthPct?: number;
+    netMarginPct?: number;
+    topCountries?: Array<{ country: string; sharePct: number; count: number }>;
+    sourceMix?: Array<{ label: string; sharePct: number }>;
+    monthlyTrend?: Array<{ month: string; grossVolumeUsd: number; bookingsCount: number }>;
+  };
+}
+
+export type OwnerUnusualAlertKind =
+  | 'revenue_spike'
+  | 'multi_refund_account'
+  | 'repeated_failed_payments';
+
+export interface OwnerUnusualAlertItem {
+  id: string;
+  kind: OwnerUnusualAlertKind;
+  severity: 'warning' | 'critical';
+  title: string;
+  detail: string;
+  accountLabel: string;
+  count: number;
+  exposureUsd: number;
+  acknowledged: boolean;
+  createdAtMs: number;
+}
+
+export interface OwnerAiForecastResult {
+  nextMonthLabel: string;
+  estimatedGrossUsd: number;
+  estimatedTrueNetProfitUsd: number;
+  estimatedSpendableAfterTaxUsd: number;
+  lowRangeUsd: number;
+  highRangeUsd: number;
+  expectedBookingsCount: number;
+  trendDirection: 'up' | 'steady' | 'down';
+  trendPct: number;
+  keyDrivers: string[];
+  risksToWatch: string[];
+  summary: string;
+  isEstimate: true;
+  modelUsed: string;
+  generatedAtMs: number;
 }
 
 export interface VideoPanelAdCampaign {
@@ -2541,12 +2743,204 @@ export interface VideoPanelAdCampaign {
   videoUrl?: string;
   videoMimeType?: string;
   videoFileSizeBytes?: number;
+  autoPlayMuted?: boolean;
+  scheduledStartAtMs?: number;
+  scheduledEndAtMs?: number;
   receiptCode: string;
   createdAtMs: number;
   expiresAtMs: number;
 }
 
+// =========================================================================
+// 8 TRAVELER-FACING PLATFORM FEATURES (Price Lens, Bag Tag, Photographers,
+// Trust Badge, Budget Guard, Insurance Helper, Human Concierge, Memories)
+// =========================================================================
 
+export type PriceVerdict = 'bargain' | 'fair' | 'pricey' | 'overcharged';
 
+export interface PriceLensAnalysisResult {
+  itemTitle: string;
+  detectedCurrency: string;
+  detectedAmount: number;
+  targetCurrency: string;
+  convertedAmount: number;
+  usdAmount: number;
+  exchangeRateUsed: number;
+  verdict: PriceVerdict;
+  typicalLocalRange: string;
+  explanationHint: string;
+  lineItems?: Array<{
+    name: string;
+    detectedPrice: string;
+    convertedEstimate: string;
+  }>;
+  modelUsed?: string;
+}
+
+export interface BagTagRelayMessage {
+  id: string;
+  senderRole: 'finder' | 'owner';
+  senderAlias: string;
+  body: string;
+  locationHint?: string;
+  createdAtMs: number;
+}
+
+export interface VoyaBagTagRecord {
+  id: string;
+  token: string;
+  ownerUid: string;
+  ownerAlias: string;
+  homeCountry: string;
+  bagLabel: string;
+  bagColorOrModel: string;
+  rewardNote: string;
+  status: 'active' | 'lost_reported' | 'reunited';
+  paidPassReceipt?: string;
+  messages: BagTagRelayMessage[];
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export type PhotographerShootSpecialty =
+  | 'trip_portraits'
+  | 'weddings_elopements'
+  | 'engagement_proposals'
+  | 'family_milestone'
+  | 'safari_expedition';
+
+export interface PhotographerPackageOption {
+  id: string;
+  title: string;
+  durationHours: number;
+  deliveredPhotos: number;
+  turnaroundHours: number;
+  priceUsd: number;
+  includesRawOrVideo?: boolean;
+}
+
+export interface PhotographerListing {
+  id: string;
+  name: string;
+  studioName: string;
+  cityId: string;
+  city: string;
+  country: string;
+  specialty: PhotographerShootSpecialty;
+  specialtiesLabel: string;
+  languages: string[];
+  rating: number;
+  reviewCount: number;
+  verifiedPro: boolean;
+  yearsExperience: number;
+  gearSummary: string;
+  phone: string;
+  portfolioTagline: string;
+  packages: PhotographerPackageOption[];
+}
+
+export type TrustDocumentType = 'passport' | 'national_id' | 'drivers_license';
+
+export interface TravelerTrustBadgeRecord {
+  uid: string;
+  displayName: string;
+  verified: boolean;
+  tier: 'unverified' | 'verified_traveler' | 'trusted_gold';
+  documentType: TrustDocumentType;
+  issuingCountry: string;
+  docLast4: string;
+  noShowPledgeAccepted: boolean;
+  reliabilityScorePct: number;
+  completedTrips: number;
+  noShowCount: number;
+  verifiedAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface TravelerTrustSummary {
+  uid: string;
+  verified: boolean;
+  tier: 'unverified' | 'verified_traveler' | 'trusted_gold';
+  issuingCountry?: string;
+  reliabilityScorePct: number;
+  completedTrips: number;
+  noShowCount: number;
+}
+
+export type ClaimIncidentType =
+  | 'baggage_lost_delayed'
+  | 'flight_delay_cancellation'
+  | 'medical_emergency'
+  | 'theft_loss'
+  | 'trip_interruption'
+  | 'rental_damage';
+
+export interface InsuranceClaimRecord {
+  id: string;
+  userId: string;
+  incidentType: ClaimIncidentType;
+  incidentDate: string;
+  city: string;
+  country: string;
+  policyNumber: string;
+  insurerName: string;
+  summary: string;
+  claimedAmountUsd: number;
+  attachedBookingIds: string[];
+  attachedTransactionIds: string[];
+  photoNotes: Array<{ title: string; dataUrl?: string }>;
+  policeOrPirReference: string;
+  policeReportFiles?: Array<{ title: string; mimeType: string; dataUrl?: string }>;
+  checklistCompleted: {
+    incidentStatement: boolean;
+    receiptsAttached: boolean;
+    photosUploaded: boolean;
+    policeOrAirlineReport: boolean;
+  };
+  status: 'draft' | 'pack_ready' | 'submitted';
+  createdAtMs: number;
+  updatedAtMs: number;
+}
+
+export interface HumanConciergeAgent {
+  id: string;
+  name: string;
+  cityId: string;
+  city: string;
+  country: string;
+  timezone: string;
+  languages: string[];
+  specialties: string[];
+  openHourLocal: number;
+  closeHourLocal: number;
+  avgResponseMins: number;
+  localTimeLabel?: string;
+  isOnDutyNow?: boolean;
+  statusNote?: string;
+}
+
+export interface HumanConciergeMessage {
+  id: string;
+  sender: 'traveler' | 'agent';
+  senderName: string;
+  body: string;
+  createdAtMs: number;
+}
+
+export interface HumanConciergeRequestRecord {
+  id: string;
+  userId: string;
+  userName: string;
+  cityId: string;
+  city: string;
+  agentId: string;
+  agentName: string;
+  subject: string;
+  urgency: 'standard' | 'same_day' | 'complex_multi_stop';
+  status: 'active_agent' | 'queued_after_hours' | 'resolved';
+  messages: HumanConciergeMessage[];
+  createdAtMs: number;
+  updatedAtMs: number;
+}
 
 

@@ -8,16 +8,42 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { registerHooks } from 'node:module';
 import { WebSocketServer, type WebSocket } from 'ws';
+import { z } from 'zod';
 import {
   OwnerEarningsStoreManager,
   convertToUsd,
   normalizeCurrencyCode,
 } from './src/modules/ownerEarnings/serverOwnerEarningsStore';
+import {
+  OwnerSecurityStoreManager,
+  maskEmail,
+  maskIpAddress,
+  maskPhone,
+  summarizeUserAgent,
+} from './src/modules/ownerEarnings/serverOwnerSecurityStore';
+import {
+  createConciergeRequestForUser,
+  createVoyaBagTag,
+  getLiveConciergeAgents,
+  getOwnerTrustBadge,
+  getPublicBagTagByToken,
+  getPublicTrustSummary,
+  listBagTagsForOwner,
+  listConciergeRequestsForUser,
+  listInsuranceClaimsForUser,
+  postOwnerReplyToBagTag,
+  postPublicFinderMessage,
+  replyToConciergeRequest,
+  saveInsuranceClaimForUser,
+  updateBagTagStatusForOwner,
+  verifyAndSaveTrustBadge,
+} from './src/modules/travelerFeatures/serverTravelerFeaturesStore';
 import type {
   AirportHub,
   CountryCommissionOverride,
   DestinationTaxonomyJson,
   FlightRoute,
+  HelperRoleKey,
   InclusiveFilterKey,
   VoyaReplayRecord,
 } from './src/types';
@@ -118,6 +144,107 @@ function verifySecretWithScrypt(
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const SERVER_TOKEN_ALPHABET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function generateServerCode(length = 6): string {
+  const bytes = crypto.randomBytes(length);
+  let out = '';
+  for (let i = 0; i < length; i += 1) {
+    out += SERVER_TOKEN_ALPHABET[bytes[i] % SERVER_TOKEN_ALPHABET.length];
+  }
+  return out;
+}
+
+function formatSafeServerError(err: unknown): string {
+  if (err instanceof Error) return err.message.slice(0, 240);
+  if (typeof err === 'string') return err.slice(0, 240);
+  return 'Unexpected server error';
+}
+
+function parseBodyWithSchema<T>(
+  schema: z.ZodType<T>,
+  rawBody: unknown,
+  res: Response
+): T | null {
+  const parsed = schema.safeParse(rawBody ?? {});
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    res.status(400).json({
+      error: firstIssue?.message || 'Invalid request payload.',
+    });
+    return null;
+  }
+  return parsed.data;
+}
+
+const WalletWithdrawBodySchema = z.object({
+  channel: z.enum(['mpesa', 'paypal', 'bank']).optional().default('mpesa'),
+  destination: z.string().trim().min(3, 'Valid payout destination is required.').max(140),
+  amountUsd: z.coerce
+    .number()
+    .finite()
+    .gt(0, 'Valid withdrawal amount between $0.01 and $100,000 is required.')
+    .lte(100000, 'Valid withdrawal amount between $0.01 and $100,000 is required.'),
+});
+
+const PaymentProcessBodySchema = z.object({
+  method: z.string().trim().min(1, 'Payment method is required.').max(32),
+  amountUsd: z.coerce
+    .number()
+    .finite()
+    .gt(0, 'Valid payment amount between $0.01 and $500,000 is required.')
+    .lte(500000, 'Valid payment amount between $0.01 and $500,000 is required.'),
+  paypalEmail: z.string().trim().max(200).optional(),
+  cardNumber: z.string().trim().max(32).optional(),
+  cardExpiry: z.string().trim().max(12).optional(),
+  cardCvc: z.string().trim().max(8).optional(),
+  cardHolder: z.string().trim().max(120).optional(),
+  mpesaPhone: z.string().trim().max(40).optional(),
+  bankRef: z.string().trim().max(120).optional(),
+  description: z.string().trim().max(200).optional(),
+});
+
+const BagTagCreateBodySchema = z.object({
+  ownerAlias: z.string().trim().max(80).optional(),
+  homeCountry: z.string().trim().max(80).optional(),
+  bagLabel: z.string().trim().min(1, 'Bag label or name is required.').max(100),
+  bagColorOrModel: z.string().trim().max(100).optional(),
+  rewardNote: z.string().trim().max(240).optional(),
+  paidPassReceipt: z.string().trim().max(80).optional(),
+});
+
+const BagTagFinderMessageBodySchema = z.object({
+  senderAlias: z.string().trim().max(80).optional(),
+  locationHint: z.string().trim().max(160).optional(),
+  body: z
+    .string()
+    .trim()
+    .min(1, 'Please write a short message so the owner can coordinate pickup.')
+    .max(500, 'Message must be 500 characters or fewer.'),
+});
+
+const TrustBadgeVerifyBodySchema = z.object({
+  displayName: z.string().trim().max(80).optional(),
+  documentType: z.enum(['passport', 'national_id', 'drivers_license']).optional(),
+  issuingCountry: z.string().trim().max(60).optional(),
+  documentNumber: z
+    .string()
+    .trim()
+    .min(5, 'Enter at least 5 characters of your ID or Passport number.')
+    .max(64),
+  noShowPledgeAccepted: z
+    .boolean()
+    .refine((v) => v === true, 'Please accept the on-time cancellation & no-show pledge.'),
+  completedTrips: z.coerce.number().finite().min(0).max(10000).optional(),
+});
+
+const CallRoomCreateBodySchema = z.object({
+  roomCode: z.string().trim().max(32).optional(),
+  hostName: z.string().trim().max(80).optional(),
+  mode: z.enum(['audio', 'video', 'group']).optional(),
+  city: z.string().trim().max(80).optional(),
+});
+
 function resolveListenPort(): number {
   const portFlagIdx = process.argv.indexOf('--port');
   if (portFlagIdx !== -1 && process.argv[portFlagIdx + 1]) {
@@ -144,15 +271,24 @@ function resolveListenPort(): number {
 
 const PORT = resolveListenPort();
 const FIREBASE_PROJECT_ID = (process.env.FIREBASE_PROJECT_ID || 'rare-pipe-m6gf7').trim();
-const OWNER_ADMIN_EMAIL = (process.env.PAYPAL_OWNER_EMAIL || 'jacobsembele@gmail.com')
+const OWNER_ADMIN_EMAIL = (
+  process.env.OWNER_ADMIN_EMAIL ||
+  process.env.PAYPAL_OWNER_EMAIL ||
+  'jacobsembele@gmail.com'
+)
   .trim()
   .toLowerCase();
+
+const DATA_DIR = path.resolve(__dirname, 'data');
+const ownerEarningsStore = new OwnerEarningsStoreManager(DATA_DIR);
+const ownerSecurityStore = new OwnerSecurityStoreManager(DATA_DIR, OWNER_ADMIN_EMAIL);
 
 interface DecodedFirebaseIdentity {
   uid: string;
   email: string;
   emailVerified: boolean;
   isAdmin: boolean;
+  helperRole: HelperRoleKey | null;
 }
 
 let cachedGoogleCerts: { certs: Record<string, string>; expiresAtMs: number } | null = null;
@@ -234,11 +370,15 @@ async function verifyFirebaseBearerToken(req: Request): Promise<DecodedFirebaseI
     }
     const email = String(payload.email || '').trim();
     const emailVerified = Boolean(payload.email_verified);
+    const isAdmin = emailVerified && email.toLowerCase() === OWNER_ADMIN_EMAIL;
+    const helperRec =
+      !isAdmin && emailVerified ? ownerSecurityStore.getHelperByEmail(email) : null;
     return {
       uid: String(payload.sub || payload.user_id),
       email,
       emailVerified,
-      isAdmin: emailVerified && email.toLowerCase() === OWNER_ADMIN_EMAIL,
+      isAdmin,
+      helperRole: helperRec ? helperRec.role : null,
     };
   } catch {
     return null;
@@ -249,11 +389,40 @@ async function requireAdminAuth(req: Request, res: Response): Promise<DecodedFir
   const identity = await verifyFirebaseBearerToken(req);
   if (!identity || !identity.isAdmin) {
     res.status(403).json({
-      error: 'Owner admin verification required. Sign in as the verified VoyaGlobal owner.',
+      error: 'Owner verification required. This endpoint is restricted exclusively to the platform Owner.',
     });
     return null;
   }
   return identity;
+}
+
+async function requireScopedHelperOrOwner(
+  req: Request,
+  res: Response,
+  scope: 'support' | 'moderation'
+): Promise<DecodedFirebaseIdentity | null> {
+  const identity = await verifyFirebaseBearerToken(req);
+  if (!identity) {
+    res.status(403).json({ error: 'Authorized staff or Owner verification required.' });
+    return null;
+  }
+  if (identity.isAdmin) return identity;
+  if (scope === 'support' && identity.helperRole === 'support_only') return identity;
+  if (scope === 'moderation' && identity.helperRole === 'moderation_only') return identity;
+  res.status(403).json({
+    error: `Insufficient role permissions (${scope} role or Owner required).`,
+  });
+  return null;
+}
+
+function getRequestClientMeta(req: Request): { deviceLabel: string; ipMasked: string } {
+  const ua = String(req.header('user-agent') || '');
+  const fwd = String(req.header('x-forwarded-for') || req.socket.remoteAddress || '');
+  const ip = fwd.split(',')[0]?.trim() || '';
+  return {
+    deviceLabel: summarizeUserAgent(ua).deviceLabel,
+    ipMasked: maskIpAddress(ip),
+  };
 }
 
 function getGeminiClient(): GoogleGenAI | null {
@@ -296,7 +465,7 @@ async function startServer() {
     import('./src/data/verifiedNetworkData'),
   ]);
 
-  // Persistent local runtime store for global destinations, owner overrides, Voya Replays, and layover/alert state
+  // Persistent local runtime store for global destinations, owner overrides, Navia Replays, and layover/alert state
   const GLOBAL_STORE_DIR = path.resolve(__dirname, 'data');
   const GLOBAL_STORE_PATH = path.join(GLOBAL_STORE_DIR, 'voya-global-store.json');
   const DESTINATIONS_JSON_DIR = path.resolve(__dirname, 'src', 'data', 'destinations');
@@ -373,7 +542,7 @@ async function startServer() {
             durationMinutes: 510,
             actualPaidUsd: 680,
             receiptVerified: true,
-            tipOrRegret: 'Paid securely via M-Pesa escrow with Voya Verified camp guide.',
+            tipOrRegret: 'Paid securely via M-Pesa escrow with Navia Verified camp guide.',
             partnerId: 'Talek River Sanctuary Camp',
           },
           {
@@ -591,7 +760,7 @@ async function startServer() {
         actualSpentUsd: 1140,
         realityScorePct: 95,
         copyCount: 274,
-        honestTips: 'Fly 06:00 CAI -> LXR and book a Voya Verified Egyptologist guide. Keep small EGP notes ready.',
+        honestTips: 'Fly 06:00 CAI -> LXR and book a Navia Verified Egyptologist guide. Keep small EGP notes ready.',
         biggestRegret: 'Walked Karnak at midday heat; Karnak lighting after 16:00 is dramatically cooler.',
         stops: [
           {
@@ -721,7 +890,7 @@ async function startServer() {
       fs.mkdirSync(GLOBAL_STORE_DIR, { recursive: true });
       fs.writeFileSync(GLOBAL_STORE_PATH, JSON.stringify(store, null, 2), 'utf8');
     } catch (err) {
-      console.error('Failed to persist global store:', err);
+      console.error('Failed to persist global store:', formatSafeServerError(err));
     }
   }
 
@@ -754,6 +923,12 @@ async function startServer() {
   ]);
 
   const app = express();
+  app.disable('x-powered-by');
+  app.use((_req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+    next();
+  });
   app.use(express.json({ limit: '6mb' }));
 
   function resolveBaseUrl(req: Request): string {
@@ -762,10 +937,11 @@ async function startServer() {
       return envUrl.replace(/\/+$/, '');
     }
     const protoHeader = req.get('x-forwarded-proto');
-    const hostHeader = req.get('x-forwarded-host') || req.get('host');
-    const proto = protoHeader ? protoHeader.split(',')[0].trim() : req.protocol;
-    if (hostHeader) {
-      return `${proto}://${hostHeader}`.replace(/\/+$/, '');
+    const rawProto = protoHeader ? protoHeader.split(',')[0].trim().toLowerCase() : req.protocol;
+    const proto = rawProto === 'https' ? 'https' : 'http';
+    const rawHost = (req.get('x-forwarded-host') || req.get('host') || '').split(',')[0].trim();
+    if (rawHost && /^[a-z0-9.-]+(:\d{1,5})?$/i.test(rawHost)) {
+      return `${proto}://${rawHost}`.replace(/\/+$/, '');
     }
     return `http://localhost:${PORT}`;
   }
@@ -850,7 +1026,7 @@ async function startServer() {
     return {
       id: `fl-exp-${origin.iata.toLowerCase()}-${dest.iata.toLowerCase()}`,
       flightNumber: `VG-${120 + ((origin.iata.charCodeAt(0) + dest.iata.charCodeAt(1)) % 780)}`,
-      airline: 'VoyaGlobal Sky Alliance',
+      airline: 'NaviaGlobal Sky Alliance',
       aircraft: km > 4500 ? 'Boeing 787-9 Dreamliner' : 'Airbus A321neo XLR',
       originCityId: origin.cityId,
       originIata: origin.iata,
@@ -950,7 +1126,7 @@ async function startServer() {
         country: city.country,
         category: isWildlife ? 'Wildlife & Safari' : 'Guided Walking',
         title: `${stop.title} Guided Pass`,
-        operatorName: `VoyaGlobal Heritage Walks · ${stop.eraTag}`,
+        operatorName: `NaviaGlobal Heritage Walks · ${stop.eraTag}`,
         neighborhood: stop.neighborhood,
         durationLabel: '2.5 hrs · Small Group + Audio',
         priceUsd: isWildlife ? 65 : 34,
@@ -1236,7 +1412,7 @@ async function startServer() {
             ...primary,
             id: `${primary.id}-jet`,
             flightNumber: `VG-JET-${(originHub.iata.charCodeAt(0) + destHub.iata.charCodeAt(0)) % 99}`,
-            airline: 'VoyaGlobal Private Aeroplanes',
+            airline: 'NaviaGlobal Private Aeroplanes',
             aircraft: 'Bombardier Global 6500 (Charter)',
             departureTime: '11:30',
             stops: 0,
@@ -1756,8 +1932,8 @@ async function startServer() {
           )
         : undefined;
 
-    let provider = 'voyaglobal_realtime';
-    let providerLabel = 'VoyaGlobal Real-Time Availability Engine';
+    let provider = 'naviaglobal_realtime';
+    let providerLabel = 'NaviaGlobal Real-Time Availability Engine';
     let fallbackNotice: string | undefined;
     let externalResults: FlightRoute[] | null = null;
 
@@ -1780,7 +1956,7 @@ async function startServer() {
         }
       } catch (err) {
         fallbackNotice =
-          err instanceof Error ? err.message : 'Amadeus GDS unavailable; showing VoyaGlobal live inventory.';
+          err instanceof Error ? err.message : 'Amadeus GDS unavailable; showing NaviaGlobal live inventory.';
       }
 
       if (!externalResults) {
@@ -1802,7 +1978,7 @@ async function startServer() {
         } catch (err) {
           fallbackNotice =
             fallbackNotice ||
-            (err instanceof Error ? err.message : 'External feed paused; showing VoyaGlobal live inventory.');
+            (err instanceof Error ? err.message : 'External feed paused; showing NaviaGlobal live inventory.');
         }
       }
 
@@ -1821,7 +1997,7 @@ async function startServer() {
         } catch (err) {
           fallbackNotice =
             fallbackNotice ||
-            (err instanceof Error ? err.message : 'Schedule API paused; showing VoyaGlobal live inventory.');
+            (err instanceof Error ? err.message : 'Schedule API paused; showing NaviaGlobal live inventory.');
         }
       }
     }
@@ -1882,7 +2058,7 @@ async function startServer() {
           ...direct,
           id: `${direct.id}-jet`,
           flightNumber: `VG-JET-${(originHub.iata.charCodeAt(0) + destHub.iata.charCodeAt(0)) % 99}`,
-          airline: 'VoyaGlobal Private Jets',
+          airline: 'NaviaGlobal Private Jets',
           aircraft: 'Bombardier Global 6500 (Charter)',
           departureTime: '11:30',
           stops: 0,
@@ -2895,7 +3071,7 @@ async function startServer() {
     }
 
     const systemInstruction = [
-      `You are Voya AI, a truly global, authoritative 24/7 travel concierge built into VoyaGlobal covering every continent and country worldwide (with Kenya as one featured market alongside global hubs).`,
+      `You are Navia AI, a truly global, authoritative 24/7 travel concierge built into NaviaGlobal covering every continent and country worldwide (with Kenya as one featured market alongside global hubs).`,
       `Respond strictly in ${targetLang}.`,
       `Active destination: ${locationCtx}${
         cityFacts ? ` (${cityFacts})` : ''
@@ -2905,13 +3081,13 @@ async function startServer() {
       ctx.budgetSummary ? `Trip Budget Status: ${ctx.budgetSummary}.` : '',
       ctx.gpsCoords ? `Traveler Live Coordinates: ${ctx.gpsCoords}.` : '',
       ...catalogLines,
-      `VoyaGlobal capabilities: (1) Global Discover ("Where should I go?", multi-country route planner, global festivals, passport-aware entry guidance); (2) Explore/Hotels/Flights tabs worldwide with dual-currency pricing; (3) Voya Replay (copy verified real trips with Reality Scores); (4) Voya Layover Mode (2–24h airport exit plans, countdown alarms, live delay replanner); (5) Maps GPS tab + Offline City Maps; (6) Field Kit (Wi-Fi Finder, eSIM, Weather & Crowd Alerts, AR Viewfinder); (7) Guide & Edu (Etiquette, Tipping, Plugs, Tap Water, Phrasebook, VAT Refund, Offline Translator); (8) Doc Vault, Visited Journal, Community & Rescue SOS.`,
+      `NaviaGlobal capabilities: (1) Global Discover ("Where should I go?", multi-country route planner, global festivals, passport-aware entry guidance); (2) Explore/Hotels/Flights tabs worldwide with dual-currency pricing; (3) Navia Replay (copy verified real trips with Reality Scores); (4) Navia Layover Mode (2–24h airport exit plans, countdown alarms, live delay replanner); (5) Maps GPS tab + Offline City Maps; (6) Field Kit (Wi-Fi Finder, eSIM, Weather & Crowd Alerts, AR Viewfinder); (7) Guide & Edu (Etiquette, Tipping, Plugs, Tap Water, Phrasebook, VAT Refund, Offline Translator); (8) Doc Vault, Visited Journal, Community & Rescue SOS.`,
       `Response Quality & Formatting Rules:`,
       `- Answer directly in the first sentence—skip conversational filler like "Sure!" or "I'd be happy to help."`,
       `- Adapt automatically to whichever country the traveler is in or asking about (local currency beside USD, emergency numbers, plugs, water safety, tipping, and local etiquette).`,
       `- When mentioning visa or transit entry rules, always state clearly that rules are guidance and remind the traveler to verify with the destination embassy or official government portal before departure.`,
       `- Structure multi-item answers cleanly using short **Bold Section Headers** and crisp bullet points (\`- **Item** — key price, detail, phone or next step\`).`,
-      `- Always finish with a brief 1-line actionable next step telling the user which VoyaGlobal tab or button to use.`,
+      `- Always finish with a brief 1-line actionable next step telling the user which NaviaGlobal tab or button to use.`,
       `- Never invent unavailable app features, fake confirmation codes, or external claims you cannot verify. Keep typical answers crisp (90–180 words) unless a multi-day itinerary is explicitly requested.`,
     ].join(' ');
 
@@ -3133,7 +3309,7 @@ async function startServer() {
         res.end();
       }
     } catch (error) {
-      console.error('AI chat stream error:', error);
+      console.error('AI chat stream error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       if (!res.headersSent) {
         res.status(status).json({ error: message });
@@ -3196,7 +3372,7 @@ async function startServer() {
           'I could not generate a travel recommendation right now. Please try again.',
       });
     } catch (error) {
-      console.error('AI chat error:', error);
+      console.error('AI chat error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -3233,7 +3409,7 @@ async function startServer() {
           : '';
 
       const systemInstruction = [
-        `You are Voya AI Concierge, answering both general knowledge and travel questions accurately.`,
+        `You are Navia AI Concierge, answering both general knowledge and travel questions accurately.`,
         `Respond strictly in ${targetLang}.`,
         `Put the direct answer FIRST in 1-2 crisp sentences before adding helpful details or bullets.`,
         `Active hub: ${cityCtx}. ${memoryLine}`,
@@ -3307,7 +3483,7 @@ async function startServer() {
         modelUsed: 'gemini-4-hydrogen',
       });
     } catch (error) {
-      console.error('Upgraded AI assistant error:', error);
+      console.error('Upgraded AI assistant error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -3553,10 +3729,10 @@ async function startServer() {
             ? 'an executive taxi or online car hire dispatch coordinator'
             : counterpartRole === 'aviation_desk'
               ? 'an international airport, flight, or helicopter charter desk coordinator'
-              : 'a VoyaGlobal 24/7 traveler support specialist';
+              : 'a NaviaGlobal 24/7 traveler support specialist';
 
       const systemInstruction = [
-        `You are replying on behalf of "${counterpartName}" in ${city || 'Global'}, acting as ${roleDescription} on VoyaGlobal.`,
+        `You are replying on behalf of "${counterpartName}" in ${city || 'Global'}, acting as ${roleDescription} on NaviaGlobal.`,
         `Reply strictly in ${targetLang}.`,
         `Write a polite, realistic, concise direct message (2-4 sentences, under 90 words) directly answering the traveler's request (e.g., check-in instructions, pickup bay, flight gate/baggage info, ETA confirmation, or booking assistance).`,
       ].join(' ');
@@ -3590,7 +3766,7 @@ async function startServer() {
         ).slice(0, 950),
       });
     } catch (error) {
-      console.error('Messages desk-reply error:', error);
+      console.error('Messages desk-reply error:', formatSafeServerError(error));
       res.json({
         reply: `Thank you for your message. Our ${req.body?.city || 'local'} team has received your note and is confirming details.`,
       });
@@ -3670,7 +3846,7 @@ async function startServer() {
       }
       res.json(parsedRes.data);
     } catch (error) {
-      console.error('AI guide error:', error);
+      console.error('AI guide error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -3784,7 +3960,7 @@ async function startServer() {
     try {
       const { prompt, schema } = buildItineraryGeminiConfig(body);
       const systemInstruction =
-        'You are VoyaGlobal Smart Itinerary Engine. Produce realistic, geographically clustered day-by-day travel plans honoring opening hours, inclusive needs, and indoor weather alternatives. Output valid JSON only.';
+        'You are NaviaGlobal Smart Itinerary Engine. Produce realistic, geographically clustered day-by-day travel plans honoring opening hours, inclusive needs, and indoor weather alternatives. Output valid JSON only.';
 
       res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
       res.setHeader('Cache-Control', 'no-cache, no-transform');
@@ -3873,7 +4049,7 @@ async function startServer() {
       res.write('data: [DONE]\n\n');
       res.end();
     } catch (error) {
-      console.error('AI smart itinerary stream error:', error);
+      console.error('AI smart itinerary stream error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       if (!res.headersSent) {
         res.status(status).json({ error: message });
@@ -3905,7 +4081,7 @@ async function startServer() {
 
       const { prompt, schema } = buildItineraryGeminiConfig(body);
       const systemInstruction =
-        'You are VoyaGlobal Smart Itinerary Engine. Produce realistic, geographically clustered day-by-day travel plans honoring opening hours, inclusive needs, and indoor weather alternatives.';
+        'You are NaviaGlobal Smart Itinerary Engine. Produce realistic, geographically clustered day-by-day travel plans honoring opening hours, inclusive needs, and indoor weather alternatives.';
 
       let response;
       try {
@@ -3950,7 +4126,7 @@ async function startServer() {
       }
       res.json(parsedRes.data);
     } catch (error) {
-      console.error('AI smart itinerary error:', error);
+      console.error('AI smart itinerary error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -3997,7 +4173,7 @@ async function startServer() {
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction:
-            'You are VoyaGlobal Mood Travel Matchmaker. Return personalized destination recommendations with cityId (lowercase slug e.g. nairobi, london, tokyo, paris, dubai, newyork, capetown, bali), cityName, matchScore (75-99), whyItFits, topActivity, and estimatedDailyUsd.',
+            'You are NaviaGlobal Mood Travel Matchmaker. Return personalized destination recommendations with cityId (lowercase slug e.g. nairobi, london, tokyo, paris, dubai, newyork, capetown, bali), cityName, matchScore (75-99), whyItFits, topActivity, and estimatedDailyUsd.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -4050,7 +4226,7 @@ async function startServer() {
         matches: recommendations,
       });
     } catch (error) {
-      console.error('AI mood recommend error:', error);
+      console.error('AI mood recommend error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -4126,7 +4302,7 @@ async function startServer() {
       }
       res.json(parsedRes.data);
     } catch (error) {
-      console.error('Translation error:', error);
+      console.error('Translation error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -4213,7 +4389,7 @@ async function startServer() {
       }
       res.json(parsedRes.data);
     } catch (error) {
-      console.error('Image translation error:', error);
+      console.error('Image translation error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -4329,7 +4505,129 @@ async function startServer() {
       }
       res.json({ mode: mode || 'nature', ...parsedRes.data });
     } catch (error) {
-      console.error('Camera identify error:', error);
+      console.error('Camera identify error:', formatSafeServerError(error));
+      const { status, message } = formatGeminiError(error);
+      res.status(status).json({ error: message });
+    }
+  });
+
+  // Price Lens: Point camera at price tag / menu -> local currency conversion + "fair or expensive?" verdict
+  app.post('/api/ai/price-lens', async (req: Request, res: Response) => {
+    try {
+      const { imageBase64, mimeType, targetCurrency, city, country, language } = req.body as {
+        imageBase64?: string;
+        mimeType?: string;
+        targetCurrency?: string;
+        city?: string;
+        country?: string;
+        language?: string;
+      };
+
+      const cleanBase64 = typeof imageBase64 === 'string'
+        ? imageBase64.replace(/^data:image\/\w+;base64,/, '').trim()
+        : '';
+      if (!cleanBase64 || cleanBase64.length > 6_500_000) {
+        res.status(400).json({ error: 'Valid price tag or menu photo under 4.5MB is required.' });
+        return;
+      }
+
+      const ai = getGeminiClient();
+      if (!ai) {
+        res.status(503).json({
+          error: 'Gemini AI key is not configured for Price Lens scanning.',
+        });
+        return;
+      }
+
+      const safeMime = /^image\/(jpeg|jpg|png|webp)$/i.test(mimeType || '')
+        ? String(mimeType)
+        : 'image/jpeg';
+      const userCur = normalizeCurrencyCode(targetCurrency || 'USD');
+      const targetLang = typeof language === 'string' && language.trim() ? language.trim() : 'English';
+      const placeCtx = city && country ? `${city}, ${country}` : 'this travel destination';
+
+      const response = await generateGeminiWithFallback(ai, {
+        contents: [
+          { inlineData: { mimeType: safeMime, data: cleanBase64 } },
+          {
+            text: `Analyze this price tag, menu, or vendor quote spotted in ${placeCtx}.
+1) Extract the main item or total price (itemTitle, detectedCurrency ISO-4217 code e.g. KES/EUR/JPY/USD/THB, detectedAmount numeric).
+2) Convert to USD (usdAmount) and to traveler currency "${userCur}" (convertedAmount numeric, exchangeRateUsed relative to detectedCurrency -> ${userCur}).
+3) Assess fairness for a traveler in ${placeCtx}: verdict MUST be one of "bargain", "fair", "pricey", "overcharged". Provide typicalLocalRange in both local currency and ${userCur}, plus a crisp 1-2 sentence explanationHint in ${targetLang} (mentioning whether tourist markup applies or if bargaining is expected).
+4) Extract up to 5 individual lineItems (name, detectedPrice, convertedEstimate) if this is a menu.`,
+          },
+        ],
+        config: {
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          systemInstruction:
+            'You are NaviaGlobal Price Lens, an accurate OCR currency converter and local market pricing advisor protecting travelers from tourist overcharging.',
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              itemTitle: { type: Type.STRING },
+              detectedCurrency: { type: Type.STRING },
+              detectedAmount: { type: Type.NUMBER },
+              targetCurrency: { type: Type.STRING },
+              convertedAmount: { type: Type.NUMBER },
+              usdAmount: { type: Type.NUMBER },
+              exchangeRateUsed: { type: Type.NUMBER },
+              verdict: { type: Type.STRING },
+              typicalLocalRange: { type: Type.STRING },
+              explanationHint: { type: Type.STRING },
+              lineItems: {
+                type: Type.ARRAY,
+                items: {
+                  type: Type.OBJECT,
+                  properties: {
+                    name: { type: Type.STRING },
+                    detectedPrice: { type: Type.STRING },
+                    convertedEstimate: { type: Type.STRING },
+                  },
+                },
+              },
+            },
+            required: [
+              'itemTitle',
+              'detectedCurrency',
+              'detectedAmount',
+              'targetCurrency',
+              'convertedAmount',
+              'usdAmount',
+              'verdict',
+              'typicalLocalRange',
+              'explanationHint',
+            ],
+          },
+        },
+      });
+
+      const parsedRes = parseGeminiJsonStrict<Record<string, unknown>>(response.text);
+      if (!parsedRes.ok) {
+        res.status(502).json({ error: parsedRes.error, parseError: true });
+        return;
+      }
+
+      const data = parsedRes.data;
+      const rawVerdict = String(data.verdict || 'fair').toLowerCase();
+      const normalizedVerdict =
+        rawVerdict === 'bargain' ||
+        rawVerdict === 'fair' ||
+        rawVerdict === 'pricey' ||
+        rawVerdict === 'overcharged'
+          ? rawVerdict
+          : rawVerdict.includes('expensive') || rawVerdict.includes('high')
+            ? 'pricey'
+            : 'fair';
+
+      res.json({
+        ...data,
+        targetCurrency: userCur,
+        verdict: normalizedVerdict,
+        modelUsed: 'gemini-4-hydrogen',
+      });
+    } catch (error) {
+      console.error('Price Lens error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -4554,7 +4852,7 @@ async function startServer() {
         city: safeCity,
       });
     } catch (error) {
-      console.error('AI checklist suggest error:', error);
+      console.error('AI checklist suggest error:', formatSafeServerError(error));
       const { status, message } = formatGeminiError(error);
       res.status(status).json({ error: message });
     }
@@ -4562,13 +4860,15 @@ async function startServer() {
 
   // --- Safaricom M-Pesa Daraja API Integration ---
   const MPESA_KES_RATE = 129.5;
+  const savedPayoutConfig = ownerSecurityStore.getPayoutSettings();
   const DEFAULT_OWNER_MPESA = (
+    savedPayoutConfig.mpesaPhone ||
     process.env.OWNER_MPESA_NUMBER ||
     process.env.MPESA_OWNER_PHONE ||
     ''
   ).trim();
   let activeOwnerMpesaPhone = DEFAULT_OWNER_MPESA;
-  let activeUpgradePayoutChannel: 'paypal' | 'mpesa' = 'mpesa';
+  let activeUpgradePayoutChannel: 'paypal' | 'mpesa' = savedPayoutConfig.upgradePayoutChannel || 'mpesa';
 
   interface StkCallbackResult {
     checkoutRequestId: string;
@@ -4719,7 +5019,7 @@ async function startServer() {
 
     const safeAccountRef =
       params.accountReference.replace(/[^a-zA-Z0-9]/g, '').slice(0, 12) ||
-      'VOYAGLOBAL';
+      'NAVIAGLOBAL';
     const safeDesc =
       params.description.replace(/[^a-zA-Z0-9\s\-]/g, '').trim().slice(0, 13) ||
       'TravelPay';
@@ -4864,6 +5164,19 @@ async function startServer() {
       activeUpgradePayoutChannel = upgradePayoutChannel;
     }
 
+    ownerSecurityStore.updatePayoutSettings({
+      mpesaPhone: activeOwnerMpesaPhone,
+      upgradePayoutChannel: activeUpgradePayoutChannel,
+    });
+    ownerEarningsStore.recordActivity({
+      category: 'payout_settings_changed',
+      action: 'Updated Private M-Pesa Payout Setting',
+      detail: `Owner updated M-Pesa settlement target and preferred upgrade channel (${activeUpgradePayoutChannel}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+
     res.json(buildMpesaStatusPayload(req, true));
   });
 
@@ -4953,8 +5266,8 @@ async function startServer() {
         const stk = await sendDarajaStkPush(cfg, {
           msisdn: parsedPhone.msisdn,
           amountKes,
-          accountReference: accountReference || 'VOYAGLOBAL',
-          description: description || 'VoyaGlobal',
+          accountReference: accountReference || 'NAVIAGLOBAL',
+          description: description || 'NaviaGlobal',
         });
         res.json({
           status: 'stk_prompt_sent',
@@ -4976,7 +5289,7 @@ async function startServer() {
       }
     }
 
-    const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const randomCode = generateServerCode(6);
     res.json({
       status: 'authorized',
       mode: 'local_validation',
@@ -5228,7 +5541,7 @@ async function startServer() {
           Remarks: remarks.slice(0, 100),
           QueueTimeOutURL: cfg.b2cTimeoutUrl,
           ResultURL: cfg.b2cResultUrl,
-          Occasion: 'VoyaGlobalUpgrade',
+          Occasion: 'NaviaGlobalUpgrade',
         }),
       });
       const data = (await resp.json().catch(() => ({}))) as {
@@ -5266,7 +5579,7 @@ async function startServer() {
       };
     }
 
-    const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const randomPart = generateServerCode(6);
     const receiptCode = `MPE${Date.now().toString().slice(-5)}${randomPart}`;
 
     return {
@@ -5283,7 +5596,10 @@ async function startServer() {
 
   // --- PayPal REST API Integration & Owner Upgrade Payout Routing ---
   const DEFAULT_OWNER_PAYPAL = (
-    process.env.PAYPAL_OWNER_EMAIL || 'jacobsembele@gmail.com'
+    ownerSecurityStore.getPayoutSettings().paypalEmail ||
+    process.env.OWNER_PAYPAL_EMAIL ||
+    process.env.PAYPAL_OWNER_EMAIL ||
+    ''
   ).trim();
   let activeOwnerPaypalEmail = DEFAULT_OWNER_PAYPAL;
 
@@ -5354,7 +5670,7 @@ async function startServer() {
     const amountStr = Number(numericUsd).toFixed(2);
     if (cfg.configured) {
       const token = await fetchPayPalToken(cfg);
-      const batchId = `VG-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
+      const batchId = `VG-${Date.now()}-${generateServerCode(5)}`;
       const resp = await fetch(`${cfg.apiBaseUrl}/v1/payments/payouts`, {
         method: 'POST',
         headers: {
@@ -5364,7 +5680,7 @@ async function startServer() {
         body: JSON.stringify({
           sender_batch_header: {
             sender_batch_id: batchId,
-            email_subject: 'You have a VoyaGlobal payout',
+            email_subject: 'You have a NaviaGlobal payout',
             email_message: note.slice(0, 140),
           },
           items: [
@@ -5408,7 +5724,7 @@ async function startServer() {
       };
     }
 
-    const randomPart = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const randomPart = generateServerCode(6);
     return {
       status: 'completed' as const,
       mode: 'local_validation' as const,
@@ -5419,7 +5735,7 @@ async function startServer() {
     };
   }
 
-  // PayPal connection & gateway status
+  // PayPal connection & gateway status (strictly redacts personal Owner payout info for non-owners)
   app.get('/api/paypal/status', async (req: Request, res: Response) => {
     const identity = await verifyFirebaseBearerToken(req);
     const isAdminCaller = Boolean(identity?.isAdmin);
@@ -5439,10 +5755,11 @@ async function startServer() {
           ? 'paypal_live'
           : 'paypal_sandbox'
         : 'local_validation',
-      ownerPaypalEmail: activeOwnerPaypalEmail,
+      ownerPaypalConfigured: Boolean(activeOwnerPaypalEmail),
+      ownerPaypalEmail: isAdminCaller ? activeOwnerPaypalEmail : '',
       activeUpgradePayoutChannel,
-      ownerMpesaDisplay: ownerDisplay,
-      ownerMpesaLocal: ownerLocal,
+      ownerMpesaDisplay: isAdminCaller ? ownerDisplay : '',
+      ownerMpesaLocal: isAdminCaller ? ownerLocal : '',
     });
   });
 
@@ -5472,6 +5789,19 @@ async function startServer() {
       activeUpgradePayoutChannel = upgradePayoutChannel;
     }
 
+    ownerSecurityStore.updatePayoutSettings({
+      paypalEmail: activeOwnerPaypalEmail,
+      upgradePayoutChannel: activeUpgradePayoutChannel,
+    });
+    ownerEarningsStore.recordActivity({
+      category: 'payout_settings_changed',
+      action: 'Updated Private PayPal Payout Setting',
+      detail: `Owner updated PayPal settlement configuration (active channel: ${activeUpgradePayoutChannel}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+
     const cfg = getPayPalConfig();
     const ownerRaw = (activeOwnerMpesaPhone || DEFAULT_OWNER_MPESA).trim();
     const ownerParsed = ownerRaw ? normalizeMpesaMsisdn(ownerRaw) : null;
@@ -5488,6 +5818,7 @@ async function startServer() {
           ? 'paypal_live'
           : 'paypal_sandbox'
         : 'local_validation',
+      ownerPaypalConfigured: Boolean(activeOwnerPaypalEmail),
       ownerPaypalEmail: activeOwnerPaypalEmail,
       activeUpgradePayoutChannel,
       ownerMpesaDisplay: ownerDisplay,
@@ -5495,8 +5826,10 @@ async function startServer() {
     });
   });
 
-  // PayPal Orders v2 creation targeting Owner PayPal account
+  // PayPal Orders v2 creation targeting server-configured Owner PayPal account
   app.post('/api/paypal/create-order', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    const isAdminCaller = Boolean(identity?.isAdmin);
     const { amountUsd, description, payeeEmail } = req.body as {
       amountUsd?: number;
       description?: string;
@@ -5509,9 +5842,13 @@ async function startServer() {
       return;
     }
 
-    const targetPayee = (payeeEmail || '').trim() || activeOwnerPaypalEmail || DEFAULT_OWNER_PAYPAL;
+    const targetPayee =
+      (isAdminCaller && (payeeEmail || '').trim()) ||
+      activeOwnerPaypalEmail ||
+      DEFAULT_OWNER_PAYPAL ||
+      OWNER_ADMIN_EMAIL;
     if (!isValidEmailAddress(targetPayee)) {
-      res.status(400).json({ error: 'Valid payee PayPal email is required.' });
+      res.status(400).json({ error: 'PayPal merchant settlement account is not configured.' });
       return;
     }
 
@@ -5530,7 +5867,7 @@ async function startServer() {
             intent: 'CAPTURE',
             purchase_units: [
               {
-                description: (description || 'VoyaGlobal Upgrade').slice(0, 120),
+                description: (description || 'NaviaGlobal Upgrade').slice(0, 120),
                 amount: {
                   currency_code: 'USD',
                   value: numericUsd.toFixed(2),
@@ -5560,7 +5897,7 @@ async function startServer() {
           orderId: data.id,
           status: data.status || 'CREATED',
           mode: cfg.env === 'live' ? 'paypal_live' : 'paypal_sandbox',
-          payeeEmail: targetPayee,
+          payeeEmail: isAdminCaller ? targetPayee : 'NaviaGlobal Verified Merchant',
           amountUsd: Number(numericUsd.toFixed(2)),
           approveUrl,
         });
@@ -5572,12 +5909,12 @@ async function startServer() {
       }
     }
 
-    const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
+    const randomCode = generateServerCode(6);
     res.json({
       orderId: `PPORD-${Date.now().toString().slice(-6)}-${randomCode}`,
       status: 'APPROVED',
       mode: 'local_validation',
-      payeeEmail: targetPayee,
+      payeeEmail: isAdminCaller ? targetPayee : 'NaviaGlobal Verified Merchant',
       amountUsd: Number(numericUsd.toFixed(2)),
     });
   });
@@ -5663,8 +6000,16 @@ async function startServer() {
         cfg,
         targetEmail,
         numericUsd,
-        'VoyaGlobal Admin Earnings Settlement'
+        'NaviaGlobal Admin Earnings Settlement'
       );
+      ownerEarningsStore.recordActivity({
+        category: 'payout_changed',
+        action: 'PayPal Commission Settlement Executed',
+        detail: `Settled $${numericUsd.toFixed(2)} USD via PayPal (Ref: ${payout.receiptCode}).`,
+        actorEmail: admin.email,
+        ...getRequestClientMeta(req),
+        severity: 'warning',
+      });
       res.json(payout);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'PayPal payout settlement failed.';
@@ -5700,18 +6045,19 @@ async function startServer() {
         const destinationEmail =
           (isAdminCaller && (targetPaypalEmail || '').trim()) ||
           activeOwnerPaypalEmail ||
-          DEFAULT_OWNER_PAYPAL;
+          DEFAULT_OWNER_PAYPAL ||
+          OWNER_ADMIN_EMAIL;
         const cfg = getPayPalConfig();
         const payout = await dispatchPayPalPayout(
           cfg,
           destinationEmail,
           numericUsd,
-          upgradeTitle || 'VoyaGlobal Auto-Upgrade Payout'
+          upgradeTitle || 'NaviaGlobal Auto-Upgrade Payout'
         );
         res.json({
           channel: 'paypal' as const,
-          recipient: payout.paypalEmail,
-          paypalEmail: payout.paypalEmail,
+          recipient: isAdminCaller ? payout.paypalEmail : 'NaviaGlobal Verified Merchant',
+          paypalEmail: isAdminCaller ? payout.paypalEmail : '',
           amountUsd: payout.amountUsd,
           receiptCode: payout.receiptCode,
           mode: payout.mode,
@@ -5727,7 +6073,7 @@ async function startServer() {
         activeOwnerMpesaPhone ||
         DEFAULT_OWNER_MPESA;
       if (!destinationPhone) {
-        const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const rand = generateServerCode(6);
         const amountKes = Math.max(10, Math.round(numericUsd * MPESA_KES_RATE));
         res.json({
           channel: 'mpesa' as const,
@@ -5746,7 +6092,7 @@ async function startServer() {
         cfg,
         destinationPhone,
         numericUsd,
-        upgradeTitle || 'VoyaGlobal Auto-Upgrade Payout'
+        upgradeTitle || 'NaviaGlobal Auto-Upgrade Payout'
       );
       res.json({
         channel: 'mpesa' as const,
@@ -5788,7 +6134,7 @@ async function startServer() {
         activeOwnerMpesaPhone ||
         DEFAULT_OWNER_MPESA;
       if (!destinationPhone) {
-        const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const rand = generateServerCode(6);
         const amountKes = Math.max(10, Math.round(numericUsd * MPESA_KES_RATE));
         res.json({
           status: 'completed' as const,
@@ -5806,7 +6152,7 @@ async function startServer() {
         cfg,
         destinationPhone,
         numericUsd,
-        upgradeTitle || 'VoyaGlobal Auto-Upgrade Payout'
+        upgradeTitle || 'NaviaGlobal Auto-Upgrade Payout'
       );
       res.json({
         ...payout,
@@ -5820,20 +6166,9 @@ async function startServer() {
 
   // Traveler Wallet Withdrawal endpoint (supports online instant payout & offline auto-sync execution)
   app.post('/api/wallet/withdraw', async (req: Request, res: Response) => {
-    const { channel, destination, amountUsd } = req.body as {
-      channel?: 'mpesa' | 'paypal' | 'bank';
-      destination?: string;
-      amountUsd?: number;
-    };
-
-    const numericUsd = Number(amountUsd);
-    if (!Number.isFinite(numericUsd) || numericUsd <= 0 || numericUsd > 100000) {
-      res.status(400).json({ error: 'Valid withdrawal amount between $0.01 and $100,000 is required.' });
-      return;
-    }
-
-    const cleanChannel = channel || 'mpesa';
-    const target = String(destination || '').trim();
+    const parsedBody = parseBodyWithSchema(WalletWithdrawBodySchema, req.body, res);
+    if (!parsedBody) return;
+    const { channel: cleanChannel, destination: target, amountUsd: numericUsd } = parsedBody;
 
     if (cleanChannel === 'mpesa') {
       const parsed = normalizeMpesaMsisdn(target);
@@ -5849,7 +6184,7 @@ async function startServer() {
           cfg,
           target,
           numericUsd,
-          'VoyaGlobal Wallet Withdrawal'
+          'NaviaGlobal Wallet Withdrawal'
         );
         res.json({
           channel: 'mpesa',
@@ -5880,7 +6215,7 @@ async function startServer() {
           cfg,
           target,
           numericUsd,
-          'VoyaGlobal Wallet Withdrawal'
+          'NaviaGlobal Wallet Withdrawal'
         );
         res.json({
           channel: 'paypal',
@@ -5906,7 +6241,7 @@ async function startServer() {
         });
         return;
       }
-      const rand = Math.random().toString(36).substring(2, 7).toUpperCase();
+      const rand = generateServerCode(5);
       res.json({
         channel: 'bank',
         destination: target.slice(0, 120),
@@ -5973,7 +6308,7 @@ async function startServer() {
     const sourceLabel = fundingSource === 'wallet' ? 'Spending Wallet' : 'Money Saved';
     const amountKes = Math.max(10, Math.round(numericUsd * MPESA_KES_RATE));
     const settledUsd = Number(numericUsd.toFixed(2));
-    const randSuffix = Math.random().toString(36).substring(2, 7).toUpperCase();
+    const randSuffix = generateServerCode(5);
     const fallbackReceipt = `SKT${Date.now().toString().slice(-4)}${randSuffix}`.slice(0, 12);
 
     const cfg = getMpesaConfig(req);
@@ -6021,7 +6356,7 @@ async function startServer() {
             cfg,
             parsed.displayPhone,
             settledUsd,
-            `VoyaGlobal ${cleanService === 'pochi' ? 'Pochi' : 'M-Pesa'} from ${sourceLabel}`
+            `NaviaGlobal ${cleanService === 'pochi' ? 'Pochi' : 'M-Pesa'} from ${sourceLabel}`
           );
           mode = payout.mode;
           receiptCode = payout.receiptCode;
@@ -6143,8 +6478,16 @@ async function startServer() {
         cfg,
         targetPhone,
         numericUsd,
-        'VoyaGlobal Admin Earnings Settlement'
+        'NaviaGlobal Admin Earnings Settlement'
       );
+      ownerEarningsStore.recordActivity({
+        category: 'payout_changed',
+        action: 'M-Pesa Commission Settlement Executed',
+        detail: `Settled $${numericUsd.toFixed(2)} USD via M-Pesa (Ref: ${payout.receiptCode}).`,
+        actorEmail: admin.email,
+        ...getRequestClientMeta(req),
+        severity: 'warning',
+      });
       res.json(payout);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Daraja B2C settlement failed.';
@@ -6154,9 +6497,13 @@ async function startServer() {
 
   // Payment authorization endpoint for PayPal, Visa, Mastercard, M-Pesa, and Bank
   app.post('/api/payments/process', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    const isAdminCaller = Boolean(identity?.isAdmin);
+    const parsedBody = parseBodyWithSchema(PaymentProcessBodySchema, req.body, res);
+    if (!parsedBody) return;
     const {
       method,
-      amountUsd,
+      amountUsd: numericAmount,
       paypalEmail,
       cardNumber,
       cardExpiry,
@@ -6165,26 +6512,9 @@ async function startServer() {
       mpesaPhone,
       bankRef,
       description,
-    } = req.body as {
-      method?: string;
-      amountUsd?: number;
-      paypalEmail?: string;
-      cardNumber?: string;
-      cardExpiry?: string;
-      cardCvc?: string;
-      cardHolder?: string;
-      mpesaPhone?: string;
-      bankRef?: string;
-      description?: string;
-    };
+    } = parsedBody;
 
-    const numericAmount = Number(amountUsd);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0 || numericAmount > 500000) {
-      res.status(400).json({ error: 'Valid payment amount between $0.01 and $500,000 is required.' });
-      return;
-    }
-
-    const cleanMethod = String(method || '').toLowerCase();
+    const cleanMethod = method.toLowerCase();
     const luhnValid = (digits: string): boolean => {
       let sum = 0;
       let shouldDouble = false;
@@ -6200,8 +6530,8 @@ async function startServer() {
       return sum % 10 === 0;
     };
 
-    const randomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
-    let providerLabel = 'VoyaGlobal Wallet';
+    const randomCode = generateServerCode(6);
+    let providerLabel = 'NaviaGlobal Wallet';
     let maskedAccount = 'Wallet Balance';
     let receiptCode = `VG-${Date.now().toString().slice(-6)}-${randomCode}`;
 
@@ -6211,7 +6541,7 @@ async function startServer() {
         res.status(400).json({ error: 'Enter a valid PayPal account email address.' });
         return;
       }
-      const payeeTarget = activeOwnerPaypalEmail || DEFAULT_OWNER_PAYPAL;
+      const payeeTarget = activeOwnerPaypalEmail || DEFAULT_OWNER_PAYPAL || OWNER_ADMIN_EMAIL;
       const ppCfg = getPayPalConfig();
       if (ppCfg.configured) {
         try {
@@ -6226,7 +6556,7 @@ async function startServer() {
               intent: 'CAPTURE',
               purchase_units: [
                 {
-                  description: (description || 'VoyaGlobal Payment').slice(0, 120),
+                  description: (description || 'NaviaGlobal Payment').slice(0, 120),
                   amount: {
                     currency_code: 'USD',
                     value: numericAmount.toFixed(2),
@@ -6265,10 +6595,10 @@ async function startServer() {
         method: cleanMethod,
         providerLabel,
         maskedAccount,
-        payeeEmail: payeeTarget,
-        recipientSummary: payeeTarget,
+        payeeEmail: isAdminCaller ? payeeTarget : 'NaviaGlobal Verified Merchant',
+        recipientSummary: isAdminCaller ? payeeTarget : 'NaviaGlobal Verified Merchant',
         amountUsd: Number(numericAmount.toFixed(2)),
-        description: description || 'VoyaGlobal Payment',
+        description: description || 'NaviaGlobal Payment',
         receiptCode,
         authorizedAt: new Date().toISOString(),
       });
@@ -6345,8 +6675,8 @@ async function startServer() {
           const stk = await sendDarajaStkPush(cfg, {
             msisdn: parsedPhone.msisdn,
             amountKes,
-            accountReference: isUpgradePayment ? 'VOYAUPGRADE' : 'VOYAGLOBAL',
-            description: description || 'VoyaGlobalPay',
+            accountReference: isUpgradePayment ? 'NAVIAUPGRADE' : 'NAVIAGLOBAL',
+            description: description || 'NaviaGlobalPay',
           });
           res.json({
             status: 'stk_prompt_sent',
@@ -6357,7 +6687,7 @@ async function startServer() {
             payeeShortcode: cfg.shortcode || null,
             amountUsd: Number(numericAmount.toFixed(2)),
             amountKes,
-            description: description || 'VoyaGlobal Payment',
+            description: description || 'NaviaGlobal Payment',
             checkoutRequestId: stk.checkoutRequestId,
             merchantRequestId: stk.merchantRequestId,
             customerMessage: stk.customerMessage,
@@ -6414,7 +6744,7 @@ async function startServer() {
       maskedAccount = String(bankRef || paypalEmail || 'WeChat Pay Token').trim().slice(0, 48);
       receiptCode = `WC-${Date.now().toString().slice(-6)}-${randomCode}`;
     } else if (cleanMethod === 'wallet') {
-      providerLabel = 'VoyaGlobal Wallet';
+      providerLabel = 'NaviaGlobal Wallet';
       maskedAccount = 'Spending Wallet';
     } else {
       res.status(400).json({ error: 'Unsupported payment method.' });
@@ -6428,7 +6758,7 @@ async function startServer() {
       providerLabel,
       maskedAccount,
       amountUsd: Number(numericAmount.toFixed(2)),
-      description: description || 'VoyaGlobal Payment',
+      description: description || 'NaviaGlobal Payment',
       receiptCode,
       authorizedAt: new Date().toISOString(),
     });
@@ -6464,15 +6794,12 @@ async function startServer() {
     const safeRate = Number.isFinite(rate) ? Math.max(0, Math.min(40, rate)) : 12;
     const appCommissionUsd = Number(((gross * safeRate) / 100).toFixed(2));
     const partnerShareUsd = Number(Math.max(0, gross - appCommissionUsd).toFixed(2));
-    const verificationToken = `VOY-${Date.now().toString().slice(-5)}-${Math.random()
-      .toString(36)
-      .substring(2, 6)
-      .toUpperCase()}`;
+    const verificationToken = `VOY-${Date.now().toString().slice(-5)}-${generateServerCode(4)}`;
 
     res.json({
       status: 'escrow_split_authorized',
       verificationToken,
-      bookingTitle: bookingTitle || 'Verified VoyaGlobal Booking',
+      bookingTitle: bookingTitle || 'Verified NaviaGlobal Booking',
       partnerId: partnerId || 'verified-local-partner',
       partnerName: partnerName || 'Verified Partner',
       paymentMethod: paymentMethod || 'wallet',
@@ -6694,7 +7021,7 @@ async function startServer() {
         title: fallbackTitle,
         suggestedTitle: fallbackTitle,
         caption: `Captured an unforgettable moment in ${safePlace ? `${safePlace}, ` : ''}${safeCity}${safeCountry ? `, ${safeCountry}` : ''}.`,
-        hashtags: ['#VoyaGlobal', `#${safeCity.replace(/\s+/g, '')}`, '#TravelJournal', '#ExploreLocal'],
+        hashtags: ['#NaviaGlobal', `#${safeCity.replace(/\s+/g, '')}`, '#TravelJournal', '#ExploreLocal'],
         travelTip: 'Best light for outdoor travel shots is 45 minutes before sunset.',
       });
       return;
@@ -6716,7 +7043,7 @@ async function startServer() {
         config: {
           thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
           systemInstruction:
-            'You are a concise, inspiring travel editor and photography assistant for VoyaGlobal travelers.',
+            'You are a concise, inspiring travel editor and photography assistant for NaviaGlobal travelers.',
           responseMimeType: 'application/json',
           responseSchema: {
             type: Type.OBJECT,
@@ -6748,7 +7075,7 @@ async function startServer() {
         title: finalTitle,
         suggestedTitle: finalTitle,
         caption: parsed.caption || `Memorable travel stop in ${contextLabel}.`,
-        hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags.slice(0, 6) : ['#VoyaGlobal'],
+        hashtags: Array.isArray(parsed.hashtags) ? parsed.hashtags.slice(0, 6) : ['#NaviaGlobal'],
         travelTip: parsed.travelTip || 'Arrive early in the morning for clear photos and quieter views.',
       });
     } catch (error) {
@@ -6757,7 +7084,7 @@ async function startServer() {
     }
   });
 
-  // --- VoyaGlobal Trust Infrastructure: Live Trip Share, Safety Check-Ins, Guarantee Reserve, Disputes, Danger Zones, Community Fund & Owner Inbox ---
+  // --- NaviaGlobal Trust Infrastructure: Live Trip Share, Safety Check-Ins, Guarantee Reserve, Disputes, Danger Zones, Community Fund & Owner Inbox ---
   const TRUST_STATE_PATH = path.resolve(__dirname, '.voya-trust-state.json');
 
   interface StoredTripShareSession {
@@ -6909,7 +7236,7 @@ async function startServer() {
             id: 'res-seed-1',
             kind: 'admin_topup',
             amountUsd: 10950,
-            note: 'Initial VoyaGlobal No-Show Guarantee Capital Funding',
+            note: 'Initial NaviaGlobal No-Show Guarantee Capital Funding',
             actorUid: 'system-reserve',
             createdAtMs: Date.now() - 86400000 * 5,
           },
@@ -7146,10 +7473,10 @@ async function startServer() {
     const token = crypto.randomBytes(24).toString('base64url');
     const nowMs = Date.now();
     const hours = Math.max(1, Math.min(72, Number(body.durationHours) || 12));
-    const safeName = String(body.travelerName || 'VoyaGlobal Traveler')
+    const safeName = String(body.travelerName || 'NaviaGlobal Traveler')
       .replace(/[^\p{L}\p{N}\s.'-]/gu, '')
       .trim()
-      .slice(0, 60) || 'VoyaGlobal Traveler';
+      .slice(0, 60) || 'NaviaGlobal Traveler';
 
     const session: StoredTripShareSession = {
       token,
@@ -7549,7 +7876,7 @@ async function startServer() {
       dispute.messages.push({
         id: `dmsg-${nowMs.toString(36)}`,
         senderRole: 'admin',
-        senderName: 'Voya Owner Desk',
+        senderName: 'Navia Owner Desk',
         text: String(body.note).slice(0, 300),
         createdAtMs: nowMs,
       });
@@ -7600,11 +7927,8 @@ async function startServer() {
   });
 
   app.post('/api/danger-zones/reports/:id/moderate', async (req: Request, res: Response) => {
-    const identity = await verifyFirebaseBearerToken(req);
-    if (!identity?.isAdmin) {
-      res.status(403).json({ error: 'Admin authorization required.' });
-      return;
-    }
+    const staff = await requireScopedHelperOrOwner(req, res, 'moderation');
+    if (!staff) return;
     const item = trustState.hazardReports.find((r) => r.id === req.params.id);
     if (!item) {
       res.status(404).json({ error: 'Report not found.' });
@@ -7725,7 +8049,7 @@ async function startServer() {
     const row: StoredCreatorPayout = {
       id: `cp-${Date.now().toString(36)}`,
       creatorUid: String(body.creatorUid || 'creator-nadia-k'),
-      creatorName: String(body.creatorName || 'Voya Creator').slice(0, 80),
+      creatorName: String(body.creatorName || 'Navia Creator').slice(0, 80),
       diaryTitle: String(body.diaryTitle || 'Featured Travel Diary').slice(0, 120),
       bookingId: String(body.bookingId || `bk-${Date.now().toString(36)}`),
       bookingTitle: String(body.bookingTitle || 'Tagged Experience').slice(0, 120),
@@ -8241,7 +8565,7 @@ async function startServer() {
       discoveryTags: ['trending'],
       bestMonths: [5, 6, 9, 10],
       bestSeason: 'May – Oct (Pleasant Seasonal Window)',
-      overview: `${cleanCity} blends walkable historic quarters, curated culinary markets, and Voya Verified local hospitality partners across ${cleanCountry}.`,
+      overview: `${cleanCity} blends walkable historic quarters, curated culinary markets, and Navia Verified local hospitality partners across ${cleanCountry}.`,
       knownFor: `Heritage architecture, local food markets, and neighborhood culture in ${cleanCity}.`,
       highlights: [`${cleanCity} Old Quarter`, `${cleanCity} Central Market`, `${cleanCity} Waterfront Walk`],
       topPlaces: [
@@ -8306,10 +8630,10 @@ async function startServer() {
         title: `${cleanCity} Central Rail & Transit Concourse`,
         areaName: 'Main Transit Interchange',
         severity: 'caution' as const,
-        sourceName: 'Voya Global Transit Safety Desk',
+        sourceName: 'Navia Global Transit Safety Desk',
         updatedDate: new Date().toISOString().slice(0, 10),
         description: 'Crowded rail/bus interchange during peak commute; watch bags and use registered pickup bays.',
-        saferAlternative: 'Wait inside the bright main concourse or order a Voya Verified pickup.',
+        saferAlternative: 'Wait inside the bright main concourse or order a Navia Verified pickup.',
         timeRule: 'rush_hour',
       },
     });
@@ -8319,7 +8643,7 @@ async function startServer() {
 
     if (ai) {
       try {
-        const prompt = `Generate a rich, accurate Voya Global travel destination draft JSON object for "${cleanCity}, ${cleanCountry}" (continent: "${safeContinent}", currency: "${safeCurrency}", iata: "${iataCode || ''}", notes: "${notes || ''}").
+        const prompt = `Generate a rich, accurate Navia Global travel destination draft JSON object for "${cleanCity}, ${cleanCountry}" (continent: "${safeContinent}", currency: "${safeCurrency}", iata: "${iataCode || ''}", notes: "${notes || ''}").
 Return strictly valid JSON matching these keys:
 {
   "countryCode": "2-letter ISO code",
@@ -8485,7 +8809,7 @@ Return strictly valid JSON matching these keys:
   app.post('/api/replays', async (req: Request, res: Response) => {
     const identity = await verifyFirebaseBearerToken(req);
     if (!identity) {
-      res.status(401).json({ error: 'Sign in required to publish a Voya Replay.' });
+      res.status(401).json({ error: 'Sign in required to publish a Navia Replay.' });
       return;
     }
     const payload = req.body as Partial<VoyaReplayRecord>;
@@ -8552,7 +8876,7 @@ Return strictly valid JSON matching these keys:
       return;
     }
     if (target.creatorUid !== identity.uid && !identity.isAdmin) {
-      res.status(403).json({ error: 'You can only delete your own Voya Replay.' });
+      res.status(403).json({ error: 'You can only delete your own Navia Replay.' });
       return;
     }
     store.replays = store.replays.filter((r) => r.id !== replayId);
@@ -8619,7 +8943,7 @@ Return strictly valid JSON matching these keys:
 
     const fallbackTotalUsd = adaptedStops.reduce((sum, s) => sum + s.adjustedCostUsd, 0) || Math.round(replay.actualSpentUsd * scaleFactor);
     const ai = getGeminiClient();
-    let aiSummary = `Adapted for ${safeGroup} traveler(s) starting ${startDateIso || 'next month'} in ${targetCurrency || 'USD'} (${replay.city} local time). All bookable stops matched to active Voya Verified partners.`;
+    let aiSummary = `Adapted for ${safeGroup} traveler(s) starting ${startDateIso || 'next month'} in ${targetCurrency || 'USD'} (${replay.city} local time). All bookable stops matched to active Navia Verified partners.`;
     let changeAlerts: string[] = [
       'Estimated +4% seasonal rate adjustment applied compared with the original receipt dates.',
     ];
@@ -8775,16 +9099,13 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
   }, 15 * 60 * 1000).unref?.();
 
   app.post('/api/calls/rooms', (req: Request, res: Response) => {
-    const body = (req.body || {}) as {
-      roomCode?: string;
-      hostName?: string;
-      mode?: 'audio' | 'video' | 'group';
-      city?: string;
-    };
+    const parsedBody = parseBodyWithSchema(CallRoomCreateBodySchema, req.body, res);
+    if (!parsedBody) return;
+    const body = parsedBody;
     const requested = body.roomCode ? normalizeRoomCode(body.roomCode) : '';
     const roomCode =
       requested ||
-      `VOYA-${crypto.randomBytes(2).toString('hex').toUpperCase()}${Math.floor(10 + Math.random() * 89)}`;
+      `NAVIA-${crypto.randomBytes(2).toString('hex').toUpperCase()}${crypto.randomInt(10, 99)}`;
     let room = callRooms.get(roomCode);
     if (!room) {
       room = {
@@ -8991,7 +9312,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
         history?: Array<{ speaker: 'user' | 'counterpart'; text: string }>;
       };
 
-      const targetName = String(counterpartName || 'VoyaGlobal Desk').slice(0, 120);
+      const targetName = String(counterpartName || 'NaviaGlobal Desk').slice(0, 120);
       const targetCity = String(city || 'Global').slice(0, 80);
       const targetLang = String(language || 'English').slice(0, 40);
       const userLine = String(spokenText || 'Hello, can you hear me?').slice(0, 600);
@@ -9000,12 +9321,12 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
         counterpartRole === 'stay_host'
           ? 'a verified hotel, villa, or apartment host answering an in-app voice call'
           : counterpartRole === 'mobility_driver'
-            ? 'a verified VoyaGlobal driver/transfer coordinator answering an in-app voice call'
+            ? 'a verified NaviaGlobal driver/transfer coordinator answering an in-app voice call'
             : counterpartRole === 'aviation_desk'
               ? 'an airport concierge and flight transfer desk coordinator answering a voice call'
               : counterpartRole === 'family'
                 ? 'a family member or close travel companion answering an in-app voice/video call'
-                : 'a 24/7 VoyaGlobal live voice concierge specialist';
+                : 'a 24/7 NaviaGlobal live voice concierge specialist';
 
       const ai = getGeminiClient();
       if (ai) {
@@ -9057,7 +9378,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
 
       res.json({ reply: fallbackReply, source: 'desk_fallback' });
     } catch (error) {
-      console.error('Calls voice-reply error:', error);
+      console.error('Calls voice-reply error:', formatSafeServerError(error));
       res.json({
         reply: `I hear you clearly. Our ${req.body?.city || 'local'} coordinator is ready to help — please go ahead.`,
         source: 'desk_fallback',
@@ -9144,14 +9465,14 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
               id: 'sup-m-1',
               sender: 'user',
               senderName: 'Maya Lin',
-              body: 'Hi Voya Support, I accepted a Pay-in-Chat quote for our sunrise safari transfer and want to confirm weather rescheduling.',
+              body: 'Hi Navia Support, I accepted a Pay-in-Chat quote for our sunrise safari transfer and want to confirm weather rescheduling.',
               createdAtMs: Date.now() - 1000 * 60 * 95,
             },
             {
               id: 'sup-m-2',
               sender: 'owner',
-              senderName: 'Voya Owner Desk',
-              body: 'Confirmed — your Pay-in-Chat quote includes full 48h weather rescheduling under Voya Booking Protection.',
+              senderName: 'Navia Owner Desk',
+              body: 'Confirmed — your Pay-in-Chat quote includes full 48h weather rescheduling under Navia Booking Protection.',
               createdAtMs: Date.now() - 1000 * 60 * 42,
             },
           ],
@@ -9169,7 +9490,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
           reporterUid: 'traveler-seed-2',
           reporterName: 'David Ochieng',
           reason: 'scam_off_app',
-          excerpt: 'Please cancel the Voya quote and send deposit via direct WhatsApp transfer instead.',
+          excerpt: 'Please cancel the Navia quote and send deposit via direct WhatsApp transfer instead.',
           status: 'open',
           createdAtMs: Date.now() - 1000 * 60 * 180,
         },
@@ -9227,7 +9548,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
   } {
     const clean = String(text || '');
     const offAppPattern =
-      /(pay\s*(me|us)?\s*outside|cash\s*only|send\s*(via|on)?\s*(whatsapp|telegram|zelle|venmo|western\s*union|crypto|bitcoin)|wire\s*direct|bypass\s*(voya|app)|off[\s-]?app\s*pay)/i;
+      /(pay\s*(me|us)?\s*outside|cash\s*only|send\s*(via|on)?\s*(whatsapp|telegram|zelle|venmo|western\s*union|crypto|bitcoin)|wire\s*direct|bypass\s*(navia|navia|app)|off[\s-]?app\s*pay)/i;
     const offAppPaymentDetected = offAppPattern.test(clean);
 
     const urlMatches = clean.match(/https?:\/\/[^\s<>"']+/gi) || [];
@@ -9240,7 +9561,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
           /(bit\.ly|tinyurl\.com|t\.co|login-|verify-|paypal-|mpesa-|wallet-|secure-update)/i.test(
             host + u.pathname
           ) || /^\d{1,3}(\.\d{1,3}){3}$/.test(host);
-        if (looksSuspicious && !host.endsWith('voyaglobal.app')) {
+        if (looksSuspicious && !host.endsWith('naviaglobal.app')) {
           phishingLinks.push(rawUrl);
         }
       } catch {
@@ -9251,7 +9572,7 @@ Return JSON { "recommendations": [ { "cityId": "exact id from list", "city": "Ci
     const spamAbusePattern = /(free\s*gift\s*claim|urgent\s*otp\s*code|share\s*your\s*pin|password\s*reset\s*now)/i;
     const abusiveOrPhish = phishingLinks.length > 0 || spamAbusePattern.test(clean);
     const warningReason = offAppPaymentDetected
-      ? 'For your protection, pay inside Voya Global. Payments outside the app are not covered by booking protection.'
+      ? 'For your protection, pay inside Navia Global. Payments outside the app are not covered by booking protection.'
       : abusiveOrPhish
         ? 'Suspicious external link or credential solicitation detected. Verify links carefully before clicking.'
         : null;
@@ -9364,7 +9685,7 @@ Messages: ${JSON.stringify(cleanItems)}`;
           safeMode === 'catch_up'
             ? `Summarize this travel chat with "${threadTitle || 'Contact'}" in ${city || 'destination'} in 2-3 clear bullet points covering agreements, prices, times, and open next steps. Reply in ${language || 'English'}. Return JSON { "summary": string }.\nChat:\n${transcript}`
             : safeMode === 'partner_draft'
-              ? `You are helping a verified ${roleMode || 'partner'} reply to a traveler in ${city || 'the city'}. Write 3 helpful, polite, editable reply drafts mentioning accurate next steps inside Voya Global (in ${language || 'English'}). Return JSON { "replies": [string, string, string] }.\nChat:\n${transcript}`
+              ? `You are helping a verified ${roleMode || 'partner'} reply to a traveler in ${city || 'the city'}. Write 3 helpful, polite, editable reply drafts mentioning accurate next steps inside Navia Global (in ${language || 'English'}). Return JSON { "replies": [string, string, string] }.\nChat:\n${transcript}`
               : `Suggest 3 concise, natural quick replies for the traveler chatting with "${threadTitle || 'Contact'}" in ${city || 'the city'} (in ${language || 'English'}). Return JSON { "replies": [string, string, string] }.\nChat:\n${transcript}`;
 
         const aiResp = await generateGeminiWithFallback(ai, {
@@ -9405,9 +9726,9 @@ Messages: ${JSON.stringify(cleanItems)}`;
       replies:
         safeMode === 'partner_draft'
           ? [
-              `Hi! Everything is available for your dates in ${city || 'our city'}. I can send a formal Voya Quote Card right here so you are protected by escrow.`,
+              `Hi! Everything is available for your dates in ${city || 'our city'}. I can send a formal Navia Quote Card right here so you are protected by escrow.`,
               `Happy to adjust pickup timing or inclusions — let me know your preferred window and group size.`,
-              `Thank you for booking through Voya Global! Feel free to share only needed arrival details when ready.`,
+              `Thank you for booking through Navia Global! Feel free to share only needed arrival details when ready.`,
             ]
           : [
               `Sounds good — could you send a formal Quote Card in chat?`,
@@ -9507,7 +9828,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   app.get('/api/message-center/support', async (req: Request, res: Response) => {
     const identity = await verifyFirebaseBearerToken(req);
     const store = readMessageCenterStore();
-    if (identity?.isAdmin) {
+    if (identity?.isAdmin || identity?.helperRole === 'support_only') {
       res.json({ tickets: store.supportTickets });
       return;
     }
@@ -9545,14 +9866,14 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         return;
       }
       if (body.asOwnerReply) {
-        if (!identity?.isAdmin) {
-          res.status(403).json({ error: 'Owner verification required to reply as Voya Owner.' });
+        if (!identity?.isAdmin && identity?.helperRole !== 'support_only') {
+          res.status(403).json({ error: 'Owner or Support Helper verification required.' });
           return;
         }
         target.messages.push({
           id: `sup-m-${Date.now()}`,
           sender: 'owner',
-          senderName: 'Voya Owner Desk',
+          senderName: identity.isAdmin ? 'Navia Owner Desk' : 'Navia Support Helper',
           body: msgText,
           createdAtMs: Date.now(),
         });
@@ -9577,7 +9898,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     const newTicket = {
       id: `sup-${nowMs}`,
       requesterUid: identity?.uid || 'guest-traveler',
-      requesterName: String(body.requesterName || 'Voya Traveler').slice(0, 80),
+      requesterName: String(body.requesterName || 'Navia Traveler').slice(0, 80),
       requesterEmail: String(body.requesterEmail || identity?.email || '').slice(0, 120),
       subject: String(body.subject || 'Traveler Support Request').slice(0, 140),
       category: body.category || 'question',
@@ -9592,7 +9913,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         {
           id: `sup-m-${nowMs}`,
           sender: 'user' as const,
-          senderName: String(body.requesterName || 'Voya Traveler').slice(0, 80),
+          senderName: String(body.requesterName || 'Navia Traveler').slice(0, 80),
           body: msgText,
           createdAtMs: nowMs,
         },
@@ -9606,8 +9927,8 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   });
 
   app.patch('/api/message-center/support/:id/status', async (req: Request, res: Response) => {
-    const admin = await requireAdminAuth(req, res);
-    if (!admin) return;
+    const staff = await requireScopedHelperOrOwner(req, res, 'support');
+    if (!staff) return;
     const { status } = req.body as { status?: 'new' | 'in_progress' | 'resolved' };
     if (!status || !['new', 'in_progress', 'resolved'].includes(status)) {
       res.status(400).json({ error: 'Valid ticket status required.' });
@@ -9626,8 +9947,8 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   });
 
   app.get('/api/message-center/reports', async (req: Request, res: Response) => {
-    const admin = await requireAdminAuth(req, res);
-    if (!admin) return;
+    const staff = await requireScopedHelperOrOwner(req, res, 'moderation');
+    if (!staff) return;
     const store = readMessageCenterStore();
     res.json({ reports: store.reportedChats });
   });
@@ -9667,8 +9988,8 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   });
 
   app.patch('/api/message-center/reports/:id', async (req: Request, res: Response) => {
-    const admin = await requireAdminAuth(req, res);
-    if (!admin) return;
+    const staff = await requireScopedHelperOrOwner(req, res, 'moderation');
+    if (!staff) return;
     const { action, ownerNote } = req.body as {
       action?: 'warned' | 'restricted' | 'banned' | 'dismissed';
       ownerNote?: string;
@@ -9746,10 +10067,357 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   });
 
   // =========================================================================
-  // OWNER-ONLY EARNINGS DASHBOARD & VIDEO PANEL PAID ADVERTISING API
+  // SERVER-VERIFIED SESSION ROLE, EXTRA LOCKS, PRIVATE PAYOUTS & OWNER API
   // Strict server-side Firebase RS256 Owner authorization on all /api/owner/*
   // =========================================================================
-  const ownerEarningsStore = new OwnerEarningsStoreManager(path.resolve(__dirname, 'data'));
+  app.get('/api/auth/session-role', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.json({
+        authenticated: false,
+        role: 'guest',
+        isOwner: false,
+        helperRole: null,
+        permissions: {
+          canAccessOwnerBar: false,
+          canAccessEarnings: false,
+          canAccessPayouts: false,
+          canResolveSupport: false,
+          canModerateReports: false,
+        },
+        autoLogoutMinutes: 0,
+        twoStepRequired: false,
+        twoStepVerified: false,
+        twoStepChannel: 'email',
+        newDeviceAlert: null,
+      });
+      return;
+    }
+
+    if (identity.isAdmin) {
+      const settings = ownerSecurityStore.getSecuritySettings();
+      const fwd = String(req.header('x-forwarded-for') || req.socket.remoteAddress || '');
+      const ipAddress = fwd.split(',')[0]?.trim() || '';
+      const deviceRes = ownerSecurityStore.recordOwnerDeviceLogin({
+        clientDeviceToken: String(req.header('x-device-token') || ''),
+        userAgent: String(req.header('user-agent') || ''),
+        ipAddress,
+      });
+
+      if (deviceRes.isNewDevice) {
+        ownerEarningsStore.recordActivity({
+          category: 'security_event',
+          action: 'New Device Sign-In Detected',
+          detail: `Owner account opened on ${deviceRes.device.deviceLabel} (IP ${deviceRes.device.ipMasked}).`,
+          actorEmail: identity.email,
+          deviceLabel: deviceRes.device.deviceLabel,
+          ipMasked: deviceRes.device.ipMasked,
+          severity: 'critical',
+          dedupeWindowMs: 60000,
+        });
+      }
+
+      res.json({
+        authenticated: true,
+        role: 'owner',
+        isOwner: true,
+        helperRole: null,
+        permissions: {
+          canAccessOwnerBar: true,
+          canAccessEarnings: true,
+          canAccessPayouts: true,
+          canResolveSupport: true,
+          canModerateReports: true,
+        },
+        autoLogoutMinutes: settings.autoLogoutMinutes,
+        twoStepRequired: settings.requireTwoStepOnOwnerOpen,
+        twoStepVerified: ownerSecurityStore.isTwoStepSessionVerified(identity.uid),
+        twoStepChannel: settings.twoStepChannel,
+        newDeviceAlert: deviceRes.isNewDevice ? deviceRes.device : null,
+      });
+      return;
+    }
+
+    if (identity.helperRole) {
+      res.json({
+        authenticated: true,
+        role: 'helper',
+        isOwner: false,
+        helperRole: identity.helperRole,
+        permissions: {
+          canAccessOwnerBar: false,
+          canAccessEarnings: false,
+          canAccessPayouts: false,
+          canResolveSupport: identity.helperRole === 'support_only',
+          canModerateReports: identity.helperRole === 'moderation_only',
+        },
+        autoLogoutMinutes: 15,
+        twoStepRequired: false,
+        twoStepVerified: false,
+        twoStepChannel: 'email',
+        newDeviceAlert: null,
+      });
+      return;
+    }
+
+    res.json({
+      authenticated: true,
+      role: 'traveler',
+      isOwner: false,
+      helperRole: null,
+      permissions: {
+        canAccessOwnerBar: false,
+        canAccessEarnings: false,
+        canAccessPayouts: false,
+        canResolveSupport: false,
+        canModerateReports: false,
+      },
+      autoLogoutMinutes: 0,
+      twoStepRequired: false,
+      twoStepVerified: false,
+      twoStepChannel: 'email',
+      newDeviceAlert: null,
+    });
+  });
+
+  app.get('/api/owner/payout-settings', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    res.json({ payoutSettings: ownerSecurityStore.getPayoutSettings() });
+  });
+
+  app.put('/api/owner/payout-settings', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const body = req.body as {
+      paypalEmail?: string;
+      mpesaPhone?: string;
+      bankSummary?: string;
+      upgradePayoutChannel?: 'paypal' | 'mpesa';
+    };
+    if (body.paypalEmail && !isValidEmailAddress(body.paypalEmail)) {
+      res.status(400).json({ error: 'Enter a valid PayPal email address.' });
+      return;
+    }
+    if (body.mpesaPhone && !normalizeMpesaMsisdn(body.mpesaPhone).valid) {
+      res.status(400).json({ error: 'Enter a valid M-Pesa phone number.' });
+      return;
+    }
+    const updated = ownerSecurityStore.updatePayoutSettings(body);
+    activeOwnerPaypalEmail = updated.paypalEmail;
+    activeOwnerMpesaPhone = updated.mpesaPhone;
+    activeUpgradePayoutChannel = updated.upgradePayoutChannel;
+
+    ownerEarningsStore.recordActivity({
+      category: 'payout_settings_changed',
+      action: 'Updated Server-Only Payout Settings',
+      detail: `Owner updated private payout settings (active channel: ${updated.upgradePayoutChannel}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+
+    res.json({ ok: true, payoutSettings: updated });
+  });
+
+  app.get('/api/owner/activity-log', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const store = ownerEarningsStore.read();
+    res.json({ activityLog: store.activityLog });
+  });
+
+  app.get('/api/owner/roles', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    res.json({
+      ownerEmail: OWNER_ADMIN_EMAIL,
+      helpers: ownerSecurityStore.listHelpers(),
+    });
+  });
+
+  app.post('/api/owner/roles', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const body = req.body as {
+      email?: string;
+      displayName?: string;
+      role?: HelperRoleKey;
+    };
+    try {
+      const helper = ownerSecurityStore.addOrUpdateHelper({
+        email: body.email || '',
+        displayName: body.displayName,
+        role: body.role || 'support_only',
+        grantedByEmail: admin.email,
+      });
+      ownerEarningsStore.recordActivity({
+        category: 'role_changed',
+        action: 'Granted Limited Helper Role',
+        detail: `Added ${helper.email} as ${helper.role} (earnings & payouts permanently excluded).`,
+        actorEmail: admin.email,
+        ...getRequestClientMeta(req),
+        severity: 'warning',
+      });
+      res.json({ ok: true, helper, helpers: ownerSecurityStore.listHelpers() });
+    } catch (err) {
+      res.status(400).json({ error: err instanceof Error ? err.message : 'Unable to save helper role.' });
+    }
+  });
+
+  app.delete('/api/owner/roles/:id', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const removed = ownerSecurityStore.removeHelper(req.params.id);
+    if (!removed) {
+      res.status(404).json({ error: 'Helper record not found.' });
+      return;
+    }
+    ownerEarningsStore.recordActivity({
+      category: 'role_changed',
+      action: 'Revoked Limited Helper Role',
+      detail: `Removed ${removed.email} (${removed.role}) from limited helper access.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+    res.json({ ok: true, helpers: ownerSecurityStore.listHelpers() });
+  });
+
+  app.get('/api/owner/security/settings', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const data = ownerSecurityStore.read();
+    res.json({
+      securitySettings: data.securitySettings,
+      knownDevices: data.knownDevices,
+    });
+  });
+
+  app.put('/api/owner/security/settings', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const updated = ownerSecurityStore.updateSecuritySettings(req.body || {});
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Updated Owner Security Lock Settings',
+      detail: `Auto-logout: ${updated.autoLogoutMinutes === 0 ? 'Off' : `${updated.autoLogoutMinutes}m`} · 2-step method: ${updated.twoStepChannel.toUpperCase()} · Prompt on open: ${updated.requireTwoStepOnOwnerOpen ? 'On' : 'Off'}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({
+      ok: true,
+      securitySettings: updated,
+      knownDevices: ownerSecurityStore.read().knownDevices,
+    });
+  });
+
+  app.post('/api/owner/security/devices/:id/acknowledge', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const ok = ownerSecurityStore.acknowledgeDevice(req.params.id);
+    if (!ok) {
+      res.status(404).json({ error: 'Device record not found.' });
+      return;
+    }
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Acknowledged New Device Login Alert',
+      detail: `Owner verified recognized device ${req.params.id}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({ ok: true, knownDevices: ownerSecurityStore.read().knownDevices });
+  });
+
+  app.post('/api/owner/security/auto-logout-event', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (identity?.isAdmin) {
+      ownerEarningsStore.recordActivity({
+        category: 'security_event',
+        action: 'Automatic Inactivity Sign-Out',
+        detail: 'Owner session signed out automatically after inactivity timeout.',
+        actorEmail: identity.email,
+        ...getRequestClientMeta(req),
+        severity: 'info',
+      });
+    }
+    res.json({ ok: true });
+  });
+
+  app.post('/api/owner/security/otp/send', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required for two-step verification.' });
+      return;
+    }
+    const body = (req.body || {}) as {
+      channel?: 'email' | 'sms';
+      customPhone?: string;
+      customEmail?: string;
+    };
+    const channel: 'email' | 'sms' = body.channel === 'sms' ? 'sms' : 'email';
+    const result = await ownerSecurityStore.createAndDispatchOtp({
+      uid: identity.uid,
+      userEmail: identity.email,
+      channel,
+      customPhone: identity.isAdmin ? body.customPhone : undefined,
+      customEmail: identity.isAdmin ? body.customEmail : undefined,
+    });
+    if (identity.isAdmin) {
+      ownerEarningsStore.recordActivity({
+        category: 'security_event',
+        action: `Two-Step ${channel.toUpperCase()} Code Requested`,
+        detail: `Dispatched 6-digit verification code to ${result.targetMasked}.`,
+        actorEmail: identity.email,
+        ...getRequestClientMeta(req),
+        severity: 'info',
+      });
+    }
+    res.json({ ok: true, ...result });
+  });
+
+  app.post('/api/owner/security/otp/verify', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required for two-step verification.' });
+      return;
+    }
+    const body = (req.body || {}) as { challengeId?: string; code?: string };
+    const result = ownerSecurityStore.verifyOtpChallenge({
+      uid: identity.uid,
+      challengeId: String(body.challengeId || ''),
+      code: String(body.code || ''),
+    });
+    if (!result.ok) {
+      if (identity.isAdmin) {
+        ownerEarningsStore.recordActivity({
+          category: 'security_event',
+          action: 'Failed Two-Step Verification Attempt',
+          detail: result.reason || 'Incorrect verification code entered.',
+          actorEmail: identity.email,
+          ...getRequestClientMeta(req),
+          severity: 'warning',
+        });
+      }
+      res.status(400).json({ error: result.reason || 'Verification failed.' });
+      return;
+    }
+    if (identity.isAdmin) {
+      ownerEarningsStore.recordActivity({
+        category: 'security_event',
+        action: 'Two-Step Verification Passed',
+        detail: 'Owner session cleared two-step verification.',
+        actorEmail: identity.email,
+        ...getRequestClientMeta(req),
+        severity: 'info',
+      });
+    }
+    res.json({ ok: true, twoStepVerified: true });
+  });
+
   const videoAdsDir = path.resolve(__dirname, 'data', 'video-ads');
   if (!fs.existsSync(videoAdsDir)) {
     fs.mkdirSync(videoAdsDir, { recursive: true });
@@ -9825,9 +10493,61 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     return `/api/video-ads/media/${base}`;
   }
 
+  function resolveAdScheduleWindow(input: {
+    startDate?: string;
+    endDate?: string;
+    scheduledStartAtMs?: number;
+    scheduledEndAtMs?: number;
+    fallbackStartMs: number;
+    fallbackDurationDays: number;
+  }):
+    | { ok: true; startAtMs: number; endAtMs: number; durationDays: number }
+    | { ok: false; error: string } {
+    let startAtMs = input.fallbackStartMs;
+    if (typeof input.scheduledStartAtMs === 'number' && Number.isFinite(input.scheduledStartAtMs) && input.scheduledStartAtMs > 0) {
+      startAtMs = Math.round(input.scheduledStartAtMs);
+    } else if (typeof input.startDate === 'string' && input.startDate.trim()) {
+      const parsedStart = Date.parse(`${input.startDate.trim()}T00:00:00.000Z`);
+      if (!Number.isFinite(parsedStart)) {
+        return { ok: false, error: 'Invalid campaign start date format.' };
+      }
+      startAtMs = parsedStart;
+    }
+
+    let endAtMs = startAtMs + input.fallbackDurationDays * 24 * 3600 * 1000;
+    if (typeof input.scheduledEndAtMs === 'number' && Number.isFinite(input.scheduledEndAtMs) && input.scheduledEndAtMs > 0) {
+      endAtMs = Math.round(input.scheduledEndAtMs);
+    } else if (typeof input.endDate === 'string' && input.endDate.trim()) {
+      const parsedEnd = Date.parse(`${input.endDate.trim()}T23:59:59.999Z`);
+      if (!Number.isFinite(parsedEnd)) {
+        return { ok: false, error: 'Invalid campaign end date format.' };
+      }
+      endAtMs = parsedEnd;
+    }
+
+    if (endAtMs < startAtMs) {
+      return { ok: false, error: 'Campaign end date must be on or after the start date.' };
+    }
+
+    const durationDays = Math.min(
+      365,
+      Math.max(1, Math.ceil((endAtMs - startAtMs) / (24 * 3600 * 1000)))
+    );
+    return { ok: true, startAtMs, endAtMs, durationDays };
+  }
+
   app.get('/api/owner/earnings/overview', async (req: Request, res: Response) => {
     const admin = await requireAdminAuth(req, res);
     if (!admin) return;
+    ownerEarningsStore.recordActivity({
+      category: 'earnings_opened',
+      action: 'Opened Earnings Dashboard',
+      detail: 'Owner opened Earnings Dashboard and loaded live financial overview.',
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+      dedupeWindowMs: 5000,
+    });
     res.json(ownerEarningsStore.buildOverview());
   });
 
@@ -9850,6 +10570,10 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       paymentMethodDetail?: string;
       originalCurrency?: string;
       originalAmount?: number;
+      grossCustomerVolumeUsd?: number;
+      partnerShareUsd?: number;
+      creatorShareUsd?: number;
+      communityFundUsd?: number;
       country?: string;
       city?: string;
       partnerName?: string;
@@ -9886,6 +10610,9 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       ? (body.paymentMethod as NonNullable<typeof body.paymentMethod>)
       : 'mpesa';
 
+    const optPosNum = (v: unknown) =>
+      typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 50000000 ? v : undefined;
+
     const result = ownerEarningsStore.recordTransaction({
       source,
       customStreamName: body.customStreamName,
@@ -9894,6 +10621,10 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       paymentMethodDetail: body.paymentMethodDetail,
       originalCurrency: body.originalCurrency || 'USD',
       originalAmount: origAmount,
+      grossCustomerVolumeUsd: optPosNum(body.grossCustomerVolumeUsd),
+      partnerShareUsd: optPosNum(body.partnerShareUsd),
+      creatorShareUsd: optPosNum(body.creatorShareUsd),
+      communityFundUsd: optPosNum(body.communityFundUsd),
       country: body.country || 'Kenya',
       city: body.city || 'Nairobi',
       partnerName: body.partnerName,
@@ -9902,6 +10633,15 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       adCampaignId: body.adCampaignId,
       description: body.description || 'Owner Manual Revenue Entry',
       payoutDue: Boolean(body.payoutDue),
+    });
+
+    ownerEarningsStore.recordActivity({
+      category: 'earnings_changed',
+      action: 'Added Earnings Ledger Entry',
+      detail: `${result.entry.source} · ${result.entry.originalAmount} ${result.entry.originalCurrency} (${result.entry.status}) · Ref ${result.entry.referenceCode}`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
     });
 
     res.json({
@@ -9930,6 +10670,14 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     };
     store.customSources.unshift(created);
     ownerEarningsStore.write(store);
+    ownerEarningsStore.recordActivity({
+      category: 'earnings_changed',
+      action: 'Created Custom Revenue Stream',
+      detail: `Added custom revenue source "${cleanLabel}".`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
     res.json({ ok: true, customSource: created, customSources: store.customSources });
   });
 
@@ -9958,11 +10706,20 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     }
     const channel: 'mpesa' | 'paypal' | 'bank' =
       body.channel === 'paypal' || body.channel === 'bank' ? body.channel : 'mpesa';
-    const destination = String(body.destination || (channel === 'paypal' ? OWNER_ADMIN_EMAIL : '+254712000001'))
+    const serverPayoutCfg = ownerSecurityStore.getPayoutSettings();
+    const fallbackDest =
+      channel === 'paypal'
+        ? serverPayoutCfg.paypalEmail || OWNER_ADMIN_EMAIL
+        : channel === 'mpesa'
+          ? serverPayoutCfg.mpesaPhone || DEFAULT_OWNER_MPESA
+          : serverPayoutCfg.bankSummary;
+    const destination = String(body.destination || fallbackDest || '')
       .trim()
       .slice(0, 140);
     if (destination.length < 4) {
-      res.status(400).json({ error: 'Valid payout destination required.' });
+      res.status(400).json({
+        error: 'No payout destination configured yet. Save your private payout number/email in Owner Payout Settings first.',
+      });
       return;
     }
     const store = ownerEarningsStore.read();
@@ -9992,13 +10749,21 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       triggerType: 'withdrawal_completed',
       severity: 'info',
       title: `Owner Withdrawal Completed · ${channel.toUpperCase()}`,
-      message: `Settled $${amtUsd.toFixed(2)} USD (${origAmount.toLocaleString()} ${origCur}) to ${destination}. Ref: ${receiptCode}.`,
+      message: `Settled $${amtUsd.toFixed(2)} USD (${origAmount.toLocaleString()} ${origCur}) via ${channel.toUpperCase()}. Ref: ${receiptCode}.`,
       amountUsd: netSettledUsd,
       originalCurrency: origCur,
       originalAmount: origAmount,
     });
 
     ownerEarningsStore.write(store);
+    ownerEarningsStore.recordActivity({
+      category: 'payout_changed',
+      action: `Withdrew Earnings via ${channel.toUpperCase()}`,
+      detail: `Initiated withdrawal of $${amtUsd.toFixed(2)} USD (${origAmount.toLocaleString()} ${origCur}) · Ref ${receiptCode}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
     res.json({ ok: true, payout, overview: ownerEarningsStore.buildOverview() });
   });
 
@@ -10038,8 +10803,18 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         body.activeTimeframe && ['daily', 'weekly', 'monthly', 'yearly'].includes(body.activeTimeframe)
           ? body.activeTimeframe
           : store.preferences.activeTimeframe,
+      hideAmounts:
+        typeof body.hideAmounts === 'boolean' ? body.hideAmounts : store.preferences.hideAmounts,
     };
     ownerEarningsStore.write(store);
+    ownerEarningsStore.recordActivity({
+      category: 'preferences_changed',
+      action: 'Updated Earnings Dashboard Layout / Display',
+      detail: `Currency: ${cur} · Timeframe: ${store.preferences.activeTimeframe} · Hide amounts: ${store.preferences.hideAmounts ? 'On' : 'Off'}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
     res.json({ ok: true, preferences: store.preferences });
   });
 
@@ -10080,6 +10855,498 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       ownerEarningsStore.write(store);
     }
     res.json({ ok: true, dueCount: dueEntries.length, notifications: store.notifications });
+  });
+
+  // Release held partner payout share (Money Held -> Paid to Partner)
+  app.post('/api/owner/earnings/partners/:entryId/settle', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const result = ownerEarningsStore.settlePartnerHeldEntry(String(req.params.entryId || ''));
+    if (!result.ok || !result.entry) {
+      res.status(404).json({ error: 'Partner escrow ledger item not found.' });
+      return;
+    }
+    ownerEarningsStore.recordActivity({
+      category: 'payout_changed',
+      action: 'Released Held Partner Payout Share',
+      detail: `Released $${(result.releasedUsd || 0).toFixed(2)} USD partner funds for ${result.entry.partnerName || result.entry.city} (${result.entry.referenceCode}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({
+      ok: true,
+      releasedUsd: result.releasedUsd || 0,
+      overview: ownerEarningsStore.buildOverview(),
+    });
+  });
+
+  // Configure Owner Tax Reserve percentage & accountant label
+  app.put('/api/owner/earnings/tax-config', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const body = req.body as {
+      enabled?: boolean;
+      taxRatePct?: number;
+      reserveLabel?: string;
+      jurisdictionNote?: string;
+    };
+    if (
+      body.taxRatePct !== undefined &&
+      (!Number.isFinite(Number(body.taxRatePct)) || Number(body.taxRatePct) < 0 || Number(body.taxRatePct) > 50)
+    ) {
+      res.status(400).json({ error: 'Tax reserve percentage must be between 0% and 50%.' });
+      return;
+    }
+    const taxConfig = ownerEarningsStore.updateTaxConfig({
+      enabled: typeof body.enabled === 'boolean' ? body.enabled : undefined,
+      taxRatePct: body.taxRatePct !== undefined ? Number(body.taxRatePct) : undefined,
+      reserveLabel: body.reserveLabel,
+      jurisdictionNote: body.jurisdictionNote,
+    });
+    ownerEarningsStore.recordActivity({
+      category: 'earnings_changed',
+      action: 'Updated Tax Reserve Rate',
+      detail: `Tax reserve ${taxConfig.enabled ? 'enabled' : 'paused'} at ${taxConfig.taxRatePct}% (${taxConfig.reserveLabel}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({ ok: true, taxConfig, overview: ownerEarningsStore.buildOverview() });
+  });
+
+  // Server-side Gemini AI Next-Month Earnings Forecast (strictly labeled as an estimate)
+  app.post('/api/owner/earnings/forecast', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'GEMINI_API_KEY is not configured on the server to run the AI earnings forecast.',
+      });
+      return;
+    }
+
+    try {
+      const overview = ownerEarningsStore.buildOverview() as {
+        summary: {
+          weekUsd: number;
+          monthUsd: number;
+          yearUsd: number;
+          confirmedCount: number;
+          refundedCount: number;
+          failedCount: number;
+        };
+        netProfitSummary: {
+          grossMoneyCameInUsd: number;
+          trueOwnerNetProfitUsd: number;
+          netProfitMarginPct: number;
+        };
+        monthlyAccountantReports: Array<{
+          month: string;
+          grossMoneyInUsd: number;
+          trueOwnerNetProfitUsd: number;
+          refundsUsd: number;
+          confirmedCount: number;
+        }>;
+        sourceTotals: Record<string, { netUsd: number; count: number }>;
+        videoAds: Array<{ status: string; budgetUsd: number; impressions: number; clicks: number }>;
+      };
+
+      const nextMonthDate = new Date();
+      nextMonthDate.setMonth(nextMonthDate.getMonth() + 1);
+      const nextMonthLabel = nextMonthDate.toLocaleDateString('en-US', {
+        month: 'long',
+        year: 'numeric',
+      });
+
+      const anonymizedMetrics = {
+        targetMonth: nextMonthLabel,
+        recentWeekNetPlatformUsd: overview.summary.weekUsd,
+        currentMonthNetPlatformUsd: overview.summary.monthUsd,
+        yearToDateNetPlatformUsd: overview.summary.yearUsd,
+        trueOwnerNetMarginPct: overview.netProfitSummary.netProfitMarginPct,
+        confirmedCount: overview.summary.confirmedCount,
+        refundedCount: overview.summary.refundedCount,
+        failedCount: overview.summary.failedCount,
+        activeVideoAdCampaigns: overview.videoAds.filter((a) => a.status === 'active').length,
+        monthlyHistory: overview.monthlyAccountantReports.slice(0, 6),
+        sourceMixUsd: Object.fromEntries(
+          Object.entries(overview.sourceTotals).map(([k, v]) => [k, { netUsd: v.netUsd, count: v.count }])
+        ),
+      };
+
+      const response = await generateGeminiWithFallback(ai, {
+        contents: `You are a conservative travel marketplace financial analyst preparing a private owner-only forecast for NaviaGlobal.
+Analyze these anonymized historical performance aggregates (in USD):
+${JSON.stringify(anonymizedMetrics, null, 2)}
+
+Produce a realistic next-month (${nextMonthLabel}) estimate for gross customer volume, true owner net profit (after fees, refunds, partner shares, creator shares, community fund), spendable profit after tax reserve, expected confirmed bookings count, low/high true-profit range, trend direction and percentage, 3 key growth drivers, 2 concise risk factors, and a short summary.
+Remember: clearly treat this as a conservative statistical estimate, never guaranteed revenue.`,
+        config: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.OBJECT,
+            properties: {
+              estimatedGrossUsd: { type: Type.NUMBER },
+              estimatedTrueNetProfitUsd: { type: Type.NUMBER },
+              estimatedSpendableAfterTaxUsd: { type: Type.NUMBER },
+              lowRangeUsd: { type: Type.NUMBER },
+              highRangeUsd: { type: Type.NUMBER },
+              expectedBookingsCount: { type: Type.INTEGER },
+              trendDirection: { type: Type.STRING, enum: ['up', 'steady', 'down'] },
+              trendPct: { type: Type.NUMBER },
+              summary: { type: Type.STRING },
+              keyDrivers: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+              risksToWatch: {
+                type: Type.ARRAY,
+                items: { type: Type.STRING },
+              },
+            },
+            required: [
+              'estimatedGrossUsd',
+              'estimatedTrueNetProfitUsd',
+              'estimatedSpendableAfterTaxUsd',
+              'lowRangeUsd',
+              'highRangeUsd',
+              'expectedBookingsCount',
+              'trendDirection',
+              'trendPct',
+              'summary',
+              'keyDrivers',
+              'risksToWatch',
+            ],
+          },
+        },
+      });
+
+      const parsed = JSON.parse(String(response.text || '{}')) as {
+        estimatedGrossUsd?: number;
+        estimatedTrueNetProfitUsd?: number;
+        estimatedSpendableAfterTaxUsd?: number;
+        lowRangeUsd?: number;
+        highRangeUsd?: number;
+        expectedBookingsCount?: number;
+        trendDirection?: 'up' | 'steady' | 'down';
+        trendPct?: number;
+        summary?: string;
+        keyDrivers?: string[];
+        risksToWatch?: string[];
+      };
+
+      if (
+        !Number.isFinite(Number(parsed.estimatedGrossUsd)) ||
+        !Number.isFinite(Number(parsed.estimatedTrueNetProfitUsd))
+      ) {
+        res.status(502).json({ error: 'Gemini returned an incomplete forecast payload. Please try again.' });
+        return;
+      }
+
+      const forecast = ownerEarningsStore.saveForecast({
+        nextMonthLabel,
+        estimatedGrossUsd: Math.max(0, Number(Number(parsed.estimatedGrossUsd || 0).toFixed(2))),
+        estimatedTrueNetProfitUsd: Math.max(
+          0,
+          Number(Number(parsed.estimatedTrueNetProfitUsd).toFixed(2))
+        ),
+        estimatedSpendableAfterTaxUsd: Math.max(
+          0,
+          Number(Number(parsed.estimatedSpendableAfterTaxUsd || 0).toFixed(2))
+        ),
+        lowRangeUsd: Math.max(0, Number(Number(parsed.lowRangeUsd || 0).toFixed(2))),
+        highRangeUsd: Math.max(0, Number(Number(parsed.highRangeUsd || 0).toFixed(2))),
+        expectedBookingsCount: Math.max(0, Math.round(Number(parsed.expectedBookingsCount || 0))),
+        trendDirection:
+          parsed.trendDirection === 'up' || parsed.trendDirection === 'down'
+            ? parsed.trendDirection
+            : 'steady',
+        trendPct: Number(Number(parsed.trendPct || 0).toFixed(1)),
+        summary: String(parsed.summary || '').slice(0, 420),
+        keyDrivers: Array.isArray(parsed.keyDrivers)
+          ? parsed.keyDrivers.map((d) => String(d).slice(0, 140)).slice(0, 4)
+          : [],
+        risksToWatch: Array.isArray(parsed.risksToWatch)
+          ? parsed.risksToWatch.map((r) => String(r).slice(0, 140)).slice(0, 3)
+          : [],
+        modelUsed: 'gemini-4-hydrogen',
+        isEstimate: true,
+        generatedAtMs: Date.now(),
+      });
+
+      ownerEarningsStore.recordActivity({
+        category: 'earnings_opened',
+        action: 'Generated AI Next-Month Earnings Estimate',
+        detail: `AI estimate for ${forecast.nextMonthLabel}: ~$${forecast.estimatedTrueNetProfitUsd.toFixed(2)} true net profit (${forecast.trendDirection} ${forecast.trendPct}%).`,
+        actorEmail: admin.email,
+        ...getRequestClientMeta(req),
+        severity: 'info',
+      });
+
+      res.json({ ok: true, forecast });
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      res.status(formatted.status).json({ error: formatted.message });
+    }
+  });
+
+  // Daily Private Summary Settings & Immediate Verified-Only Dispatch
+  app.put('/api/owner/earnings/daily-summary/config', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const body = req.body as {
+      enabled?: boolean;
+      channel?: 'email' | 'sms' | 'both';
+      sendHourLocal?: number;
+    };
+    const dailySummaryConfig = ownerEarningsStore.updateDailySummaryConfig(body || {});
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Updated Daily Private Summary Schedule',
+      detail: `Daily digest ${dailySummaryConfig.enabled ? 'enabled' : 'disabled'} via ${dailySummaryConfig.channel.toUpperCase()} at ${String(dailySummaryConfig.sendHourLocal).padStart(2, '0')}:00.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({ ok: true, dailySummaryConfig });
+  });
+
+  app.post('/api/owner/earnings/daily-summary/send-now', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+
+    const body = req.body as { channel?: 'email' | 'sms' | 'both' };
+    const cfg = ownerEarningsStore.read().dailySummaryConfig;
+    const channel: 'email' | 'sms' | 'both' =
+      body.channel === 'email' || body.channel === 'sms' || body.channel === 'both'
+        ? body.channel
+        : cfg.channel;
+
+    // Strictly resolve ONLY server-verified Owner contact destinations
+    const securityCfg = ownerSecurityStore.getSecuritySettings();
+    const payoutCfg = ownerSecurityStore.getPayoutSettings();
+    const verifiedEmail = (securityCfg.recoveryEmail || OWNER_ADMIN_EMAIL || '').trim();
+    const verifiedPhone = (securityCfg.recoveryPhone || payoutCfg.mpesaPhone || '').trim();
+
+    if (channel === 'email' && !verifiedEmail) {
+      res.status(400).json({ error: 'No verified Owner email configured on server.' });
+      return;
+    }
+    if (channel === 'sms' && !verifiedPhone) {
+      res.status(400).json({ error: 'No verified Owner phone number configured in Owner Security or Payout Settings.' });
+      return;
+    }
+    if (channel === 'both' && !verifiedEmail && !verifiedPhone) {
+      res.status(400).json({ error: 'Configure a verified Owner email or phone first.' });
+      return;
+    }
+
+    const digest = ownerEarningsStore.buildYesterdayDigest();
+    let sentLiveEmail = false;
+    let sentLiveSms = false;
+
+    if ((channel === 'email' || channel === 'both') && verifiedEmail && process.env.RESEND_API_KEY && process.env.OTP_FROM_EMAIL) {
+      try {
+        const resp = await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            from: process.env.OTP_FROM_EMAIL,
+            to: [verifiedEmail],
+            subject: `NaviaGlobal Daily Owner Summary · ${digest.yesterdayLabel}`,
+            text: digest.shortMessage,
+          }),
+        });
+        if (resp.ok) sentLiveEmail = true;
+      } catch {
+        // Fallback to private vault dispatch receipt below
+      }
+    }
+
+    if (
+      (channel === 'sms' || channel === 'both') &&
+      verifiedPhone &&
+      process.env.TWILIO_ACCOUNT_SID &&
+      process.env.TWILIO_AUTH_TOKEN &&
+      process.env.TWILIO_FROM_NUMBER
+    ) {
+      try {
+        const sid = process.env.TWILIO_ACCOUNT_SID;
+        const authBasic = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+        const form = new URLSearchParams({
+          To: verifiedPhone,
+          From: process.env.TWILIO_FROM_NUMBER,
+          Body: digest.shortMessage,
+        });
+        const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+          method: 'POST',
+          headers: {
+            Authorization: `Basic ${authBasic}`,
+            'Content-Type': 'application/x-www-form-urlencoded',
+          },
+          body: form.toString(),
+        });
+        if (resp.ok) sentLiveSms = true;
+      } catch {
+        // Fallback to private vault dispatch receipt below
+      }
+    }
+
+    const deliveryMode: 'live_email' | 'live_sms' | 'live_both' | 'private_vault_dispatch' =
+      sentLiveEmail && sentLiveSms
+        ? 'live_both'
+        : sentLiveEmail
+          ? 'live_email'
+          : sentLiveSms
+            ? 'live_sms'
+            : 'private_vault_dispatch';
+
+    const maskedParts: string[] = [];
+    if ((channel === 'email' || channel === 'both') && verifiedEmail) {
+      maskedParts.push(maskEmail(verifiedEmail));
+    }
+    if ((channel === 'sms' || channel === 'both') && verifiedPhone) {
+      maskedParts.push(maskPhone(verifiedPhone));
+    }
+    const targetMasked = maskedParts.join(' & ') || 'Verified Owner';
+
+    const delivery = {
+      id: `ds-${Date.now()}`,
+      sentAtMs: Date.now(),
+      channel,
+      targetMasked,
+      deliveryMode,
+      summaryText: digest.shortMessage,
+      yesterdayNetUsd: digest.yesterdayGrossPlatformUsd,
+      yesterdayProfitUsd: digest.yesterdayTrueProfitUsd,
+    };
+
+    const dailySummaryConfig = ownerEarningsStore.recordDailySummaryDispatch(delivery);
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Sent Daily Private Earnings Summary',
+      detail: `Dispatched yesterday's earnings digest to verified destination (${targetMasked}) via ${deliveryMode}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+
+    res.json({ ok: true, delivery, dailySummaryConfig });
+  });
+
+  // Owner-Only Expiring Read-Only Investor Link Management
+  app.get('/api/owner/earnings/investor-links', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    res.json({ investorLinks: ownerEarningsStore.read().investorLinks });
+  });
+
+  app.post('/api/owner/earnings/investor-links', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const body = req.body as {
+      label?: string;
+      recipientHint?: string;
+      allowedMetrics?: Array<
+        | 'gross_volume'
+        | 'bookings_count'
+        | 'growth_pct'
+        | 'net_margin'
+        | 'top_countries'
+        | 'source_mix'
+        | 'monthly_trend'
+      >;
+      expiryHours?: number;
+    };
+    const label = String(body.label || '').trim();
+    if (label.length < 2) {
+      res.status(400).json({ error: 'Enter a clear title for the Investor View link.' });
+      return;
+    }
+    const link = ownerEarningsStore.createInvestorLink({
+      label,
+      recipientHint: body.recipientHint,
+      allowedMetrics: Array.isArray(body.allowedMetrics)
+        ? body.allowedMetrics
+        : ['gross_volume', 'bookings_count', 'growth_pct'],
+      expiryHours: Number(body.expiryHours || 168),
+    });
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Created Expiring Investor View Link',
+      detail: `Generated read-only link "${link.label}" (${link.allowedMetrics.length} non-payout metrics, expires ${new Date(link.expiresAtMs).toLocaleDateString()}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+    res.json({ ok: true, link, investorLinks: ownerEarningsStore.read().investorLinks });
+  });
+
+  app.delete('/api/owner/earnings/investor-links/:id', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const revoked = ownerEarningsStore.revokeInvestorLink(String(req.params.id || ''));
+    if (!revoked) {
+      res.status(404).json({ error: 'Investor View link not found.' });
+      return;
+    }
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Cancelled Investor View Link',
+      detail: `Immediately revoked investor share link "${revoked.label}".`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+    res.json({ ok: true, link: revoked, investorLinks: ownerEarningsStore.read().investorLinks });
+  });
+
+  // Unusual Activity Anomaly Scan & Acknowledgement
+  app.post('/api/owner/earnings/anomalies/scan', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const store = ownerEarningsStore.read();
+    const unusualAlerts = ownerEarningsStore.analyzeUnusualActivity(store);
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Ran Unusual Activity Audit Scan',
+      detail: `Scanned ledger: ${unusualAlerts.filter((a) => !a.acknowledged).length} active unusual pattern(s) flagged.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({ ok: true, unusualAlerts });
+  });
+
+  app.post('/api/owner/earnings/anomalies/:id/acknowledge', async (req: Request, res: Response) => {
+    const admin = await requireAdminAuth(req, res);
+    if (!admin) return;
+    const unusualAlerts = ownerEarningsStore.acknowledgeAnomaly(String(req.params.id || ''));
+    ownerEarningsStore.recordActivity({
+      category: 'security_event',
+      action: 'Acknowledged Unusual Activity Alert',
+      detail: `Owner reviewed and acknowledged anomaly ${req.params.id}.`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
+    res.json({ ok: true, unusualAlerts, overview: ownerEarningsStore.buildOverview() });
+  });
+
+  // Strictly Token-Gated Read-Only Public Investor View (NO payout numbers, NO PII, NO bank/tax details)
+  app.get('/api/investor-view/:token', (req: Request, res: Response) => {
+    const result = ownerEarningsStore.buildPublicInvestorPayload(String(req.params.token || ''));
+    if (!result.ok || !result.payload) {
+      res.status(result.status).json({ error: result.error || 'Investor View link unavailable.' });
+      return;
+    }
+    res.json(result.payload);
   });
 
   // Safe local media serving with path-traversal protection and HTTP Range streaming support
@@ -10189,6 +11456,11 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       originalAmount?: number;
       originalCurrency?: string;
       durationDays?: number;
+      startDate?: string;
+      endDate?: string;
+      scheduledStartAtMs?: number;
+      scheduledEndAtMs?: number;
+      autoPlayMuted?: boolean;
       paymentMethod?: 'mpesa' | 'card' | 'paypal' | 'wallet' | 'bank';
       status?: 'active' | 'paused' | 'pending' | 'completed';
       videoPosterPreset?: 'safari' | 'coast' | 'city' | 'culinary' | 'mountain';
@@ -10200,10 +11472,10 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
 
     const cleanTitle = String(body.title || '').trim().slice(0, 120);
     const cleanCaption = String(body.caption || '').trim().slice(0, 260);
-    const cleanPartner = String(body.partnerName || 'Voya Featured Partner').trim().slice(0, 100);
+    const cleanPartner = String(body.partnerName || 'Navia Featured Partner').trim().slice(0, 100);
     const origAmount = Number(body.originalAmount);
     const cur = normalizeCurrencyCode(body.originalCurrency || 'USD');
-    const durationDays = Math.min(180, Math.max(1, Math.round(Number(body.durationDays || 14))));
+    const fallbackDays = Math.min(365, Math.max(1, Math.round(Number(body.durationDays || 14))));
     const allowedMethods = ['mpesa', 'card', 'paypal', 'wallet', 'bank'];
     const paymentMethod = allowedMethods.includes(String(body.paymentMethod))
       ? (body.paymentMethod as 'mpesa' | 'card' | 'paypal' | 'wallet' | 'bank')
@@ -10222,12 +11494,26 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       return;
     }
 
+    const now = Date.now();
+    const sched = resolveAdScheduleWindow({
+      startDate: body.startDate,
+      endDate: body.endDate,
+      scheduledStartAtMs: body.scheduledStartAtMs,
+      scheduledEndAtMs: body.scheduledEndAtMs,
+      fallbackStartMs: now,
+      fallbackDurationDays: fallbackDays,
+    });
+    if (sched.ok === false) {
+      res.status(400).json({ error: sched.error });
+      return;
+    }
+
     const safeVideoUrl = sanitizeLocalVideoUrl(body.videoUrl);
     const { usd: budgetUsd } = convertToUsd(origAmount, cur);
-    const now = Date.now();
     const receiptCode = `VAD-${now.toString().slice(-6)}`;
+    const autoPlayMuted = typeof body.autoPlayMuted === 'boolean' ? body.autoPlayMuted : true;
     const campaign = {
-      id: `vad-${now}-${Math.floor(Math.random() * 1000)}`,
+      id: `vad-${now}-${crypto.randomUUID().slice(0, 8)}`,
       partnerUid: admin.uid,
       partnerName: cleanPartner,
       title: cleanTitle,
@@ -10241,7 +11527,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
           ? Number(body.offerPriceUsd.toFixed(2))
           : undefined,
       budgetUsd,
-      durationDays,
+      durationDays: sched.durationDays,
       paymentMethod,
       originalCurrency: cur,
       originalAmount: Number(origAmount.toFixed(2)),
@@ -10256,9 +11542,12 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         safeVideoUrl && typeof body.videoFileSizeBytes === 'number' && body.videoFileSizeBytes > 0
           ? Math.round(body.videoFileSizeBytes)
           : undefined,
+      autoPlayMuted,
+      scheduledStartAtMs: sched.startAtMs,
+      scheduledEndAtMs: sched.endAtMs,
       receiptCode,
       createdAtMs: now,
-      expiresAtMs: now + durationDays * 24 * 3600 * 1000,
+      expiresAtMs: sched.endAtMs,
     };
 
     const store = ownerEarningsStore.read();
@@ -10280,8 +11569,17 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       memberName: cleanPartner,
       referenceCode: receiptCode,
       adCampaignId: campaign.id,
-      description: `Video Panel Paid Ad (${durationDays}d) · ${cleanTitle}`,
+      description: `Video Panel Paid Ad (${sched.durationDays}d) · ${cleanTitle}`,
       notifyAdPayment: status !== 'pending',
+    });
+
+    ownerEarningsStore.recordActivity({
+      category: 'video_ad_changed',
+      action: 'Published Owner Video Ad Campaign',
+      detail: `Created "${cleanTitle}" (${origAmount} ${cur}, autoPlayMuted=${autoPlayMuted}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
     });
 
     res.json({ ok: true, adCampaign: campaign, overview: ownerEarningsStore.buildOverview() });
@@ -10290,16 +11588,33 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   app.patch('/api/owner/earnings/video-ads/:adId', async (req: Request, res: Response) => {
     const admin = await requireAdminAuth(req, res);
     if (!admin) return;
-    const { status, title, caption, ctaLabel, videoUrl, videoMimeType, videoClipDurationSec } =
-      req.body as {
-        status?: 'active' | 'paused' | 'pending' | 'completed';
-        title?: string;
-        caption?: string;
-        ctaLabel?: string;
-        videoUrl?: string;
-        videoMimeType?: string;
-        videoClipDurationSec?: number;
-      };
+    const {
+      status,
+      title,
+      caption,
+      ctaLabel,
+      videoUrl,
+      videoMimeType,
+      videoClipDurationSec,
+      autoPlayMuted,
+      startDate,
+      endDate,
+      scheduledStartAtMs,
+      scheduledEndAtMs,
+    } = req.body as {
+      status?: 'active' | 'paused' | 'pending' | 'completed';
+      title?: string;
+      caption?: string;
+      ctaLabel?: string;
+      videoUrl?: string;
+      videoMimeType?: string;
+      videoClipDurationSec?: number;
+      autoPlayMuted?: boolean;
+      startDate?: string;
+      endDate?: string;
+      scheduledStartAtMs?: number;
+      scheduledEndAtMs?: number;
+    };
     const store = ownerEarningsStore.read();
     const target = store.videoAds.find((v) => v.id === req.params.adId);
     if (!target) {
@@ -10322,6 +11637,43 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     if (typeof ctaLabel === 'string' && ctaLabel.trim().length >= 2) {
       target.ctaLabel = ctaLabel.trim().slice(0, 48);
     }
+    if (typeof autoPlayMuted === 'boolean') {
+      target.autoPlayMuted = autoPlayMuted;
+    }
+    const hasScheduleUpdate =
+      typeof startDate === 'string' ||
+      typeof endDate === 'string' ||
+      typeof scheduledStartAtMs === 'number' ||
+      typeof scheduledEndAtMs === 'number';
+    if (hasScheduleUpdate) {
+      const fallbackStartMs = target.scheduledStartAtMs ?? target.createdAtMs;
+      const sched = resolveAdScheduleWindow({
+        startDate,
+        endDate,
+        scheduledStartAtMs:
+          typeof scheduledStartAtMs === 'number'
+            ? scheduledStartAtMs
+            : typeof startDate === 'string'
+              ? undefined
+              : fallbackStartMs,
+        scheduledEndAtMs:
+          typeof scheduledEndAtMs === 'number'
+            ? scheduledEndAtMs
+            : typeof endDate === 'string'
+              ? undefined
+              : target.scheduledEndAtMs ?? target.expiresAtMs,
+        fallbackStartMs,
+        fallbackDurationDays: Math.max(1, target.durationDays || 14),
+      });
+      if (sched.ok === false) {
+        res.status(400).json({ error: sched.error });
+        return;
+      }
+      target.scheduledStartAtMs = sched.startAtMs;
+      target.scheduledEndAtMs = sched.endAtMs;
+      target.expiresAtMs = sched.endAtMs;
+      target.durationDays = sched.durationDays;
+    }
     const sanitizedVideo = sanitizeLocalVideoUrl(videoUrl);
     if (sanitizedVideo) {
       target.videoUrl = sanitizedVideo;
@@ -10331,6 +11683,14 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       }
     }
     ownerEarningsStore.write(store);
+    ownerEarningsStore.recordActivity({
+      category: 'video_ad_changed',
+      action: 'Updated Video Ad Campaign',
+      detail: `Modified "${target.title}" (status: ${target.status}).`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'info',
+    });
     res.json({ ok: true, adCampaign: target, overview: ownerEarningsStore.buildOverview() });
   });
 
@@ -10359,14 +11719,31 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       }
     }
 
+    ownerEarningsStore.recordActivity({
+      category: 'video_ad_changed',
+      action: 'Deleted Video Ad Campaign',
+      detail: `Deleted campaign "${removed?.title || req.params.adId}".`,
+      actorEmail: admin.email,
+      ...getRequestClientMeta(req),
+      severity: 'warning',
+    });
+
     res.json({ ok: true, deletedId: req.params.adId, overview: ownerEarningsStore.buildOverview() });
   });
 
-  // Public Video Panel Ads feed (exposes non-sensitive ad creatives ONLY, never Owner financial ledger)
+  // Public Video Panel Ads feed (exposes non-sensitive, currently scheduled active ad creatives ONLY)
   app.get('/api/video-ads', (_req: Request, res: Response) => {
     const store = ownerEarningsStore.read();
+    const now = Date.now();
     const publicAds = store.videoAds
-      .filter((a) => a.status === 'active')
+      .filter((a) => {
+        if (a.status !== 'active') return false;
+        const startMs = typeof a.scheduledStartAtMs === 'number' ? a.scheduledStartAtMs : a.createdAtMs;
+        const endMs = typeof a.scheduledEndAtMs === 'number' ? a.scheduledEndAtMs : a.expiresAtMs;
+        if (typeof startMs === 'number' && now < startMs) return false;
+        if (typeof endMs === 'number' && now > endMs) return false;
+        return true;
+      })
       .map((a) => ({
         id: a.id,
         partnerName: a.partnerName,
@@ -10384,6 +11761,9 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         videoClipDurationSec: a.videoClipDurationSec,
         videoUrl: a.videoUrl,
         videoMimeType: a.videoMimeType,
+        autoPlayMuted: a.autoPlayMuted !== false,
+        scheduledStartAtMs: a.scheduledStartAtMs ?? a.createdAtMs,
+        scheduledEndAtMs: a.scheduledEndAtMs ?? a.expiresAtMs,
         expiresAtMs: a.expiresAtMs,
       }));
     res.json({ ads: publicAds });
@@ -10423,6 +11803,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
       videoUrl?: string;
       videoMimeType?: string;
       videoFileSizeBytes?: number;
+      autoPlayMuted?: boolean;
       simulateFailure?: boolean;
     };
 
@@ -10450,7 +11831,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
 
     const receiptCode = `VAD-${Date.now().toString().slice(-6)}`;
     const now = Date.now();
-    const campaignId = `vad-${now}-${Math.floor(Math.random() * 1000)}`;
+    const campaignId = `vad-${now}-${crypto.randomUUID().slice(0, 8)}`;
 
     if (body.simulateFailure) {
       ownerEarningsStore.recordTransaction({
@@ -10476,6 +11857,7 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
 
     const { usd: budgetUsd } = convertToUsd(origAmount, cur);
     const safeVideoUrl = sanitizeLocalVideoUrl(body.videoUrl);
+    const endMs = now + durationDays * 24 * 3600 * 1000;
     const campaign = {
       id: campaignId,
       partnerUid: identity.uid,
@@ -10507,9 +11889,12 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         safeVideoUrl && typeof body.videoFileSizeBytes === 'number' && body.videoFileSizeBytes > 0
           ? Math.round(body.videoFileSizeBytes)
           : undefined,
+      autoPlayMuted: typeof body.autoPlayMuted === 'boolean' ? body.autoPlayMuted : true,
+      scheduledStartAtMs: now,
+      scheduledEndAtMs: endMs,
       receiptCode,
       createdAtMs: now,
-      expiresAtMs: now + durationDays * 24 * 3600 * 1000,
+      expiresAtMs: endMs,
     };
 
     const store = ownerEarningsStore.read();
@@ -10632,6 +12017,299 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
     res.json({ ok: true, id: recorded.entry.id });
   });
 
+  // =========================================================================
+  // TRAVELER FEATURES: NAVIA BAG TAG, TRUST BADGE, INSURANCE HELPER, HUMAN CONCIERGE
+  // =========================================================================
+
+  // 1. Navia Bag Tag — Authenticated Owner CRUD
+  app.get('/api/bag-tags', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required to view your Navia Bag Tags.' });
+      return;
+    }
+    res.json({ bagTags: listBagTagsForOwner(identity.uid) });
+  });
+
+  app.post('/api/bag-tags', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required to create a Navia Bag Tag.' });
+      return;
+    }
+    const body = parseBodyWithSchema(BagTagCreateBodySchema, req.body, res);
+    if (!body) return;
+    const tag = createVoyaBagTag({
+      ownerUid: identity.uid,
+      ownerAlias: body.ownerAlias || identity.email.split('@')[0] || 'Traveler',
+      homeCountry: body.homeCountry || 'Global',
+      bagLabel: body.bagLabel,
+      bagColorOrModel: body.bagColorOrModel || 'Checked Suitcase',
+      rewardNote: body.rewardNote,
+      paidPassReceipt: body.paidPassReceipt,
+    });
+    res.json({ ok: true, tag });
+  });
+
+  app.patch('/api/bag-tags/:tagId/status', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const status = (req.body as { status?: string })?.status;
+    if (status !== 'active' && status !== 'lost_reported' && status !== 'reunited') {
+      res.status(400).json({ error: 'Invalid bag tag status.' });
+      return;
+    }
+    const updated = updateBagTagStatusForOwner({
+      ownerUid: identity.uid,
+      tagId: String(req.params.tagId || ''),
+      status,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Bag tag not found or access denied.' });
+      return;
+    }
+    res.json({ ok: true, tag: updated });
+  });
+
+  app.post('/api/bag-tags/:tagId/reply', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const text = String((req.body as { body?: string })?.body || '').trim();
+    if (!text) {
+      res.status(400).json({ error: 'Reply message cannot be empty.' });
+      return;
+    }
+    const updated = postOwnerReplyToBagTag({
+      ownerUid: identity.uid,
+      tagId: String(req.params.tagId || ''),
+      body: text,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Bag tag not found or access denied.' });
+      return;
+    }
+    res.json({ ok: true, tag: updated });
+  });
+
+  // 1b. Navia Bag Tag — Public Finder Scan & Anonymous Relay (Strictly Zero Owner PII)
+  app.get('/api/bag-tag/:token', (req: Request, res: Response) => {
+    const tag = getPublicBagTagByToken(String(req.params.token || ''));
+    if (!tag) {
+      res.status(404).json({ error: 'Bag tag QR token not found or invalid.' });
+      return;
+    }
+    res.json({ tag });
+  });
+
+  app.post('/api/bag-tag/:token/message', (req: Request, res: Response) => {
+    const body = parseBodyWithSchema(BagTagFinderMessageBodySchema, req.body, res);
+    if (!body) return;
+    const updated = postPublicFinderMessage({
+      token: String(req.params.token || ''),
+      senderAlias: body.senderAlias || 'Bag Finder',
+      locationHint: body.locationHint,
+      body: body.body,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Bag tag QR token not found.' });
+      return;
+    }
+    res.json({ ok: true, tag: updated });
+  });
+
+  // 2. Traveler Trust Badge — Verify ID Once + Public-Safe Summary for Hosts/Guides
+  app.get('/api/trust-badge/me', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    res.json({ badge: getOwnerTrustBadge(identity.uid) });
+  });
+
+  app.post('/api/trust-badge/verify', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const body = parseBodyWithSchema(TrustBadgeVerifyBodySchema, req.body, res);
+    if (!body) return;
+    const docType = body.documentType || 'passport';
+    const badge = verifyAndSaveTrustBadge({
+      uid: identity.uid,
+      displayName: body.displayName || identity.email.split('@')[0] || 'Traveler',
+      documentType: docType,
+      issuingCountry: body.issuingCountry || 'KE',
+      rawDocumentNumber: body.documentNumber,
+      noShowPledgeAccepted: true,
+      completedTrips: Number(body.completedTrips || 0),
+    });
+    res.json({ ok: true, badge });
+  });
+
+  app.get('/api/trust-badge/badge-summary/:uid', (req: Request, res: Response) => {
+    const targetUid = String(req.params.uid || '').trim();
+    if (!targetUid || targetUid.length > 128) {
+      res.status(400).json({ error: 'Valid traveler ID required.' });
+      return;
+    }
+    res.json({ summary: getPublicTrustSummary(targetUid) });
+  });
+
+  // 3. Insurance Claim Helper — Authenticated Claim Packs
+  app.get('/api/claims', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required to access your insurance claims.' });
+      return;
+    }
+    res.json({ claims: listInsuranceClaimsForUser(identity.uid) });
+  });
+
+  app.post('/api/claims', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required to save an insurance claim pack.' });
+      return;
+    }
+    const body = req.body as Parameters<typeof saveInsuranceClaimForUser>[1];
+    if (!body?.summary?.trim()) {
+      res.status(400).json({ error: 'Incident description is required.' });
+      return;
+    }
+    if (Array.isArray(body?.policeReportFiles)) {
+      if (body.policeReportFiles.length > 4) {
+        res.status(400).json({ error: 'You can attach up to 4 police report or clinic files.' });
+        return;
+      }
+      for (const f of body.policeReportFiles) {
+        const mime = String(f?.mimeType || '').toLowerCase();
+        if (mime && !mime.startsWith('image/') && mime !== 'application/pdf') {
+          res.status(400).json({ error: 'Police report attachments must be images or PDF files.' });
+          return;
+        }
+        if (typeof f?.dataUrl === 'string' && f.dataUrl.length > 1_600_000) {
+          res.status(400).json({ error: 'Each police report attachment must be under 1.2 MB.' });
+          return;
+        }
+      }
+    }
+    const claim = saveInsuranceClaimForUser(identity.uid, body);
+    res.json({ ok: true, claim });
+  });
+
+  // 4. Human Concierge (Premium) — Live Agent Directory + VIP Gated Requests
+  app.get('/api/concierge/human/agents', (req: Request, res: Response) => {
+    const cityId = typeof req.query.cityId === 'string' ? req.query.cityId.trim() : undefined;
+    res.json({ agents: getLiveConciergeAgents(cityId) });
+  });
+
+  app.get('/api/concierge/human/requests', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    res.json({ requests: listConciergeRequestsForUser(identity.uid) });
+  });
+
+  app.post('/api/concierge/human/requests', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const body = req.body as {
+      userName?: string;
+      cityId?: string;
+      agentId?: string;
+      subject?: string;
+      urgency?: 'standard' | 'same_day' | 'complex_multi_stop';
+      initialMessage?: string;
+      subscriptionTier?: string;
+    };
+    let verifiedTier: string | null = null;
+    if (!identity.isAdmin && FIREBASE_PROJECT_ID) {
+      try {
+        const authHeader = req.get('authorization') || '';
+        const fsResp = await fetch(
+          `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(
+            FIREBASE_PROJECT_ID
+          )}/databases/(default)/documents/users/${encodeURIComponent(identity.uid)}`,
+          {
+            headers: { Authorization: authHeader },
+            signal: AbortSignal.timeout(3500),
+          }
+        );
+        if (fsResp.ok) {
+          const fsDoc = (await fsResp.json()) as {
+            fields?: { subscriptionTier?: { stringValue?: string } };
+          };
+          const tierVal = fsDoc?.fields?.subscriptionTier?.stringValue;
+          if (typeof tierVal === 'string' && tierVal.trim()) {
+            verifiedTier = tierVal.trim().toLowerCase();
+          }
+        }
+      } catch {
+        // Fallback cleanly if Firestore REST lookup times out
+      }
+    }
+    const effectiveTier = verifiedTier ?? String(body?.subscriptionTier || '').toLowerCase();
+    const isVipOrOwner = identity.isAdmin || effectiveTier === 'vip';
+    if (!isVipOrOwner) {
+      res.status(403).json({
+        error: 'Human Concierge is exclusive to Premium Concierge (VIP) members. Upgrade to unlock live local agents.',
+      });
+      return;
+    }
+    if (!body?.subject?.trim() || !body?.initialMessage?.trim()) {
+      res.status(400).json({ error: 'Subject and request details are required.' });
+      return;
+    }
+    const request = createConciergeRequestForUser({
+      uid: identity.uid,
+      userName: body.userName || identity.email.split('@')[0] || 'VIP Traveler',
+      cityId: body.cityId || 'nairobi',
+      agentId: body.agentId,
+      subject: body.subject,
+      urgency: body.urgency || 'complex_multi_stop',
+      initialMessage: body.initialMessage,
+    });
+    res.json({ ok: true, request });
+  });
+
+  app.post('/api/concierge/human/requests/:requestId/reply', async (req: Request, res: Response) => {
+    const identity = await verifyFirebaseBearerToken(req);
+    if (!identity) {
+      res.status(401).json({ error: 'Sign in required.' });
+      return;
+    }
+    const body = req.body as { userName?: string; body?: string };
+    const text = String(body?.body || '').trim();
+    if (!text) {
+      res.status(400).json({ error: 'Message text is required.' });
+      return;
+    }
+    const updated = replyToConciergeRequest({
+      uid: identity.uid,
+      requestId: String(req.params.requestId || ''),
+      userName: body?.userName || identity.email.split('@')[0] || 'VIP Traveler',
+      body: text,
+    });
+    if (!updated) {
+      res.status(404).json({ error: 'Concierge thread not found.' });
+      return;
+    }
+    res.json({ ok: true, request: updated });
+  });
+
   // Explicitly serve Service Worker with application/javascript MIME type so browsers never fall back to SPA HTML
   app.get('/sw.js', (_req: Request, res: Response) => {
     const publicSw = path.resolve(__dirname, 'public', 'sw.js');
@@ -10662,14 +12340,14 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
         const baseUrl = resolveBaseUrl(req);
         const rawHtml = fs.readFileSync(indexFile, 'utf8');
         const hydratedHtml = rawHtml
-          .replace(/https:\/\/voyaglobal\.app\//g, `${baseUrl}/`)
+          .replace(/https:\/\/naviaglobal\.app\//g, `${baseUrl}/`)
           .replace(
-            /(<meta\s+property="og:image"\s+content=")\/voyaglobal-logo\.svg(")/i,
-            `$1${baseUrl}/voyaglobal-logo.svg$2`
+            /(<meta\s+property="og:image"\s+content=")\/naviaglobal-logo\.svg(")/i,
+            `$1${baseUrl}/naviaglobal-logo.svg$2`
           )
           .replace(
-            /(<meta\s+name="twitter:image"\s+content=")\/voyaglobal-logo\.svg(")/i,
-            `$1${baseUrl}/voyaglobal-logo.svg$2`
+            /(<meta\s+name="twitter:image"\s+content=")\/naviaglobal-logo\.svg(")/i,
+            `$1${baseUrl}/naviaglobal-logo.svg$2`
           );
         res.type('text/html').send(hydratedHtml);
       } catch {
@@ -10869,11 +12547,11 @@ Return JSON { "docType": "passport_id" | "visa_entry" | "boarding_pass" | "hotel
   });
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`VoyaGlobal server running on http://0.0.0.0:${PORT}`);
+    console.log(`NaviaGlobal server running on http://0.0.0.0:${PORT}`);
   });
 }
 
 startServer().catch((err) => {
-  console.error('Server startup failed:', err);
+  console.error('Server startup failed:', formatSafeServerError(err));
   process.exit(1);
 });

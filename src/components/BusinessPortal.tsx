@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { isValidSafeWebsiteUrl, sanitizeHttpUrl } from '../utils/securityValidation';
 import {
   Building2,
   Camera,
@@ -59,6 +60,7 @@ import {
 import { getCountryConfig } from '../config/countryConfig';
 import { useGlobalPreferences } from '../context/GlobalPreferencesContext';
 import { PartnerGrowthPanel } from '../modules/trustEscrow/PartnerGrowthPanel';
+import { TravelerTrustPill } from './TravelerTrustBadgeModal';
 
 const BUSINESS_CATEGORIES: Array<{ id: BusinessCategory; label: string }> = [
   { id: 'hotel_resort', label: 'Hotels & Resorts' },
@@ -525,7 +527,11 @@ export function BusinessPortal({
       return;
     }
     if (!editingBusinessId && !termsAccepted) {
-      setErrorMsg('Please review and accept the VoyaGlobal Partner Commission Terms & Conditions.');
+      setErrorMsg('Please review and accept the NaviaGlobal Partner Commission Terms & Conditions.');
+      return;
+    }
+    if (websiteUrl.trim() && !isValidSafeWebsiteUrl(websiteUrl)) {
+      setErrorMsg('Please enter a valid website URL starting with http:// or https://.');
       return;
     }
     setBusy(true);
@@ -533,6 +539,7 @@ export function BusinessPortal({
     setFeedback(null);
 
     const parsedListingPrice = listingPriceInput.trim() ? Number(listingPriceInput) : undefined;
+    const normalizedWebsiteUrl = websiteUrl.trim() ? sanitizeHttpUrl(websiteUrl, '') : undefined;
     const payload = {
       companyName: companyName.trim(),
       category,
@@ -541,7 +548,7 @@ export function BusinessPortal({
       description: description.trim(),
       contactEmail: contactEmail.trim() || currentUserEmail,
       contactPhone: contactPhone.trim() || '+254712345678',
-      websiteUrl: websiteUrl.trim() || undefined,
+      websiteUrl: normalizedWebsiteUrl || undefined,
       coverImageKey,
       termsAccepted: true,
       listingPriceUsd:
@@ -624,7 +631,7 @@ export function BusinessPortal({
       ...prev.slice(0, 9),
     ]);
     setFeedback(
-      `Walk-in "Visited via VoyaGlobal App" logged for ${guest} (${commissionSettings.walkInReferralDiscountPct}% referral discount applied).`
+      `Walk-in "Visited via NaviaGlobal App" logged for ${guest} (${commissionSettings.walkInReferralDiscountPct}% referral discount applied).`
     );
     setWalkInGuestName('');
   };
@@ -909,7 +916,7 @@ export function BusinessPortal({
                   <h3 className="font-display text-lg font-bold text-neutral-950 dark:text-white">
                     {editingBusinessId
                       ? 'Edit Company Profile'
-                      : 'Register Your Company on VoyaGlobal'}
+                      : 'Register Your Company on NaviaGlobal'}
                   </h3>
                   <p className="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
                     Create your official company page to advertise deals, post updates, and respond to traveler comments.
@@ -1124,7 +1131,7 @@ export function BusinessPortal({
                     <span>Transparent Partner Commission Terms (Zero Tourist Surcharge)</span>
                   </div>
                   <p className="text-[11px] text-neutral-600 dark:text-neutral-400 leading-relaxed">
-                    Tourists pay the exact listed price ($0 extra app fee). VoyaGlobal deducts the transparent category commission before settlement ({commissionSettings.categoryRatesPct.accommodation}% accommodation, {commissionSettings.categoryRatesPct.tours_activities}% tours, {commissionSettings.categoryRatesPct.transport_drivers}% drivers, {commissionSettings.categoryRatesPct.restaurants_experiences}% dining) and releases net partner payouts within {commissionSettings.partnerPayoutDelayDays} day(s) of QR check-in verification. New profiles start as Pending until admin verification.
+                    Tourists pay the exact listed price ($0 extra app fee). NaviaGlobal deducts the transparent category commission before settlement ({commissionSettings.categoryRatesPct.accommodation}% accommodation, {commissionSettings.categoryRatesPct.tours_activities}% tours, {commissionSettings.categoryRatesPct.transport_drivers}% drivers, {commissionSettings.categoryRatesPct.restaurants_experiences}% dining) and releases net partner payouts within {commissionSettings.partnerPayoutDelayDays} day(s) of QR check-in verification. New profiles start as Pending until admin verification.
                   </p>
                   {!editingBusinessId && (
                     <label className="inline-flex items-start gap-2 text-xs font-medium text-neutral-800 dark:text-neutral-200 cursor-pointer pt-1">
@@ -1217,7 +1224,7 @@ export function BusinessPortal({
                                       : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                                   }`}
                                 >
-                                  {isVerified ? 'Voya Verified (4/4)' : 'Audit Pending'}
+                                  {isVerified ? 'Navia Verified (4/4)' : 'Audit Pending'}
                                 </span>
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
@@ -1407,7 +1414,7 @@ export function BusinessPortal({
                             maxLength={40}
                             value={promoCode}
                             onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                            placeholder="VOYA25"
+                            placeholder="NAVIA25"
                             className="w-full px-3 py-2 text-xs font-mono rounded-lg border border-neutral-200 dark:border-orange-500/25 bg-neutral-50 dark:bg-black text-neutral-950 dark:text-neutral-100"
                           />
                         </div>
@@ -1612,6 +1619,9 @@ export function BusinessPortal({
                                     </div>
                                     <div className="text-[10px] text-neutral-500 truncate max-w-[180px]">
                                       {bk.itemTitle}
+                                    </div>
+                                    <div className="mt-1">
+                                      <TravelerTrustPill uid={bk.userId} />
                                     </div>
                                   </td>
                                   <td className="py-1.5 pr-2 text-right">${bk.amountUsd.toFixed(2)}</td>
@@ -2364,9 +2374,9 @@ export function BusinessPortal({
                               <Mail className="w-3 h-3 text-orange-500" />
                               <span>{biz.contactEmail}</span>
                             </span>
-                            {biz.websiteUrl && (
+                            {biz.websiteUrl && sanitizeHttpUrl(biz.websiteUrl, '') && (
                               <a
-                                href={biz.websiteUrl}
+                                href={sanitizeHttpUrl(biz.websiteUrl)}
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 className="inline-flex items-center gap-1 text-orange-600 dark:text-orange-400 hover:underline"
@@ -2608,7 +2618,7 @@ export function BusinessPortal({
                   Sponsor Featured Ad · ${FEATURED_AD_BOOST_USD}.00
                 </h3>
                 <p className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {activeOwnerBusiness.companyName} · Priority placement across VoyaGlobal
+                  {activeOwnerBusiness.companyName} · Priority placement across NaviaGlobal
                 </p>
               </div>
               <button

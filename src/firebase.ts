@@ -8,8 +8,6 @@ export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
 export const auth = getAuth(app);
 export const googleProvider = new GoogleAuthProvider();
 
-export const ADMIN_EMAIL = 'jacobsembele@gmail.com';
-
 export enum OperationType {
   CREATE = 'create',
   UPDATE = 'update',
@@ -58,7 +56,7 @@ export function handleFirestoreError(
     operationType,
     path,
   };
-  console.error('Firestore Error: ', JSON.stringify(errInfo));
+  console.error('Firestore Error:', operationType, path || 'unknown', errInfo.error);
   throw new Error(JSON.stringify(errInfo));
 }
 

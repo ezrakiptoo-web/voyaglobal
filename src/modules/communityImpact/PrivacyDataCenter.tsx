@@ -43,7 +43,7 @@ export function PrivacyDataCenter({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `voya-privacy-export-${userId.slice(0, 8)}.json`;
+    a.download = `navia-privacy-export-${userId.slice(0, 8)}.json`;
     a.click();
     URL.revokeObjectURL(url);
     setFeedback('Downloaded a complete JSON archive of your local preferences & module records.');
@@ -108,7 +108,7 @@ export function PrivacyDataCenter({
             <span>Travel Vault &amp; Document Zero-Access</span>
           </div>
           <p className="text-slate-600 dark:text-slate-300">
-            Vault documents are encrypted in transit and at rest, with local offline files encrypted via AES-GCM behind your App PIN, Biometrics, or extra Vault PIN. Voya Global owners and staff cannot view or open your Vault files—only anonymous aggregate totals are measured.
+            Vault documents are encrypted in transit and at rest, with local offline files encrypted via AES-GCM behind your App PIN, Biometrics, or extra Vault PIN. Navia Global owners and staff cannot view or open your Vault files—only anonymous aggregate totals are measured.
           </p>
         </div>
 

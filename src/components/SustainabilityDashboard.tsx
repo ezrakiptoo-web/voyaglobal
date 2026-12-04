@@ -238,7 +238,7 @@ function getCityOffsetActivities(cityId: string, cityName: string): LocalOffsetA
       id: `off-gen-trees-${cityId}`,
       cityId,
       title: `${cityName} Urban Canopy & Clean Transit Micro-Grant`,
-      partnerName: 'VoyaGlobal City Sustainability Partners',
+      partnerName: 'NaviaGlobal City Sustainability Partners',
       district: `${cityName} Central Parklands`,
       activityType: 'Reforestation',
       durationLabel: '2 hrs · Low-impact walk',

@@ -29,7 +29,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (ogUrlEl) {
     ogUrlEl.setAttribute('content', canonicalHref);
   }
-  const absoluteLogoUrl = `${window.location.origin}/voyaglobal-logo.svg`;
+  const absoluteLogoUrl = `${window.location.origin}/naviaglobal-logo.svg`;
   const ogImageEl = document.querySelector('meta[property="og:image"]');
   if (ogImageEl) {
     ogImageEl.setAttribute('content', absoluteLogoUrl);
@@ -38,7 +38,7 @@ if (typeof window !== 'undefined' && typeof document !== 'undefined') {
   if (twitterImageEl) {
     twitterImageEl.setAttribute('content', absoluteLogoUrl);
   }
-  const jsonLdEl = document.getElementById('voyaglobal-jsonld');
+  const jsonLdEl = document.getElementById('naviaglobal-jsonld');
   if (jsonLdEl?.textContent) {
     try {
       const parsed = JSON.parse(jsonLdEl.textContent) as {

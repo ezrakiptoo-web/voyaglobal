@@ -75,7 +75,7 @@ export function AiPhotoRecapStudio({
           {
             title: activeCity.highlights[0] || `${activeCity.city} Landmarks`,
             subtitle: 'Golden Hour Explorer Highlight',
-            caption: 'Captured during our Voya Verified curated route.',
+            caption: 'Captured during our Navia Verified curated route.',
             photoUrl: undefined,
           },
           {
@@ -137,7 +137,7 @@ export function AiPhotoRecapStudio({
     if (showWatermark) {
       ctx.fillStyle = 'rgba(255,255,255,0.6)';
       ctx.font = 'bold 11px sans-serif';
-      ctx.fillText('Made with VoyaGlobal Free', w - 175, h - 22);
+      ctx.fillText('Made with NaviaGlobal Free', w - 175, h - 22);
     }
   }, [slideIdx, slides, trackId, showWatermark]);
 
@@ -195,11 +195,11 @@ export function AiPhotoRecapStudio({
     const url = canvas.toDataURL('image/png');
     const a = document.createElement('a');
     a.href = url;
-    a.download = `voya-trip-recap-${activeCity.id}.png`;
+    a.download = `navia-trip-recap-${activeCity.id}.png`;
     a.click();
     setRecapNotice(
       showWatermark
-        ? 'Recap frame saved locally (Explorer & Premium remove the Voya watermark).'
+        ? 'Recap frame saved locally (Explorer & Premium remove the Navia watermark).'
         : 'Clean watermark-free recap highlight exported!'
     );
   };
@@ -215,7 +215,7 @@ export function AiPhotoRecapStudio({
               Photo-to-Destination Search
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Upload any travel screenshot or street photo — Voya matches the closest hub &amp; bookable experiences.
+              Upload any travel screenshot or street photo — Navia matches the closest hub &amp; bookable experiences.
             </p>
           </div>
         </div>

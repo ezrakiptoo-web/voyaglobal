@@ -324,7 +324,7 @@ export function ExperiencesAndBucketView({
                             className="px-2.5 py-1 rounded-lg bg-emerald-700 text-white text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <ShieldCheck className="w-3.5 h-3.5" />
-                            <span>Voya Verified · Why?</span>
+                            <span>Navia Verified · Why?</span>
                           </button>
                         )}
                         {exp.wildlifeSafe && (
@@ -339,7 +339,7 @@ export function ExperiencesAndBucketView({
                     <div className="p-5 space-y-3 text-xs">
                       {whyVerifiedOpenId === exp.id && (
                         <div className="rounded-xl border border-emerald-400/50 bg-emerald-50 dark:bg-emerald-950/40 p-3 text-[11px] text-emerald-900 dark:text-emerald-100">
-                          <strong>Why Voya Verified:</strong> Government ID checked, in-person site visit logged, active liability cover verified, minimum 4.5★ rating maintained, and Owner audit approved.
+                          <strong>Why Navia Verified:</strong> Government ID checked, in-person site visit logged, active liability cover verified, minimum 4.5★ rating maintained, and Owner audit approved.
                         </div>
                       )}
 
@@ -464,7 +464,7 @@ export function ExperiencesAndBucketView({
                 type="button"
                 onClick={() => {
                   void navigator.clipboard?.writeText(
-                    `My ${currentCity.city} 100-Item Voya Bucket List: ${completedCount}/100 completed (${milestoneTier})!`
+                    `My ${currentCity.city} 100-Item Navia Bucket List: ${completedCount}/100 completed (${milestoneTier})!`
                   );
                   setFeedback('Copied shareable bucket list progress summary.');
                 }}
@@ -703,7 +703,7 @@ export function ExperiencesAndBucketView({
       {subTab === 'meet_local' && (
         <div className="space-y-4">
           <div className="rounded-xl border border-teal-400/40 bg-teal-50 dark:bg-teal-950/35 px-4 py-3 text-xs text-teal-900 dark:text-teal-100">
-            <strong>Public Safety Standard:</strong> Meet-a-Local coffee requests are restricted to vetted local residents and always suggest daytime public cafés listed on Voya Verified routes.
+            <strong>Public Safety Standard:</strong> Meet-a-Local coffee requests are restricted to vetted local residents and always suggest daytime public cafés listed on Navia Verified routes.
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {LOCAL_MEETUP_HOSTS.map((host) => {
